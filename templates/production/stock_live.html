@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Raw &amp; Packaging Stock · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Page Header & Action Buttons -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <div class="flex items-center space-x-3">
+        <h1 class="text-2xl font-bold font-sans text-ink">Raw &amp; Packaging Stock</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+          Real-time Ledger
+        </span>
+      </div>
+      <p class="text-sm text-muted font-sans mt-0.5">
+        Live inventory balances calculated directly from the StockMovement ledger. Auto-refreshes every 5 seconds.
+      </p>
+    </div>
+
+    <div class="flex items-center space-x-3">
+      <a href="{% url 'purchase_receipt_new' %}"
+         class="inline-flex items-center justify-center px-4 min-h-tap rounded-lg text-sm font-semibold text-vanilla bg-sylvan hover:bg-sylvan-dark transition-colors shadow-md cursor-pointer">
+        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>+ Purchase Receipt</span>
+      </a>
+      <a href="{% url 'production_run_new' %}"
+         class="inline-flex items-center justify-center px-4 min-h-tap rounded-lg text-sm font-semibold text-ink bg-paper hover:bg-tan border-[0.5px] border-tan transition-colors shadow-sm cursor-pointer">
+        <span>New Run</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- KPI Overview Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <!-- Total Items Tracked -->
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Total SKUs</span>
+      <div class="text-2xl font-bold font-mono text-ink">{{ total_items_count }}</div>
+      <p class="text-[11px] text-muted">Raw &amp; Packaging masters</p>
+    </div>
+
+    <!-- Raw Material Items -->
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Raw Materials</span>
+      <div class="text-2xl font-bold font-mono text-ink">{{ total_raw_count }}</div>
+      <p class="text-[11px] text-muted">Flour, Oil, Spices, etc.</p>
+    </div>
+
+    <!-- Packaging Items -->
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Packaging Items</span>
+      <div class="text-2xl font-bold font-mono text-ink">{{ total_pkg_count }}</div>
+      <p class="text-[11px] text-muted">Pouches, Cartons, Rolls</p>
+    </div>
+
+    <!-- Low Stock Alerts -->
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase {% if low_stock_count > 0 %}text-red-700{% else %}text-muted{% endif %}">Low Stock Alerts</span>
+      <div class="text-2xl font-bold font-mono {% if low_stock_count > 0 %}text-red-700{% else %}text-sylvan-dark{% endif %}">{{ low_stock_count }}</div>
+      <p class="text-[11px] text-muted">Below reorder threshold</p>
+    </div>
+  </div>
+
+  <!-- Real-Time Stock Table Container with HTMX 5-Second Polling -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden">
+    <div class="px-5 py-4 border-b-[0.5px] border-tan flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-vanilla/20">
+      <div>
+        <h2 class="text-base font-bold text-ink">Material Balances by Category</h2>
+        <p class="text-xs text-muted">Rule 3 &amp; 4: Balance is the SUM of StockMovements in real-time. No stored balance field.</p>
+      </div>
+
+      <!-- Live Polling Status Pill -->
+      <div class="flex items-center space-x-2">
+        <span class="inline-flex items-center px-2 py-1 rounded text-xs font-mono bg-vanilla text-ink border-[0.5px] border-tan">
+          <span class="w-2 h-2 rounded-full bg-sylvan mr-1.5 animate-pulse"></span>
+          HTMX Polling (5s)
+        </span>
+        <button type="button"
+                hx-get="{% url 'production_stock_table' %}"
+                hx-target="#stock-table-container"
+                class="inline-flex items-center justify-center p-2 rounded-lg text-ink hover:bg-tan text-xs cursor-pointer min-h-tap min-w-tap"
+                title="Refresh now">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Container swapped by HTMX every 5 seconds -->
+    <div id="stock-table-container"
+         hx-get="{% url 'production_stock_table' %}"
+         hx-trigger="every 5s"
+         hx-swap="innerHTML">
+      {% include "production/partials/stock_table.html" %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

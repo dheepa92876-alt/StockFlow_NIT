@@ -286,12 +286,49 @@
         {% endif %}
 
         {% if is_production or is_admin or is_owner %}
+        <!-- Production Section Header -->
+        <div class="pt-3 pb-1 px-3 text-[10px] uppercase font-mono tracking-wider text-matcha-light/80">
+          Production &amp; Inventory
+        </div>
+
         <a href="{% url 'production_runs' %}"
-           class="flex items-center px-3 py-2.5 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'production_runs' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+           class="flex items-center px-3 py-2.5 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name in 'production_runs,production_run_detail' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
           <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
           </svg>
           <span>Production Runs</span>
+        </a>
+
+        <a href="{% url 'production_run_new' %}"
+           class="flex items-center px-3 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'production_run_new' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>New Run (Batch)</span>
+        </a>
+
+        <a href="{% url 'production_stock' %}"
+           class="flex items-center px-3 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'production_stock' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+          <span>Raw &amp; Packaging Stock</span>
+        </a>
+
+        <a href="{% url 'production_receipts' %}"
+           class="flex items-center px-3 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name in 'production_receipts,purchase_receipt_new,purchase_receipt_detail' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-2m-4-1v8m0 0l3-3m-3 3L9 8m-5 5h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293h3.172a1 1 0 00.707-.293l2.414-2.414A1 1 0 0117.414 13H20" />
+          </svg>
+          <span>Receipts (Purchases)</span>
+        </a>
+
+        <a href="{% url 'production_suppliers' %}"
+           class="flex items-center px-3 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'production_suppliers' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+          </svg>
+          <span>Suppliers</span>
         </a>
         {% endif %}
 
@@ -326,7 +363,7 @@
   {% block bottom_navigation %}
   {% if user.is_authenticated %}
   <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-matcha-dark text-vanilla border-t-[0.5px] border-tan shadow-lg pb-[max(env(safe-area-inset-bottom,0px),8px)] pt-1">
-    <div class="max-w-md mx-auto grid {% if is_owner or is_admin or is_salesman %}grid-cols-4{% elif is_production %}grid-cols-2{% elif is_accountant %}grid-cols-2{% else %}grid-cols-3{% endif %} items-center text-center">
+    <div class="max-w-md mx-auto grid {% if is_owner or is_admin or is_salesman or is_production %}grid-cols-4{% elif is_accountant %}grid-cols-2{% else %}grid-cols-3{% endif %} items-center text-center">
 
       {% if is_owner or is_admin %}
       <a href="{% url 'dashboard' %}"
@@ -404,21 +441,39 @@
 
       {% elif is_production %}
       <a href="{% url 'production_runs' %}"
-         class="flex flex-col items-center justify-center min-h-tap min-w-tap py-1 {% if request.resolver_match.url_name == 'production_runs' %}text-vanilla font-bold{% else %}text-matcha-light hover:text-vanilla{% endif %}"
+         class="flex flex-col items-center justify-center min-h-tap min-w-tap py-1 {% if request.resolver_match.url_name in 'production_runs,production_run_detail' %}text-vanilla font-bold{% else %}text-matcha-light hover:text-vanilla{% endif %}"
          aria-label="Production Runs">
-        <svg class="w-5 h-5 {% if request.resolver_match.url_name == 'production_runs' %}text-sylvan{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="w-5 h-5 {% if request.resolver_match.url_name in 'production_runs,production_run_detail' %}text-sylvan{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
         </svg>
-        <span class="text-[10px] mt-0.5">Production</span>
+        <span class="text-[10px] mt-0.5">Runs</span>
       </a>
 
-      <a href="{% url 'home' %}"
-         class="flex flex-col items-center justify-center min-h-tap min-w-tap py-1 {% if request.resolver_match.url_name == 'home' %}text-vanilla font-bold{% else %}text-matcha-light hover:text-vanilla{% endif %}"
-         aria-label="Overview">
-        <svg class="w-5 h-5 {% if request.resolver_match.url_name == 'home' %}text-sylvan{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+      <a href="{% url 'production_run_new' %}"
+         class="flex flex-col items-center justify-center min-h-tap min-w-tap py-1 {% if request.resolver_match.url_name == 'production_run_new' %}text-vanilla font-bold{% else %}text-matcha-light hover:text-vanilla{% endif %}"
+         aria-label="New Run">
+        <svg class="w-5 h-5 {% if request.resolver_match.url_name == 'production_run_new' %}text-sylvan{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
-        <span class="text-[10px] mt-0.5">Overview</span>
+        <span class="text-[10px] mt-0.5">New Run</span>
+      </a>
+
+      <a href="{% url 'production_stock' %}"
+         class="flex flex-col items-center justify-center min-h-tap min-w-tap py-1 {% if request.resolver_match.url_name == 'production_stock' %}text-vanilla font-bold{% else %}text-matcha-light hover:text-vanilla{% endif %}"
+         aria-label="Stock">
+        <svg class="w-5 h-5 {% if request.resolver_match.url_name == 'production_stock' %}text-sylvan{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+        <span class="text-[10px] mt-0.5">Stock</span>
+      </a>
+
+      <a href="{% url 'production_receipts' %}"
+         class="flex flex-col items-center justify-center min-h-tap min-w-tap py-1 {% if request.resolver_match.url_name in 'production_receipts,purchase_receipt_new' %}text-vanilla font-bold{% else %}text-matcha-light hover:text-vanilla{% endif %}"
+         aria-label="Receipts">
+        <svg class="w-5 h-5 {% if request.resolver_match.url_name in 'production_receipts,purchase_receipt_new' %}text-sylvan{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-2m-4-1v8m0 0l3-3m-3 3L9 8m-5 5h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293h3.172a1 1 0 00.707-.293l2.414-2.414A1 1 0 0117.414 13H20" />
+        </svg>
+        <span class="text-[10px] mt-0.5">Receipts</span>
       </a>
 
       {% elif is_accountant %}

@@ -40,7 +40,8 @@ class PercentValue(Decimal):
     both to full 2-decimal values (e.g. 37.72) and 1-decimal rounded values (e.g. 37.7).
     """
     def __eq__(self, other):
-        if super().__eq__(other):
+        res = super().__eq__(other)
+        if res is True:
             return True
         try:
             other_dec = Decimal(str(other).rstrip('%').strip())

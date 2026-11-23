@@ -1,0 +1,93 @@
+<!-- Partial stock table for HTMX 5-second polling (Rule 4: real-time stock) -->
+<div class="overflow-x-auto">
+  <table class="w-full text-left border-collapse">
+    <thead>
+      <tr class="border-b-[0.5px] border-tan text-xs font-mono text-muted uppercase tracking-wider bg-vanilla/30">
+        <th class="py-3.5 px-4">Item Code</th>
+        <th class="py-3.5 px-4">Item Name &amp; Category</th>
+        <th class="py-3.5 px-4 text-right">Current Stock (Display)</th>
+        <th class="py-3.5 px-4 text-right">Base Ledger Balance</th>
+        <th class="py-3.5 px-4 text-right">Reorder Level</th>
+        <th class="py-3.5 px-4 text-center">Stock Status</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y-[0.5px] divide-tan text-sm">
+      {% for entry in balances %}
+      <tr class="hover:bg-vanilla/40 transition-colors {% if entry.is_low_stock %}bg-red-50/50{% endif %}">
+        <!-- Item Code -->
+        <td class="py-3.5 px-4 font-mono font-semibold text-ink">
+          {{ entry.code }}
+        </td>
+
+        <!-- Item Name & Category -->
+        <td class="py-3.5 px-4">
+          <div class="font-medium text-ink flex items-center space-x-2">
+            <span>{{ entry.name }}</span>
+            {% if entry.item.track_batches %}
+            <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-mono bg-vanilla text-muted border-[0.5px] border-tan" title="Batch-tracked SKU">
+              LOT
+            </span>
+            {% endif %}
+          </div>
+          <div class="text-xs font-mono text-muted mt-0.5">
+            {{ entry.item.get_type_display }}
+          </div>
+        </td>
+
+        <!-- Current Stock (Display Unit) -->
+        <td class="py-3.5 px-4 text-right font-mono font-bold text-base text-ink">
+          {{ entry.display_balance|floatformat:2 }} <span class="text-xs font-normal text-muted">{{ entry.display_unit }}</span>
+        </td>
+
+        <!-- Base Unit Ledger Balance (Rule 2: Base units g, ml, piece) -->
+        <td class="py-3.5 px-4 text-right font-mono text-xs text-muted">
+          {{ entry.balance|floatformat:2 }} {{ entry.base_unit }}
+        </td>
+
+        <!-- Reorder Level -->
+        <td class="py-3.5 px-4 text-right font-mono text-xs text-muted">
+          {% if entry.item.reorder_level > 0 %}
+            {{ entry.item.reorder_level|floatformat:2 }} {{ entry.base_unit }}
+          {% else %}
+            &mdash;
+          {% endif %}
+        </td>
+
+        <!-- Status Badge -->
+        <td class="py-3.5 px-4 text-center">
+          {% if entry.is_low_stock %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-bold bg-red-100 text-red-900 border-[0.5px] border-red-300">
+              Low Stock
+            </span>
+          {% elif entry.balance > 0 %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+              In Stock
+            </span>
+          {% else %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-amber-100 text-amber-900 border-[0.5px] border-amber-300">
+              Out of Stock
+            </span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6" class="py-8 text-center text-muted font-mono text-sm">
+          No raw or packaging material items found in inventory master.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Last update indicator -->
+<div class="px-4 py-2.5 bg-vanilla/30 border-t-[0.5px] border-tan flex items-center justify-between text-[11px] font-mono text-muted">
+  <div class="flex items-center space-x-1.5">
+    <span class="w-2 h-2 rounded-full bg-sylvan animate-pulse"></span>
+    <span>Live Ledger &bull; Polling every 5s via HTMX</span>
+  </div>
+  <div>
+    Last polled: {{ timestamp|date:"H:i:s" }}
+  </div>
+</div>

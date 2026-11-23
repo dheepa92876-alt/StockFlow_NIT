@@ -1,0 +1,480 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Production Run {{ run.run_no }} · StockFlow{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6" x-data="{ showEditModal: false }">
+
+  <!-- Header & Navigation -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div class="flex items-center space-x-3">
+      <a href="{% url 'production_runs' %}" class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-paper border-[0.5px] border-tan text-ink hover:bg-matcha-light transition-colors min-h-tap min-w-tap" aria-label="Back to Runs">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+      </a>
+      <div>
+        <div class="flex items-center space-x-3">
+          <h1 class="text-2xl font-bold font-mono text-ink">{{ run.run_no }}</h1>
+          {% if run.status == 'POSTED' %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+              POSTED
+            </span>
+          {% else %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-amber-100 text-amber-900 border-[0.5px] border-amber-300">
+              DRAFT
+            </span>
+          {% endif %}
+        </div>
+        <p class="text-sm text-muted font-sans mt-0.5">
+          {{ run.product.name }} &bull; {{ run.batches }} batch(es) &bull; Produced {{ run.run_date|date:"d M Y" }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center space-x-3">
+      {% if run.status == 'POSTED' %}
+      <button type="button"
+              @click="showEditModal = true"
+              class="inline-flex items-center justify-center px-4 py-2 min-h-tap rounded-lg text-xs font-semibold text-ink bg-paper hover:bg-tan border-[0.5px] border-tan transition-colors shadow-sm cursor-pointer">
+        <svg class="w-4 h-4 mr-1.5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+        </svg>
+        Edit Posted Run (Reversal)
+      </button>
+      {% endif %}
+      <a href="{% url 'production_run_new' %}"
+         class="inline-flex items-center justify-center px-4 py-2 min-h-tap rounded-lg text-xs font-semibold text-vanilla bg-sylvan hover:bg-sylvan-dark transition-colors shadow-sm">
+        + New Run
+      </a>
+    </div>
+  </div>
+
+  <!-- RESULT CARD: Cost per packet, Margin against selling price, Material vs Overhead split -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card p-6 shadow-sm space-y-5">
+    <div class="flex items-center justify-between pb-3 border-b-[0.5px] border-tan">
+      <div class="flex items-center space-x-2">
+        <span class="w-3 h-3 rounded-full bg-sylvan"></span>
+        <h2 class="text-lg font-bold font-sans text-ink">Production Costing &amp; Margin Breakdown</h2>
+      </div>
+      <span class="text-xs font-mono text-muted">Real-time Valuation</span>
+    </div>
+
+    <!-- 4 Main Cost & Margin Metrics -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <!-- Cost Per Packet -->
+      <div class="p-4 rounded-xl bg-vanilla/60 border-[0.5px] border-tan space-y-1">
+        <span class="text-xs font-mono uppercase text-muted">Cost Per Packet</span>
+        <div class="text-2xl font-bold font-mono text-ink">
+          ₹{{ costing.cost_per_packet }}
+        </div>
+        <p class="text-[11px] text-muted">Total cost &divide; good packets</p>
+      </div>
+
+      <!-- Selling Price -->
+      <div class="p-4 rounded-xl bg-vanilla/60 border-[0.5px] border-tan space-y-1">
+        <span class="text-xs font-mono uppercase text-muted">Selling Price</span>
+        <div class="text-2xl font-bold font-mono text-ink">
+          ₹{{ costing.selling_price }}
+        </div>
+        <p class="text-[11px] text-muted">Standard price list rate</p>
+      </div>
+
+      <!-- Margin Amount -->
+      <div class="p-4 rounded-xl bg-[#F2F6E8] border-[0.5px] border-[#7A8450]/40 space-y-1">
+        <span class="text-xs font-mono uppercase text-sylvan-dark">Margin / Packet</span>
+        <div class="text-2xl font-bold font-mono text-sylvan-dark">
+          ₹{{ costing.margin_amount }}
+        </div>
+        <p class="text-[11px] text-muted">Selling price - cost/pkt</p>
+      </div>
+
+      <!-- Margin Percentage -->
+      <div class="p-4 rounded-xl bg-[#F2F6E8] border-[0.5px] border-[#7A8450]/40 space-y-1">
+        <span class="text-xs font-mono uppercase text-sylvan-dark">Gross Margin %</span>
+        <div class="text-2xl font-bold font-mono text-sylvan-dark">
+          {{ costing.margin_percent }}%
+        </div>
+        <p class="text-[11px] text-muted">Margin &divide; selling price</p>
+      </div>
+    </div>
+
+    <!-- Material and Overhead Split -->
+    <div class="pt-2 border-t-[0.5px] border-tan/60">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Split Summary -->
+        <div class="space-y-2">
+          <span class="text-xs font-mono uppercase text-muted tracking-wider block">Cost Structure Split</span>
+          <div class="space-y-1.5 text-sm font-mono">
+            <div class="flex justify-between py-1 border-b-[0.5px] border-tan/40">
+              <span class="text-muted">Direct Materials:</span>
+              <strong class="text-ink">₹{{ costing.material_cost }}</strong>
+            </div>
+            <div class="flex justify-between py-1 border-b-[0.5px] border-tan/40">
+              <span class="text-muted">Direct Labour:</span>
+              <span class="text-ink">₹{{ run.labour_cost }}</span>
+            </div>
+            <div class="flex justify-between py-1 border-b-[0.5px] border-tan/40">
+              <span class="text-muted">Power &amp; Gas:</span>
+              <span class="text-ink">₹{{ run.power_gas_cost }}</span>
+            </div>
+            {% if run.other_overheads > 0 %}
+            <div class="flex justify-between py-1 border-b-[0.5px] border-tan/40">
+              <span class="text-muted">Other Overheads:</span>
+              <span class="text-ink">₹{{ run.other_overheads }}</span>
+            </div>
+            {% endif %}
+            <div class="flex justify-between py-1.5 font-bold text-base text-ink pt-2">
+              <span>Total Batch Cost:</span>
+              <span class="text-sylvan-dark">₹{{ costing.total_cost }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Output & Lot Details -->
+        <div class="space-y-2">
+          <span class="text-xs font-mono uppercase text-muted tracking-wider block">Batch &amp; Lot Identifiers</span>
+          <div class="bg-vanilla/40 rounded-lg p-3.5 border-[0.5px] border-tan space-y-2 text-xs font-mono">
+            <div class="flex justify-between">
+              <span class="text-muted">Batch / Lot No:</span>
+              <strong class="text-ink">{{ run.batch_no|default:"N/A" }}</strong>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-muted">Expiry Date:</span>
+              <span class="text-ink">{{ run.expiry_date|date:"d M Y"|default:"N/A" }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-muted">Expected Yield:</span>
+              <span class="text-ink">{{ run.expected_output }} pkts</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-muted">Actual Good Output:</span>
+              <strong class="text-sylvan-dark">{{ run.actual_good_output }} pkts</strong>
+            </div>
+            <div class="flex justify-between items-center pt-1 border-t-[0.5px] border-tan/60">
+              <span class="text-muted">Yield Variance:</span>
+              {% if run.yield_flagged %}
+                <span class="px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-900 border-[0.5px] border-red-300">
+                  {{ run.yield_variance_percent }}% (Flagged)
+                </span>
+              {% else %}
+                <span class="px-2 py-0.5 rounded text-xs font-bold bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+                  {{ run.yield_variance_percent }}% (OK)
+                </span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ingredients & Packaging Lines Table -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card p-5 sm:p-6 shadow-sm space-y-4">
+    <div class="flex items-center justify-between pb-3 border-b-[0.5px] border-tan">
+      <div>
+        <h2 class="text-lg font-bold font-sans text-ink">BOM Recipe vs Actual Consumption</h2>
+        <p class="text-xs text-muted mt-0.5">Valuation rate is captured at posting time using the weighted average ledger rate.</p>
+      </div>
+      <span class="text-xs font-mono text-muted">Tolerance: &plusmn;{{ run.bom.variance_tolerance_percent }}%</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b-[0.5px] border-tan text-xs font-mono text-muted uppercase tracking-wider bg-vanilla/30">
+            <th class="py-3 px-3">Item Component</th>
+            <th class="py-3 px-3 text-right">Planned Qty</th>
+            <th class="py-3 px-3 text-right">Actual Issued</th>
+            <th class="py-3 px-3 text-right">Valuation Rate</th>
+            <th class="py-3 px-3 text-right">Line Total</th>
+            <th class="py-3 px-3 text-center">Variance %</th>
+            <th class="py-3 px-3 text-center">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan text-sm font-mono">
+          {% for line in lines %}
+          <tr class="hover:bg-vanilla/40 transition-colors">
+            <!-- Item -->
+            <td class="py-3 px-3">
+              <div class="font-sans font-medium text-ink">{{ line.item.name }}</div>
+              <div class="text-xs text-muted">{{ line.item.code }}</div>
+            </td>
+
+            <!-- Planned Qty -->
+            <td class="py-3 px-3 text-right text-muted">
+              {{ line.planned_qty }} {{ line.unit.code }}
+            </td>
+
+            <!-- Actual Issued -->
+            <td class="py-3 px-3 text-right font-semibold text-ink">
+              {{ line.issued_qty }} {{ line.unit.code }}
+            </td>
+
+            <!-- Valuation Rate -->
+            <td class="py-3 px-3 text-right text-muted">
+              ₹{{ line.rate_used|default:"0.00" }}/{{ line.unit.code }}
+            </td>
+
+            <!-- Line Total -->
+            <td class="py-3 px-3 text-right font-semibold text-ink">
+              ₹{% widthratio line.issued_qty 1 line.rate_used as line_total %}{{ line_total|default:"0.00" }}
+            </td>
+
+            <!-- Variance % -->
+            <td class="py-3 px-3 text-center font-semibold">
+              <span class="{% if line.variance_percent > 0 %}text-amber-800{% elif line.variance_percent < 0 %}text-blue-800{% else %}text-muted{% endif %}">
+                {% if line.variance_percent >= 0 %}+{% endif %}{{ line.variance_percent }}%
+              </span>
+            </td>
+
+            <!-- Status Badge -->
+            <td class="py-3 px-3 text-center font-sans">
+              {% if line.flagged %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-semibold bg-red-100 text-red-900 border-[0.5px] border-red-300">
+                  Flagged
+                </span>
+              {% else %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+                  OK
+                </span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if run.wastage_notes %}
+    <div class="pt-3 border-t-[0.5px] border-tan/60 text-xs">
+      <span class="font-mono uppercase text-muted font-semibold">Wastage / Floor Notes:</span>
+      <p class="text-ink mt-0.5 bg-vanilla/40 p-2.5 rounded-lg border-[0.5px] border-tan font-sans">{{ run.wastage_notes }}</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Stock Movements Created (Rule 8: Every movement stores source document) -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card p-5 sm:p-6 shadow-sm space-y-4">
+    <div class="flex items-center justify-between pb-3 border-b-[0.5px] border-tan">
+      <div>
+        <h2 class="text-lg font-bold font-sans text-ink">Stock Movements Created</h2>
+        <p class="text-xs text-muted mt-0.5">Real-time ledger entries created for raw material issues and finished output.</p>
+      </div>
+      <span class="text-xs font-mono text-muted">{{ movements|length }} movements</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b-[0.5px] border-tan text-xs font-mono text-muted uppercase tracking-wider bg-vanilla/30">
+            <th class="py-2.5 px-3">Movement ID</th>
+            <th class="py-2.5 px-3">Type</th>
+            <th class="py-2.5 px-3">Item</th>
+            <th class="py-2.5 px-3 text-right">Quantity (Base)</th>
+            <th class="py-2.5 px-3 text-right">Valuation Rate</th>
+            <th class="py-2.5 px-3">Batch / Expiry</th>
+            <th class="py-2.5 px-3 text-right">Timestamp</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan text-xs font-mono">
+          {% for m in movements %}
+          <tr class="hover:bg-vanilla/30 transition-colors">
+            <td class="py-2.5 px-3 font-semibold text-ink">#{{ m.id }}</td>
+            <td class="py-2.5 px-3">
+              {% if m.movement_type == 'PRODUCTION_OUTPUT' %}
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+                  OUTPUT (+)
+                </span>
+              {% elif m.movement_type == 'PRODUCTION_ISSUE' %}
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-900 border-[0.5px] border-amber-300">
+                  ISSUE (-)
+                </span>
+              {% else %}
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-900 border-[0.5px] border-blue-300">
+                  {{ m.movement_type }}
+                </span>
+              {% endif %}
+            </td>
+            <td class="py-2.5 px-3 font-sans">
+              <span class="font-medium text-ink">{{ m.item.name }}</span>
+              <span class="text-muted block font-mono text-[11px]">{{ m.item.code }}</span>
+            </td>
+            <td class="py-2.5 px-3 text-right font-bold {% if m.quantity > 0 %}text-sylvan-dark{% else %}text-ink{% endif %}">
+              {{ m.quantity }} {{ m.item.base_unit.code }}
+            </td>
+            <td class="py-2.5 px-3 text-right text-muted">
+              {% if m.rate %}₹{{ m.rate|floatformat:4 }}{% else %}&mdash;{% endif %}
+            </td>
+            <td class="py-2.5 px-3 text-muted">
+              {% if m.batch_no %}{{ m.batch_no }}{% endif %}
+              {% if m.expiry_date %}<span class="block text-[10px]">Exp: {{ m.expiry_date|date:"d M Y" }}</span>{% endif %}
+            </td>
+            <td class="py-2.5 px-3 text-right text-muted">
+              {{ m.created_at|date:"d M H:i" }}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="py-4 text-center text-muted">No stock movements recorded for this run.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Audit History Trail (Rule 7: Every edit is written to AuditLog with user and time) -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card p-5 sm:p-6 shadow-sm space-y-4">
+    <div class="flex items-center justify-between pb-3 border-b-[0.5px] border-tan">
+      <div>
+        <h2 class="text-lg font-bold font-sans text-ink">Audit Log History</h2>
+        <p class="text-xs text-muted mt-0.5">Immutable record of run creation, posting, and supervisor edits.</p>
+      </div>
+      <span class="text-xs font-mono text-muted">{{ audit_logs|length }} log entries</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b-[0.5px] border-tan text-xs font-mono text-muted uppercase tracking-wider bg-vanilla/30">
+            <th class="py-2.5 px-3">Timestamp</th>
+            <th class="py-2.5 px-3">User</th>
+            <th class="py-2.5 px-3">Action</th>
+            <th class="py-2.5 px-3">Details / Changes</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan text-xs font-mono">
+          {% for log in audit_logs %}
+          <tr class="hover:bg-vanilla/30 transition-colors">
+            <td class="py-2.5 px-3 text-muted">{{ log.timestamp|date:"d M Y H:i:s" }}</td>
+            <td class="py-2.5 px-3 font-semibold text-ink">{{ log.user.username|default:"System" }}</td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-vanilla text-ink border-[0.5px] border-tan">
+                {{ log.action }}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-muted">
+              {{ log.changes }}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4" class="py-4 text-center text-muted">No audit records found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- EDIT POSTED RUN MODAL (calls edit_posted_run) -->
+  <div x-show="showEditModal"
+       x-cloak
+       class="fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-paper border-[0.5px] border-tan rounded-card max-w-2xl w-full p-6 shadow-xl space-y-5"
+         @click.away="showEditModal = false">
+      <div class="flex items-center justify-between pb-3 border-b-[0.5px] border-tan">
+        <div>
+          <h3 class="text-lg font-bold font-sans text-ink">Edit Posted Run #{{ run.run_no }}</h3>
+          <p class="text-xs text-muted">Rule 7: Corrections use reversing movements. A full audit log is written.</p>
+        </div>
+        <button type="button" @click="showEditModal = false" class="text-muted hover:text-ink text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <form method="post" action="{% url 'production_run_edit' run.pk %}" class="space-y-4">
+        {% csrf_token %}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Actual Good Output -->
+          <div class="space-y-1">
+            <label class="block text-xs font-semibold text-ink">Actual Good Output (Packets)</label>
+            <input type="number"
+                   name="actual_good_output"
+                   step="0.01"
+                   value="{{ run.actual_good_output }}"
+                   required
+                   class="w-full min-h-tap px-3 py-2 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-mono font-bold text-base focus:ring-2 focus:ring-sylvan">
+          </div>
+
+          <!-- Labour Cost -->
+          <div class="space-y-1">
+            <label class="block text-xs font-semibold text-ink">Labour Cost (₹)</label>
+            <input type="number"
+                   name="labour_cost"
+                   step="0.01"
+                   value="{{ run.labour_cost }}"
+                   required
+                   class="w-full min-h-tap px-3 py-2 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-mono text-base focus:ring-2 focus:ring-sylvan">
+          </div>
+
+          <!-- Power / Gas Cost -->
+          <div class="space-y-1">
+            <label class="block text-xs font-semibold text-ink">Power &amp; Gas Cost (₹)</label>
+            <input type="number"
+                   name="power_gas_cost"
+                   step="0.01"
+                   value="{{ run.power_gas_cost }}"
+                   required
+                   class="w-full min-h-tap px-3 py-2 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-mono text-base focus:ring-2 focus:ring-sylvan">
+          </div>
+
+          <!-- Other Overheads -->
+          <div class="space-y-1">
+            <label class="block text-xs font-semibold text-ink">Other Overheads (₹)</label>
+            <input type="number"
+                   name="other_overheads"
+                   step="0.01"
+                   value="{{ run.other_overheads }}"
+                   class="w-full min-h-tap px-3 py-2 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-mono text-base focus:ring-2 focus:ring-sylvan">
+          </div>
+        </div>
+
+        <!-- Line Quantities -->
+        <div class="space-y-2 pt-2 border-t-[0.5px] border-tan">
+          <span class="text-xs font-mono uppercase text-muted font-semibold block">Component Actual Issued Quantities</span>
+          <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+            {% for line in lines %}
+            <div class="flex items-center justify-between p-2 rounded bg-vanilla/60 border-[0.5px] border-tan text-xs font-mono">
+              <span class="font-sans font-medium text-ink w-1/2">{{ line.item.name }} ({{ line.unit.code }})</span>
+              <div class="flex items-center space-x-2">
+                <span class="text-muted">Issued:</span>
+                <input type="number"
+                       name="line_issued_{{ line.id }}"
+                       step="0.0001"
+                       value="{{ line.issued_qty }}"
+                       required
+                       class="w-24 px-2 py-1 text-right font-mono font-bold text-ink bg-paper rounded border-[0.5px] border-tan">
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Wastage Notes -->
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-ink">Reason / Wastage Notes</label>
+          <textarea name="wastage_notes"
+                    rows="2"
+                    class="w-full px-3 py-2 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink text-xs focus:ring-2 focus:ring-sylvan">{{ run.wastage_notes }}</textarea>
+        </div>
+
+        <div class="flex items-center justify-end space-x-3 pt-3 border-t-[0.5px] border-tan">
+          <button type="button"
+                  @click="showEditModal = false"
+                  class="px-4 py-2 min-h-tap rounded-lg text-xs font-semibold text-ink bg-paper hover:bg-tan border-[0.5px] border-tan cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit"
+                  class="px-5 py-2 min-h-tap rounded-lg text-xs font-semibold text-vanilla bg-sylvan hover:bg-sylvan-dark transition-colors shadow-sm cursor-pointer">
+            Save Reversal &amp; Repost Run
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

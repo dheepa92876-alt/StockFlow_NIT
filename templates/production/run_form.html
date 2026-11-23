@@ -1,0 +1,550 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}New Production Run · StockFlow{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6" x-data="productionRunForm({{ products_data_json|safe }})">
+
+  <!-- Header & Back Navigation -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div class="flex items-center space-x-3">
+      <a href="{% url 'production_runs' %}" class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-paper border-[0.5px] border-tan text-ink hover:bg-matcha-light transition-colors min-h-tap min-w-tap" aria-label="Back to Runs">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+      </a>
+      <div>
+        <h1 class="text-2xl font-bold font-sans text-ink">New Production Run</h1>
+        <p class="text-sm text-muted font-sans mt-0.5">Manufacturing execution, BOM recipe scaling, and real-time variance calculation.</p>
+      </div>
+    </div>
+    <div class="flex items-center space-x-2">
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-matcha-light text-ink border-[0.5px] border-matcha">
+        Tablet Optimized · 48px+ Targets
+      </span>
+    </div>
+  </div>
+
+  <form method="post" action="{% url 'production_run_new' %}" class="space-y-6" @submit="handleSubmit($event)">
+    {% csrf_token %}
+
+    <!-- 1. Header Information: Product, Batches, Date, Batch No -->
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-5 sm:p-6 shadow-sm space-y-5">
+      <div class="flex items-center justify-between pb-3 border-b-[0.5px] border-tan">
+        <h2 class="text-lg font-semibold text-ink flex items-center">
+          <span class="w-2.5 h-2.5 rounded-full bg-sylvan mr-2"></span>
+          1. Select Product &amp; Batch Size
+        </h2>
+        <span class="text-xs font-mono text-muted">Step 1 of 3</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+        <!-- Finished Product Selector -->
+        <div class="md:col-span-6 space-y-2">
+          <label for="product_select" class="block text-sm font-medium text-ink">
+            Finished Product <span class="text-red-600">*</span>
+          </label>
+          <select id="product_select"
+                  name="product_id"
+                  x-model="selectedProductId"
+                  @change="onProductChange()"
+                  required
+                  class="w-full min-h-tap px-4 py-2.5 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-medium text-base focus:ring-2 focus:ring-sylvan focus:border-sylvan cursor-pointer shadow-sm">
+            <template x-for="p in products" :key="p.id">
+              <option :value="p.id" x-text="p.name + ' (' + p.code + ')'"></option>
+            </template>
+          </select>
+          <input type="hidden" name="bom_id" :value="currentProduct ? currentProduct.bom_id : ''">
+        </div>
+
+        <!-- Batch Count Input (Decimal with +/- stepper) -->
+        <div class="md:col-span-3 space-y-2">
+          <label for="batches_input" class="block text-sm font-medium text-ink">
+            Number of Batches <span class="text-red-600">*</span>
+          </label>
+          <div class="flex items-center border-[0.5px] border-tan rounded-lg bg-vanilla overflow-hidden shadow-sm">
+            <button type="button"
+                    @click="adjustBatches(-0.5)"
+                    class="min-h-tap min-w-tap flex items-center justify-center px-3.5 bg-paper hover:bg-matcha-light text-ink font-bold text-lg cursor-pointer transition-colors"
+                    title="Decrease 0.5 batch">-</button>
+            <input type="number"
+                   id="batches_input"
+                   name="batches"
+                   step="0.01"
+                   min="0.1"
+                   x-model.number="batchCount"
+                   @input="updatePlannedQuantities()"
+                   required
+                   class="w-full text-center py-2.5 font-mono font-semibold text-lg text-ink bg-transparent border-0 focus:ring-0 min-h-tap">
+            <button type="button"
+                    @click="adjustBatches(0.5)"
+                    class="min-h-tap min-w-tap flex items-center justify-center px-3.5 bg-paper hover:bg-matcha-light text-ink font-bold text-lg cursor-pointer transition-colors"
+                    title="Increase 0.5 batch">+</button>
+          </div>
+        </div>
+
+        <!-- Production Date -->
+        <div class="md:col-span-3 space-y-2">
+          <label for="run_date" class="block text-sm font-medium text-ink">
+            Production Date <span class="text-red-600">*</span>
+          </label>
+          <input type="date"
+                 id="run_date"
+                 name="run_date"
+                 value="{{ today }}"
+                 required
+                 class="w-full min-h-tap px-3.5 py-2.5 rounded-lg border-[0.5px] border-tan bg-vanilla font-mono text-base text-ink focus:ring-2 focus:ring-sylvan focus:border-sylvan shadow-sm">
+        </div>
+      </div>
+
+      <!-- Product & BOM Summary Banner -->
+      <template x-if="currentProduct">
+        <div class="bg-vanilla/60 rounded-xl p-4 border-[0.5px] border-tan flex flex-wrap items-center justify-between gap-3 text-sm">
+          <div class="flex items-center space-x-2">
+            <span class="font-semibold text-ink" x-text="currentProduct.bom_name"></span>
+            <span class="text-xs px-2 py-0.5 rounded bg-matcha-light text-ink font-mono" x-text="'Tolerance: ±' + currentProduct.tolerance_percent + '%'"></span>
+          </div>
+          <div class="flex items-center space-x-4 font-mono text-xs">
+            <span>Expected / Batch: <strong class="text-ink" x-text="currentProduct.expected_yield_packets + ' pkts'"></strong></span>
+            <span>Total Expected: <strong class="text-sylvan-dark" x-text="expectedOutput() + ' pkts'"></strong></span>
+            <span>Price: <strong class="text-ink" x-text="'₹' + currentProduct.selling_price"></strong></span>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <!-- 2. Live Variance Table: Planned vs Actual Material Issue -->
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b-[0.5px] border-tan gap-2">
+        <div>
+          <h2 class="text-lg font-semibold text-ink flex items-center">
+            <span class="w-2.5 h-2.5 rounded-full bg-sylvan mr-2"></span>
+            2. Material Ingredients &amp; Packaging Issue
+          </h2>
+          <p class="text-xs text-muted mt-0.5">BOM planned quantities scaled by batches. Enter actual quantities issued to production.</p>
+        </div>
+        <span class="text-xs font-mono text-muted">Step 2 of 3</span>
+      </div>
+
+      <!-- Ingredient Lines Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b-[0.5px] border-tan text-xs font-mono text-muted uppercase tracking-wider">
+              <th class="py-3 px-3">Item / Material</th>
+              <th class="py-3 px-3 text-right">BOM Qty / Batch</th>
+              <th class="py-3 px-3 text-right">Planned Total</th>
+              <th class="py-3 px-3 text-right min-w-[160px]">Actual Issued</th>
+              <th class="py-3 px-3 text-center">Variance %</th>
+              <th class="py-3 px-3 text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-[0.5px] divide-tan text-sm">
+            <template x-for="line in currentLines" :key="line.item_id">
+              <tr class="hover:bg-vanilla/40 transition-colors">
+                <!-- Item Code & Name -->
+                <td class="py-3.5 px-3">
+                  <div class="font-medium text-ink" x-text="line.item_name"></div>
+                  <div class="text-xs font-mono text-muted flex items-center space-x-1.5 mt-0.5">
+                    <span x-text="line.item_code"></span>
+                    <span>&bull;</span>
+                    <span class="capitalize" x-text="line.item_type.toLowerCase()"></span>
+                  </div>
+                </td>
+
+                <!-- BOM Standard per Batch -->
+                <td class="py-3.5 px-3 text-right font-mono text-muted">
+                  <span x-text="line.qty_per_batch + ' ' + line.unit_code"></span>
+                </td>
+
+                <!-- Planned Total (Scaled) -->
+                <td class="py-3.5 px-3 text-right font-mono font-medium text-ink bg-vanilla/20">
+                  <span x-text="plannedQty(line) + ' ' + line.unit_code"></span>
+                </td>
+
+                <!-- Actual Quantity Input Box (Big 48px Input) -->
+                <td class="py-2 px-3 text-right">
+                  <div class="flex items-center justify-end space-x-1.5">
+                    <input type="number"
+                           :name="'line_actual_' + line.item_id"
+                           step="0.0001"
+                           min="0"
+                           x-model.number="line.actual_qty"
+                           @input="onLineActualChange(line)"
+                           required
+                           class="w-32 min-h-tap px-3 py-2 text-right font-mono font-semibold text-base text-ink bg-vanilla rounded-lg border-[0.5px] border-tan focus:ring-2 focus:ring-sylvan focus:border-sylvan shadow-sm">
+                    <span class="text-xs font-mono text-muted w-8 text-left" x-text="line.unit_code"></span>
+                  </div>
+                </td>
+
+                <!-- Live Variance % -->
+                <td class="py-3.5 px-3 text-center font-mono font-semibold">
+                  <span :class="variancePercent(line) > 0 ? 'text-amber-800' : (variancePercent(line) < 0 ? 'text-blue-800' : 'text-muted')"
+                        x-text="(variancePercent(line) >= 0 ? '+' : '') + variancePercent(line) + '%'"></span>
+                </td>
+
+                <!-- Status Badge (Olive within tolerance, Red beyond tolerance) -->
+                <td class="py-3.5 px-3 text-center">
+                  <template x-if="isLineFlagged(line)">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-semibold bg-red-100 text-red-900 border-[0.5px] border-red-300" title="Beyond BOM variance tolerance">
+                      <svg class="w-3 h-3 mr-1 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                      </svg>
+                      Flagged
+                    </span>
+                  </template>
+                  <template x-if="!isLineFlagged(line)">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+                      OK
+                    </span>
+                  </template>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. Output, Overheads, and Prominent Yield Variance Card -->
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-5 sm:p-6 shadow-sm space-y-6">
+      <div class="flex items-center justify-between pb-3 border-b-[0.5px] border-tan">
+        <h2 class="text-lg font-semibold text-ink flex items-center">
+          <span class="w-2.5 h-2.5 rounded-full bg-sylvan mr-2"></span>
+          3. Finished Output, Wastage &amp; Overhead Costs
+        </h2>
+        <span class="text-xs font-mono text-muted">Step 3 of 3</span>
+      </div>
+
+      <!-- PROMINENT LIVE YIELD VARIANCE CARD -->
+      <div class="p-5 rounded-xl border-[1px] transition-all"
+           :class="isYieldFlagged() ? 'bg-red-50 border-red-300 text-red-950' : 'bg-[#F2F6E8] border-[#7A8450]/40 text-[#2A2E16]'">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center space-x-2">
+              <span class="text-xs font-mono uppercase tracking-wider font-semibold"
+                    :class="isYieldFlagged() ? 'text-red-700' : 'text-sylvan-dark'">
+                Production Yield Monitoring
+              </span>
+              <template x-if="isYieldFlagged()">
+                <span class="px-2 py-0.5 rounded text-xs font-bold bg-red-200 text-red-900 border border-red-300">
+                  Tolerance Exceeded (&gt; <span x-text="currentProduct ? currentProduct.tolerance_percent : '3.00'"></span>%)
+                </span>
+              </template>
+              <template x-if="!isYieldFlagged()">
+                <span class="px-2 py-0.5 rounded text-xs font-bold bg-[#DDE6C2] text-[#2E3A10] border border-[#7A8450]">
+                  Within Tolerance
+                </span>
+              </template>
+            </div>
+            <div class="text-sm">
+              Expected output is <strong class="font-mono text-base" x-text="expectedOutput() + ' pkts'"></strong>.
+              Actual output entered is <strong class="font-mono text-base" x-text="(actualGoodOutput || 0) + ' pkts'"></strong>.
+            </div>
+          </div>
+
+          <!-- Yield Variance Percentage Display -->
+          <div class="flex items-center space-x-4">
+            <div class="text-right">
+              <div class="text-xs text-muted font-mono uppercase">Yield Variance</div>
+              <div class="text-2xl font-bold font-mono tracking-tight"
+                   :class="isYieldFlagged() ? 'text-red-700' : 'text-[#2E3A10]'">
+                <span x-text="(yieldVariancePercent() >= 0 ? '+' : '') + yieldVariancePercent() + '%'"></span>
+              </div>
+            </div>
+            <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0"
+                 :class="isYieldFlagged() ? 'bg-red-200 text-red-700' : 'bg-matcha-light text-sylvan-dark'">
+              <template x-if="isYieldFlagged()">
+                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                </svg>
+              </template>
+              <template x-if="!isYieldFlagged()">
+                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                </svg>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Output & Packaging Entry Boxes (48px+ Targets) -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <!-- Actual Good Output Packets -->
+        <div class="space-y-2">
+          <label for="actual_good_output" class="block text-sm font-medium text-ink">
+            Actual Good Output (Packets) <span class="text-red-600">*</span>
+          </label>
+          <input type="number"
+                 id="actual_good_output"
+                 name="actual_good_output"
+                 step="0.01"
+                 min="0"
+                 x-model.number="actualGoodOutput"
+                 @input="calculateYield()"
+                 required
+                 class="w-full min-h-tap px-4 py-2.5 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-mono font-bold text-xl focus:ring-2 focus:ring-sylvan focus:border-sylvan shadow-sm"
+                 placeholder="e.g. 188">
+          <p class="text-xs text-muted">Finished units added to stock ledger.</p>
+        </div>
+
+        <!-- Damaged Pouches -->
+        <div class="space-y-2">
+          <label for="damaged_pouches" class="block text-sm font-medium text-ink">
+            Damaged Pouches (Count)
+          </label>
+          <input type="number"
+                 id="damaged_pouches"
+                 name="damaged_pouches"
+                 step="1"
+                 min="0"
+                 x-model.number="damagedPouches"
+                 @input="onPackagingChange()"
+                 class="w-full min-h-tap px-4 py-2.5 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-mono font-semibold text-lg focus:ring-2 focus:ring-sylvan focus:border-sylvan shadow-sm"
+                 placeholder="e.g. 6">
+          <p class="text-xs text-muted">Packaging wasted during sealing.</p>
+        </div>
+
+        <!-- Cartons Used -->
+        <div class="space-y-2">
+          <label for="cartons_used" class="block text-sm font-medium text-ink">
+            Cartons Used (Count)
+          </label>
+          <input type="number"
+                 id="cartons_used"
+                 name="cartons_used"
+                 step="1"
+                 min="0"
+                 x-model.number="cartonsUsed"
+                 @input="onPackagingChange()"
+                 class="w-full min-h-tap px-4 py-2.5 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-mono font-semibold text-lg focus:ring-2 focus:ring-sylvan focus:border-sylvan shadow-sm"
+                 placeholder="e.g. 9">
+          <p class="text-xs text-muted">Outer cartons packed.</p>
+        </div>
+      </div>
+
+      <!-- Manufacturing Overheads (Labour, Power/Gas, Other) -->
+      <div class="pt-4 border-t-[0.5px] border-tan space-y-4">
+        <h3 class="text-sm font-semibold text-ink uppercase font-mono tracking-wider">Direct Manufacturing Overheads</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <!-- Labour Cost -->
+          <div class="space-y-2">
+            <label for="labour_cost" class="block text-sm font-medium text-ink">
+              Labour Cost (₹) <span class="text-red-600">*</span>
+            </label>
+            <input type="number"
+                   id="labour_cost"
+                   name="labour_cost"
+                   step="0.01"
+                   min="0"
+                   x-model.number="labourCost"
+                   required
+                   class="w-full min-h-tap px-4 py-2.5 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-mono font-semibold text-lg focus:ring-2 focus:ring-sylvan focus:border-sylvan shadow-sm"
+                   placeholder="200.00">
+          </div>
+
+          <!-- Power / Gas / Fuel Cost -->
+          <div class="space-y-2">
+            <label for="power_gas_cost" class="block text-sm font-medium text-ink">
+              Power &amp; Gas Cost (₹) <span class="text-red-600">*</span>
+            </label>
+            <input type="number"
+                   id="power_gas_cost"
+                   name="power_gas_cost"
+                   step="0.01"
+                   min="0"
+                   x-model.number="powerGasCost"
+                   required
+                   class="w-full min-h-tap px-4 py-2.5 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-mono font-semibold text-lg focus:ring-2 focus:ring-sylvan focus:border-sylvan shadow-sm"
+                   placeholder="150.00">
+          </div>
+
+          <!-- Other Overheads -->
+          <div class="space-y-2">
+            <label for="other_overheads" class="block text-sm font-medium text-ink">
+              Other Overheads (₹)
+            </label>
+            <input type="number"
+                   id="other_overheads"
+                   name="other_overheads"
+                   step="0.01"
+                   min="0"
+                   x-model.number="otherOverheads"
+                   class="w-full min-h-tap px-4 py-2.5 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-mono font-semibold text-lg focus:ring-2 focus:ring-sylvan focus:border-sylvan shadow-sm"
+                   placeholder="0.00">
+          </div>
+        </div>
+      </div>
+
+      <!-- Wastage Notes & Batch Number -->
+      <div class="pt-4 border-t-[0.5px] border-tan grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="space-y-2">
+          <label for="batch_no" class="block text-sm font-medium text-ink">
+            Finished Goods Batch / Lot No.
+          </label>
+          <input type="text"
+                 id="batch_no"
+                 name="batch_no"
+                 class="w-full min-h-tap px-4 py-2.5 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-mono text-base focus:ring-2 focus:ring-sylvan focus:border-sylvan shadow-sm"
+                 placeholder="Auto-generated if blank (e.g. LOT-20261123-FG001)">
+        </div>
+
+        <div class="space-y-2">
+          <label for="wastage_notes" class="block text-sm font-medium text-ink">
+            Wastage Notes &amp; Observations
+          </label>
+          <textarea id="wastage_notes"
+                    name="wastage_notes"
+                    rows="2"
+                    class="w-full px-4 py-2.5 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink text-sm focus:ring-2 focus:ring-sylvan focus:border-sylvan shadow-sm"
+                    placeholder="e.g. 6 pouches damaged during sealing. High oil absorption."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit Action Button (Tablet-Friendly 48px+ Target) -->
+    <div class="flex items-center justify-end space-x-4 pt-2">
+      <a href="{% url 'production_runs' %}"
+         class="inline-flex items-center justify-center px-6 min-h-tap rounded-lg text-sm font-medium text-ink bg-paper hover:bg-tan border-[0.5px] border-tan cursor-pointer transition-colors shadow-sm">
+        Cancel
+      </a>
+      <button type="submit"
+              class="inline-flex items-center justify-center px-8 min-h-tap rounded-lg text-base font-semibold text-vanilla bg-sylvan hover:bg-sylvan-dark cursor-pointer transition-all shadow-md active:scale-[0.99]">
+        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+        Post Production Run &amp; Record Stock
+      </button>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function productionRunForm(productsData) {
+  return {
+    products: productsData || [],
+    selectedProductId: productsData.length > 0 ? productsData[0].id : null,
+    batchCount: 1.0,
+    actualGoodOutput: 0,
+    damagedPouches: 0,
+    cartonsUsed: 0,
+    labourCost: 200.00,
+    powerGasCost: 150.00,
+    otherOverheads: 0.00,
+    currentLines: [],
+
+    init() {
+      this.onProductChange();
+    },
+
+    get currentProduct() {
+      return this.products.find(p => p.id == this.selectedProductId) || null;
+    },
+
+    onProductChange() {
+      if (!this.currentProduct) return;
+      // Deep clone BOM lines and calculate planned & default actual
+      this.currentLines = this.currentProduct.lines.map(l => {
+        const planned = (parseFloat(l.qty_per_batch) * this.batchCount);
+        return {
+          ...l,
+          actual_qty: planned,
+        };
+      });
+
+      // Default actual good output to expected yield
+      this.actualGoodOutput = this.expectedOutput();
+      this.onPackagingChange();
+    },
+
+    adjustBatches(delta) {
+      let next = Math.round((this.batchCount + delta) * 100) / 100;
+      if (next >= 0.1) {
+        this.batchCount = next;
+        this.updatePlannedQuantities();
+      }
+    },
+
+    updatePlannedQuantities() {
+      if (!this.currentProduct) return;
+      this.currentLines.forEach(l => {
+        const planned = (parseFloat(l.qty_per_batch) * this.batchCount);
+        // If actual was previously equal to planned, keep it in sync
+        l.actual_qty = planned;
+      });
+      this.actualGoodOutput = this.expectedOutput();
+    },
+
+    expectedOutput() {
+      if (!this.currentProduct) return 0;
+      return Math.round(parseFloat(this.currentProduct.expected_yield_packets) * this.batchCount * 100) / 100;
+    },
+
+    plannedQty(line) {
+      return Math.round(parseFloat(line.qty_per_batch) * this.batchCount * 10000) / 10000;
+    },
+
+    variancePercent(line) {
+      const planned = this.plannedQty(line);
+      const actual = parseFloat(line.actual_qty) || 0;
+      if (planned <= 0) return 0.00;
+      const pct = ((actual - planned) / planned) * 100;
+      return Math.round(pct * 100) / 100;
+    },
+
+    isLineFlagged(line) {
+      if (!this.currentProduct) return false;
+      const tol = parseFloat(this.currentProduct.tolerance_percent);
+      return Math.abs(this.variancePercent(line)) > tol;
+    },
+
+    yieldVariancePercent() {
+      const exp = this.expectedOutput();
+      const act = parseFloat(this.actualGoodOutput) || 0;
+      if (exp <= 0) return 0.00;
+      const pct = ((act - exp) / exp) * 100;
+      return Math.round(pct * 100) / 100;
+    },
+
+    isYieldFlagged() {
+      if (!this.currentProduct) return false;
+      const tol = parseFloat(this.currentProduct.tolerance_percent);
+      return Math.abs(this.yieldVariancePercent()) > tol;
+    },
+
+    calculateYield() {
+      // Re-triggers Alpine reactivity
+    },
+
+    onLineActualChange(line) {
+      // Line actual changed
+    },
+
+    onPackagingChange() {
+      // Synchronize pouch lines with good output + damaged if applicable
+      const pouchLine = this.currentLines.find(l => l.item_code.includes('POUCH') || l.item_name.toLowerCase().includes('pouch'));
+      if (pouchLine && this.damagedPouches > 0) {
+        const totalPouches = (parseFloat(this.actualGoodOutput) || 0) + (parseFloat(this.damagedPouches) || 0);
+        if (totalPouches > 0) {
+          pouchLine.actual_qty = totalPouches;
+        }
+      }
+
+      const cartonLine = this.currentLines.find(l => l.item_code.includes('CARTON') || l.item_name.toLowerCase().includes('carton'));
+      if (cartonLine && this.cartonsUsed > 0) {
+        cartonLine.actual_qty = this.cartonsUsed;
+      }
+    },
+
+    handleSubmit(event) {
+      // Ready to post
+    }
+  };
+}
+</script>
+{% endblock %}
