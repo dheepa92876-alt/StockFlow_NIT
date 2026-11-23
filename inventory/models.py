@@ -122,3 +122,199 @@ class StockMovement(models.Model):
 
     def delete(self, *args, **kwargs):
         raise PermissionError("StockMovement entries are append-only and cannot be deleted.")
+
+
+class PurchaseQuerySet(models.QuerySet):
+    """
+    QuerySet that prevents bulk deletion of Purchases.
+    Rule 7: Posted purchases are never deleted.
+    """
+    def delete(self):
+        raise PermissionError("Purchases are never deleted. Corrections must use reversing movements.")
+
+
+class Purchase(models.Model):
+    """
+    Purchase invoice from supplier for raw materials or packaging items.
+    Rule 1: Use Decimal for ALL money and quantities. Never float. Money is rounded to paise with ROUND_HALF_UP.
+    Rule 7: Posted invoices, purchases and production runs are never deleted.
+    """
+    STATUS_CHOICES = (
+        ('DRAFT', 'Draft'),
+        ('POSTED', 'Posted'),
+    )
+
+    supplier = models.ForeignKey(
+        'masters.Supplier',
+        on_delete=models.PROTECT,
+        related_name='purchases',
+        help_text="Vendor / Supplier"
+    )
+    supplier_invoice_no = models.CharField(
+        max_length=100,
+        help_text="Supplier's Invoice / Bill number"
+    )
+    date = models.DateField(
+        default=timezone.now,
+        help_text="Invoice date"
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='DRAFT',
+        db_index=True
+    )
+    taxable_amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Sum of line taxable values"
+    )
+    cgst_amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Central GST amount (Intra-state)"
+    )
+    sgst_amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="State GST amount (Intra-state)"
+    )
+    igst_amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Integrated GST amount (Inter-state)"
+    )
+    total_tax = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Total GST amount (CGST+SGST or IGST)"
+    )
+    total_amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Grand total invoice amount (Taxable + Tax)"
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='created_purchases'
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    posted_at = models.DateTimeField(null=True, blank=True)
+    posted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='posted_purchases'
+    )
+    notes = models.TextField(blank=True, default="")
+
+    objects = PurchaseQuerySet.as_manager()
+
+    class Meta:
+        ordering = ['-date', '-id']
+        verbose_name = "Purchase"
+        verbose_name_plural = "Purchases"
+
+    def __str__(self):
+        return f"Purchase #{self.pk} - {self.supplier.name} ({self.supplier_invoice_no}) - ₹{self.total_amount} [{self.status}]"
+
+    def delete(self, *args, **kwargs):
+        raise PermissionError("Purchases are never deleted. Corrections must use reversing movements.")
+
+
+class PurchaseLine(models.Model):
+    """
+    Individual line item in a Purchase.
+    """
+    purchase = models.ForeignKey(
+        Purchase,
+        on_delete=models.CASCADE,
+        related_name='lines'
+    )
+    item = models.ForeignKey(
+        'masters.Item',
+        on_delete=models.PROTECT,
+        related_name='purchase_lines',
+        help_text="Item purchased (RAW or PACKAGING)"
+    )
+    quantity = models.DecimalField(
+        max_digits=15,
+        decimal_places=4,
+        help_text="Purchased quantity in invoice unit"
+    )
+    unit = models.ForeignKey(
+        'masters.Unit',
+        on_delete=models.PROTECT,
+        related_name='purchase_lines',
+        help_text="Unit of measurement used on invoice (e.g. kg, carton)"
+    )
+    rate = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        help_text="Rate per purchase unit in INR"
+    )
+    gst_rate = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="GST percentage rate e.g. 5.00, 12.00, 18.00"
+    )
+    taxable_value = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    cgst_amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    sgst_amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    igst_amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    tax_amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    line_total = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    batch_no = models.CharField(
+        max_length=50,
+        null=True,
+        blank=True,
+        help_text="Batch / Lot number"
+    )
+    expiry_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Batch expiry date if applicable"
+    )
+
+    class Meta:
+        ordering = ['id']
+        verbose_name = "Purchase Line"
+        verbose_name_plural = "Purchase Lines"
+
+    def __str__(self):
+        return f"{self.item.code}: {self.quantity} {self.unit.code} @ ₹{self.rate} = ₹{self.line_total}"
