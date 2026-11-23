@@ -226,3 +226,139 @@ class CustomerPrice(models.Model):
 
     def __str__(self):
         return f"{self.customer.name} - {self.item.code}: ₹{self.price} from {self.effective_from}"
+
+
+class BOM(models.Model):
+    """
+    Bill of Materials (BOM) for finished snack manufacturing.
+    Defines recipe / raw-materials required per standard production batch.
+    Keeps BOM separate from product pack size so multiple pack sizes (e.g. 200g, 500g)
+    can reuse the same BOM through BOMProductLink.
+    """
+    finished_product = models.ForeignKey(
+        Item,
+        related_name='boms',
+        on_delete=models.CASCADE,
+        limit_choices_to={'type': 'FINISHED'},
+        null=True,
+        blank=True,
+        help_text="Primary finished product (or link to multiple pack sizes via BOMProductLink)"
+    )
+    name = models.CharField(max_length=255, help_text="Recipe / Batch Name, e.g. Standard Butter Murukku Batch")
+    expected_yield_packets = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('1000.00'),
+        help_text="Expected yield in packets per batch for primary product"
+    )
+    variance_tolerance_percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal('3.00'),
+        help_text="Allowed variance percentage before flagging (default 3%)"
+    )
+    is_active = models.BooleanField(default=True)
+    products = models.ManyToManyField(
+        Item,
+        through='BOMProductLink',
+        related_name='linked_boms',
+        blank=True,
+        help_text="Finished items linked to this BOM with specific yields per batch"
+    )
+
+    class Meta:
+        ordering = ['name']
+        verbose_name = "Bill of Materials"
+        verbose_name_plural = "Bills of Materials"
+
+    def __str__(self):
+        prod_name = self.finished_product.name if self.finished_product else "Multi-Product"
+        return f"{self.name} ({prod_name}) - Yield: {self.expected_yield_packets} pkts"
+
+    def scale_requirements(self, batch_count=Decimal('1.00')) -> list:
+        """
+        Scale ingredient quantities by batch_count.
+        Returns a list of dicts with item, qty_per_batch, scaled_qty, and unit.
+        """
+        if not isinstance(batch_count, Decimal):
+            batch_count = Decimal(str(batch_count))
+
+        scaled = []
+        for line in self.lines.select_related('item', 'unit').all():
+            scaled.append({
+                'item': line.item,
+                'qty_per_batch': line.qty_per_batch,
+                'scaled_qty': line.qty_per_batch * batch_count,
+                'unit': line.unit,
+            })
+        return scaled
+
+
+class BOMLine(models.Model):
+    """
+    Item ingredient / component in a Bill of Materials.
+    Must be of type RAW or PACKAGING.
+    """
+    bom = models.ForeignKey(BOM, related_name='lines', on_delete=models.CASCADE)
+    item = models.ForeignKey(
+        Item,
+        related_name='bom_lines',
+        on_delete=models.PROTECT,
+        limit_choices_to={'type__in': ['RAW', 'PACKAGING']},
+        help_text="Component item (Raw Material or Packaging)"
+    )
+    qty_per_batch = models.DecimalField(
+        max_digits=15,
+        decimal_places=4,
+        help_text="Quantity required per standard batch (Decimal)"
+    )
+    unit = models.ForeignKey(
+        Unit,
+        related_name='bom_lines',
+        on_delete=models.PROTECT,
+        help_text="Unit of measurement for this BOM line"
+    )
+
+    class Meta:
+        ordering = ['bom', 'item']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['bom', 'item'],
+                name='unique_item_per_bom'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.item.name}: {self.qty_per_batch} {self.unit.code} per batch"
+
+
+class BOMProductLink(models.Model):
+    """
+    Through table linking a BOM to finished items of different pack sizes,
+    with a configurable yield per batch for each product.
+    """
+    bom = models.ForeignKey(BOM, related_name='product_links', on_delete=models.CASCADE)
+    product = models.ForeignKey(
+        Item,
+        related_name='bom_links',
+        on_delete=models.CASCADE,
+        limit_choices_to={'type': 'FINISHED'},
+        help_text="Finished product variant (e.g. 200g, 500g, 1kg)"
+    )
+    yield_per_batch = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        help_text="Expected yield in packets/units per standard batch for this product size"
+    )
+
+    class Meta:
+        ordering = ['bom', 'product']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['bom', 'product'],
+                name='unique_bom_product_link'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.bom.name} -> {self.product.name}: {self.yield_per_batch} pkts/batch"

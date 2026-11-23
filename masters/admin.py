@@ -8,6 +8,9 @@ from masters.models import (
     PriceList,
     PriceListLine,
     CustomerPrice,
+    BOM,
+    BOMLine,
+    BOMProductLink,
 )
 
 
@@ -93,3 +96,34 @@ class CustomerPriceAdmin(admin.ModelAdmin):
     list_display = ('customer', 'item', 'price', 'effective_from')
     list_filter = ('effective_from',)
     search_fields = ('customer__name', 'item__name', 'item__code')
+
+
+class BOMLineInline(admin.TabularInline):
+    model = BOMLine
+    extra = 1
+
+
+class BOMProductLinkInline(admin.TabularInline):
+    model = BOMProductLink
+    extra = 1
+
+
+@admin.register(BOM)
+class BOMAdmin(admin.ModelAdmin):
+    list_display = ('name', 'finished_product', 'expected_yield_packets', 'variance_tolerance_percent', 'is_active')
+    list_filter = ('is_active', 'variance_tolerance_percent')
+    search_fields = ('name', 'finished_product__name', 'finished_product__code')
+    inlines = [BOMLineInline, BOMProductLinkInline]
+
+
+@admin.register(BOMLine)
+class BOMLineAdmin(admin.ModelAdmin):
+    list_display = ('bom', 'item', 'qty_per_batch', 'unit')
+    list_filter = ('unit', 'item__type')
+    search_fields = ('bom__name', 'item__name', 'item__code')
+
+
+@admin.register(BOMProductLink)
+class BOMProductLinkAdmin(admin.ModelAdmin):
+    list_display = ('bom', 'product', 'yield_per_batch')
+    search_fields = ('bom__name', 'product__name', 'product__code')
