@@ -8,13 +8,23 @@
   <!-- Header with Back Button & Status Chip -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b-[0.5px] border-tan gap-3">
     <div class="flex items-center space-x-3">
-      <a href="{% url 'my_orders' %}"
+      {% if is_admin_or_owner %}
+      <a href="{% url 'order_inbox' %}"
          class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-paper border-[0.5px] border-tan text-ink hover:bg-vanilla min-h-tap min-w-tap transition-colors shadow-sm"
-         aria-label="Back to orders">
+         aria-label="Back to order inbox">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
         </svg>
       </a>
+      {% else %}
+      <a href="{% url 'my_orders' %}"
+         class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-paper border-[0.5px] border-tan text-ink hover:bg-vanilla min-h-tap min-w-tap transition-colors shadow-sm"
+         aria-label="Back to my orders">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+      </a>
+      {% endif %}
       <div>
         <div class="flex items-center space-x-2">
           <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
@@ -68,12 +78,12 @@
       <div class="text-xs text-muted space-y-0.5">
         <p>{{ order.customer.city }}, {{ order.customer.state }}</p>
         {% if order.customer.address %}<p>{{ order.customer.address }}</p>{% endif %}
-        {% if order.customer.contact_person %}<p>Contact: {{ order.customer.contact_person }} ({{ order.customer.phone }})</p>{% endif %}
+        {% if order.customer.phone %}<p>Phone: {{ order.customer.phone }}</p>{% endif %}
         {% if order.customer.gstin %}<p class="font-mono text-ink">GSTIN: {{ order.customer.gstin }}</p>{% endif %}
       </div>
     </div>
 
-    <!-- Order Metadata Card -->
+    <!-- Order Context Card -->
     <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-2">
       <div class="text-xs font-semibold text-muted uppercase tracking-wider">Order Context</div>
       <div class="grid grid-cols-2 gap-2 text-xs">
@@ -102,120 +112,477 @@
     </div>
   </div>
 
-  <!-- Order Lines Breakdown Table & Cards -->
-  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card overflow-hidden shadow-sm">
-    <div class="p-4 sm:p-5 bg-vanilla/40 border-b-[0.5px] border-tan flex items-center justify-between">
-      <h2 class="text-base font-bold text-ink font-sans">Ordered Items Breakdown</h2>
-      <span class="text-xs font-mono text-muted">{{ lines.count }} line item{{ lines.count|pluralize }}</span>
+  {% if is_admin_or_owner and stock_check_data %}
+  <!-- Stock-Check Panel (Admin / Owner Only) -->
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pb-3 border-b-[0.5px] border-tan">
+      <div class="flex items-center space-x-2">
+        <svg class="w-4 h-4 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <h3 class="text-sm font-bold text-ink uppercase tracking-wider">Real-Time Stock Availability Check</h3>
+      </div>
+      <span class="text-xs text-muted font-mono">Live Uncommitted Ledger Balance</span>
     </div>
 
-    <!-- Desktop Table (md and above) -->
-    <div class="hidden md:block overflow-x-auto">
-      <table class="min-w-full divide-y-[0.5px] divide-tan text-left text-sm">
-        <thead class="bg-vanilla text-xs text-muted font-medium uppercase tracking-wider">
-          <tr>
-            <th scope="col" class="px-5 py-3.5">#</th>
-            <th scope="col" class="px-5 py-3.5">Product Description</th>
-            <th scope="col" class="px-5 py-3.5 text-center">Pack Size</th>
-            <th scope="col" class="px-5 py-3.5 text-right">Ordered Qty</th>
-            <th scope="col" class="px-5 py-3.5 text-right">Approved Qty</th>
-            <th scope="col" class="px-5 py-3.5 text-right">Rate / Unit</th>
-            <th scope="col" class="px-5 py-3.5 text-right">Line Total</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y-[0.5px] divide-tan bg-paper text-ink">
-          {% for line in lines %}
-          <tr class="hover:bg-vanilla/30">
-            <td class="px-5 py-3.5 text-xs text-muted font-mono">{{ forloop.counter }}</td>
-            <td class="px-5 py-3.5 font-semibold text-ink">
-              {{ line.item.name }}
-              {% if line.flagged %}
-              <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border-[0.5px] border-amber-300 ml-1.5" title="Price changed since order was taken">
-                Price Flagged (Active: ₹{{ line.original_price }})
-              </span>
-              {% endif %}
-            </td>
-            <td class="px-5 py-3.5 text-center text-xs text-muted">
-              {% if line.item.pack_size_unit %}
-                {{ line.item.pack_size_value|floatformat:"-2" }} {{ line.item.pack_size_unit.code }}
-              {% else %}
-                -
-              {% endif %}
-            </td>
-            <td class="px-5 py-3.5 text-right font-mono font-medium text-ink">
-              {{ line.ordered_qty|floatformat:"-2" }}
-            </td>
-            <td class="px-5 py-3.5 text-right font-mono font-semibold {% if line.approved_qty != line.ordered_qty and order.status != 'SUBMITTED' %}text-sylvan-dark{% else %}text-muted{% endif %}">
-              {{ line.approved_qty|floatformat:"-2" }}
-            </td>
-            <td class="px-5 py-3.5 text-right font-mono text-ink">
-              ₹{{ line.price }}
-            </td>
-            <td class="px-5 py-3.5 text-right font-mono font-bold text-ink">
-              ₹{{ line.line_total }}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Mobile Stacked Lines (below md) -->
-    <div class="md:hidden divide-y-[0.5px] divide-tan">
-      {% for line in lines %}
-      <div class="p-4 space-y-2">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+      {% for item_check in stock_check_data %}
+      <div class="p-3.5 rounded-lg border-[0.5px] {% if item_check.has_shortage %}bg-red-50/60 border-red-300 text-red-900{% else %}bg-olive/10 border-olive/30 text-ink{% endif %} space-y-2">
         <div class="flex items-start justify-between">
-          <div>
-            <h4 class="font-semibold text-ink text-sm flex items-center flex-wrap gap-1">
-              <span>{{ line.item.name }}</span>
-              {% if line.flagged %}
-              <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border-[0.5px] border-amber-300">
-                Flagged (Active: ₹{{ line.original_price }})
-              </span>
-              {% endif %}
-            </h4>
-            <span class="text-xs text-muted font-mono">
-              {% if line.item.pack_size_unit %}Pack: {{ line.item.pack_size_value|floatformat:"-2" }} {{ line.item.pack_size_unit.code }}{% endif %}
-            </span>
-          </div>
-          <div class="font-mono font-bold text-sm text-ink">
-            ₹{{ line.line_total }}
-          </div>
+          <span class="font-bold text-sm">{{ item_check.item_name }}</span>
+          {% if item_check.has_shortage %}
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-800 border border-red-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-600 mr-1.5 animate-pulse"></span>
+            Short by {{ item_check.shortage|floatformat:"-2" }}
+          </span>
+          {% else %}
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-olive/20 text-olive-dark border border-olive/40">
+            <span class="w-1.5 h-1.5 rounded-full bg-olive mr-1.5"></span>
+            Covered (OK)
+          </span>
+          {% endif %}
         </div>
 
-        <div class="flex items-center justify-between text-xs text-muted pt-1">
+        <div class="grid grid-cols-2 gap-2 text-xs font-mono pt-1">
           <div>
-            Ordered: <strong class="font-mono text-ink">{{ line.ordered_qty|floatformat:"-2" }} pkts</strong>
-            {% if line.approved_qty != line.ordered_qty and order.status != 'SUBMITTED' %}
-              &bull; Approved: <strong class="font-mono text-sylvan-dark">{{ line.approved_qty|floatformat:"-2" }}</strong>
-            {% endif %}
+            <span class="text-muted block text-[10px] font-sans">Ordered</span>
+            <span class="font-semibold text-ink">{{ item_check.ordered|floatformat:"-2" }} pkts</span>
           </div>
           <div>
-            @ ₹{{ line.price }}/pkt
+            <span class="text-muted block text-[10px] font-sans">Available Uncommitted</span>
+            <span class="font-semibold {% if item_check.has_shortage %}text-red-700{% else %}text-sylvan-dark{% endif %}">
+              {{ item_check.available|floatformat:"-2" }} pkts
+            </span>
           </div>
         </div>
       </div>
       {% endfor %}
     </div>
+  </div>
+  {% endif %}
 
-    <!-- Summary Footer Row -->
-    <div class="p-5 bg-vanilla/60 border-t-[0.5px] border-tan flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div class="text-xs text-muted font-sans">
-        All amounts in INR &bull; Prices based on active contract or standard price list.
+  <!-- Order Items / Review Form -->
+  <form method="post" action="{% url 'order_detail' order.id %}">
+    {% csrf_token %}
+
+    <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card overflow-hidden shadow-sm space-y-0">
+      <div class="p-4 sm:p-5 bg-vanilla/40 border-b-[0.5px] border-tan flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-ink font-sans">Ordered Items Breakdown</h2>
+          {% if is_admin_or_owner and order.status in 'SUBMITTED,ON_HOLD' %}
+          <p class="text-xs text-muted font-sans mt-0.5">Admin review mode: you can adjust quantities and prices before approving.</p>
+          {% endif %}
+        </div>
+        <span class="text-xs font-mono text-muted">{{ lines.count }} line item{{ lines.count|pluralize }}</span>
       </div>
-      <div class="flex items-baseline justify-between sm:justify-end sm:space-x-4">
-        <span class="text-sm font-semibold text-ink">Total Order Value:</span>
-        <span class="text-2xl font-mono font-bold text-ink">₹{{ order.total_amount }}</span>
+
+      <!-- Desktop Table (md and above) -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="min-w-full divide-y-[0.5px] divide-tan text-left text-sm">
+          <thead class="bg-vanilla text-xs text-muted font-medium uppercase tracking-wider">
+            <tr>
+              <th scope="col" class="px-5 py-3.5">#</th>
+              <th scope="col" class="px-5 py-3.5">Product Description</th>
+              <th scope="col" class="px-5 py-3.5 text-center">Pack Size</th>
+              <th scope="col" class="px-5 py-3.5 text-right">Ordered Qty</th>
+              <th scope="col" class="px-5 py-3.5 text-right">Approved Qty</th>
+              <th scope="col" class="px-5 py-3.5 text-right">Rate / Unit</th>
+              <th scope="col" class="px-5 py-3.5 text-right">Line Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-[0.5px] divide-tan bg-paper text-ink">
+            {% for line in lines %}
+            <tr class="hover:bg-vanilla/30">
+              <td class="px-5 py-3.5 text-xs text-muted font-mono">{{ forloop.counter }}</td>
+              <td class="px-5 py-3.5 font-semibold text-ink">
+                {{ line.item.name }}
+                {% if line.flagged %}
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border-[0.5px] border-amber-300 ml-1.5" title="Price changed since order was taken">
+                  Price Flagged (Active: ₹{{ line.original_price }})
+                </span>
+                {% endif %}
+              </td>
+              <td class="px-5 py-3.5 text-center text-xs text-muted">
+                {% if line.item.pack_size_unit %}
+                  {{ line.item.pack_size_value|floatformat:"-2" }} {{ line.item.pack_size_unit.code }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td class="px-5 py-3.5 text-right font-mono font-medium text-ink">
+                {% if is_admin_or_owner and order.status in 'SUBMITTED,ON_HOLD' %}
+                <input type="number"
+                       step="1"
+                       min="0"
+                       name="line_{{ line.id }}_qty"
+                       value="{{ line.ordered_qty|floatformat:'-2' }}"
+                       class="w-24 text-right font-mono text-xs rounded border-[0.5px] border-tan bg-vanilla px-2 py-1.5 focus:ring-1 focus:ring-sylvan">
+                {% else %}
+                {{ line.ordered_qty|floatformat:"-2" }}
+                {% endif %}
+              </td>
+              <td class="px-5 py-3.5 text-right font-mono font-semibold {% if line.approved_qty != line.ordered_qty and order.status != 'SUBMITTED' %}text-sylvan-dark{% else %}text-muted{% endif %}">
+                {{ line.approved_qty|floatformat:"-2" }}
+              </td>
+              <td class="px-5 py-3.5 text-right font-mono text-ink">
+                {% if is_admin_or_owner and order.status in 'SUBMITTED,ON_HOLD' %}
+                <div class="inline-flex items-center space-x-1">
+                  <span class="text-muted text-xs">₹</span>
+                  <input type="number"
+                         step="0.01"
+                         min="0"
+                         name="line_{{ line.id }}_price"
+                         value="{{ line.price }}"
+                         class="w-24 text-right font-mono text-xs rounded border-[0.5px] border-tan bg-vanilla px-2 py-1.5 focus:ring-1 focus:ring-sylvan">
+                </div>
+                {% else %}
+                ₹{{ line.price }}
+                {% endif %}
+              </td>
+              <td class="px-5 py-3.5 text-right font-mono font-bold text-ink">
+                ₹{{ line.line_total }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked Lines (below md) -->
+      <div class="md:hidden divide-y-[0.5px] divide-tan">
+        {% for line in lines %}
+        <div class="p-4 space-y-2">
+          <div class="flex items-start justify-between">
+            <div>
+              <h4 class="font-semibold text-ink text-sm flex items-center flex-wrap gap-1">
+                <span>{{ line.item.name }}</span>
+                {% if line.flagged %}
+                <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border-[0.5px] border-amber-300">
+                  Flagged (Active: ₹{{ line.original_price }})
+                </span>
+                {% endif %}
+              </h4>
+              <span class="text-xs text-muted font-mono">
+                {% if line.item.pack_size_unit %}Pack: {{ line.item.pack_size_value|floatformat:"-2" }} {{ line.item.pack_size_unit.code }}{% endif %}
+              </span>
+            </div>
+            <div class="font-mono font-bold text-sm text-ink">
+              ₹{{ line.line_total }}
+            </div>
+          </div>
+
+          {% if is_admin_or_owner and order.status in 'SUBMITTED,ON_HOLD' %}
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-muted mb-0.5">Edit Quantity</label>
+              <input type="number"
+                     step="1"
+                     min="0"
+                     name="line_{{ line.id }}_qty"
+                     value="{{ line.ordered_qty|floatformat:'-2' }}"
+                     class="w-full text-right font-mono text-xs rounded border-[0.5px] border-tan bg-vanilla px-2 py-1.5">
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-muted mb-0.5">Edit Rate (₹)</label>
+              <input type="number"
+                     step="0.01"
+                     min="0"
+                     name="line_{{ line.id }}_price"
+                     value="{{ line.price }}"
+                     class="w-full text-right font-mono text-xs rounded border-[0.5px] border-tan bg-vanilla px-2 py-1.5">
+            </div>
+          </div>
+          {% else %}
+          <div class="flex items-center justify-between text-xs text-muted pt-1">
+            <div>
+              Ordered: <strong class="font-mono text-ink">{{ line.ordered_qty|floatformat:"-2" }} pkts</strong>
+              {% if line.approved_qty != line.ordered_qty and order.status != 'SUBMITTED' %}
+                &bull; Approved: <strong class="font-mono text-sylvan-dark">{{ line.approved_qty|floatformat:"-2" }}</strong>
+              {% endif %}
+            </div>
+            <div>
+              @ ₹{{ line.price }}/pkt
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Summary Footer Row -->
+      <div class="p-5 bg-vanilla/60 border-t-[0.5px] border-tan flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="text-xs text-muted font-sans">
+          All amounts in INR &bull; Real-time pricing &bull; Paise rounded with ROUND_HALF_UP.
+        </div>
+        <div class="flex items-baseline justify-between sm:justify-end sm:space-x-4">
+          <span class="text-sm font-semibold text-ink">Total Order Value:</span>
+          <span class="text-2xl font-mono font-bold text-ink">₹{{ order.total_amount }}</span>
+        </div>
       </div>
     </div>
+
+    {% if is_admin_or_owner and tax_preview %}
+    <!-- GST Tax Preview Panel (Admin / Owner Only) -->
+    <div class="mt-6 card-flat bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pb-3 border-b-[0.5px] border-tan">
+        <div class="flex items-center space-x-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+          <h3 class="text-sm font-bold text-ink uppercase tracking-wider">GST Calculation Preview</h3>
+        </div>
+        <span class="text-xs font-mono text-muted">
+          Place of Supply: <strong>{{ order.customer.state }}</strong>
+          ({% if tax_preview.is_intra_state %}Intra-State: CGST + SGST{% else %}Inter-State: IGST{% endif %})
+        </span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-mono pt-1">
+        <div>
+          <span class="text-muted block text-[10px] font-sans">Taxable Value</span>
+          <span class="text-sm font-bold text-ink">₹{{ tax_preview.taxable_total }}</span>
+        </div>
+        {% if tax_preview.is_intra_state %}
+        <div>
+          <span class="text-muted block text-[10px] font-sans">CGST (2.5%)</span>
+          <span class="text-sm font-semibold text-ink">₹{{ tax_preview.cgst_total }}</span>
+        </div>
+        <div>
+          <span class="text-muted block text-[10px] font-sans">SGST (2.5%)</span>
+          <span class="text-sm font-semibold text-ink">₹{{ tax_preview.sgst_total }}</span>
+        </div>
+        {% else %}
+        <div>
+          <span class="text-muted block text-[10px] font-sans">IGST (5.0%)</span>
+          <span class="text-sm font-semibold text-ink">₹{{ tax_preview.igst_total }}</span>
+        </div>
+        <div>
+          <span class="text-muted block text-[10px] font-sans">CGST / SGST</span>
+          <span class="text-sm text-muted">₹0.00 (Inter-State)</span>
+        </div>
+        {% endif %}
+        <div>
+          <span class="text-muted block text-[10px] font-sans">Est. Grand Total</span>
+          <span class="text-base font-bold text-sylvan-dark">₹{{ tax_preview.grand_total }}</span>
+        </div>
+      </div>
+      <div class="text-xs text-muted font-sans pt-2 border-t-[0.5px] border-tan/60">
+        <strong>In Words:</strong> {{ tax_preview.amount_in_words }}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if is_admin_or_owner and order.status in 'SUBMITTED,ON_HOLD' %}
+    <!-- Admin Review Action Buttons -->
+    <div class="mt-6 card-flat bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-4">
+      <div class="flex items-center justify-between">
+        <h4 class="text-sm font-bold text-ink">Approval Decision</h4>
+        <span class="text-xs text-muted font-mono">Row-locked stock reservation</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Approve Full -->
+        <button type="submit"
+                name="action"
+                value="full"
+                class="inline-flex items-center justify-center px-5 py-3 rounded-lg text-sm font-semibold text-vanilla bg-sylvan hover:bg-sylvan-dark min-h-tap cursor-pointer shadow-md transition-all">
+          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+          </svg>
+          Approve Full
+        </button>
+
+        <!-- Approve Available Qty -->
+        <button type="submit"
+                name="action"
+                value="partial"
+                class="inline-flex items-center justify-center px-5 py-3 rounded-lg text-sm font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-md transition-all">
+          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Approve Available
+        </button>
+
+        <!-- Hold -->
+        <button type="submit"
+                name="action"
+                value="hold"
+                class="inline-flex items-center justify-center px-5 py-3 rounded-lg text-sm font-semibold text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer shadow-sm transition-all">
+          <svg class="w-4 h-4 mr-2 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Hold Order
+        </button>
+
+        <!-- Reject -->
+        <button type="submit"
+                name="action"
+                value="reject"
+                class="inline-flex items-center justify-center px-5 py-3 rounded-lg text-sm font-semibold text-white bg-red-600 hover:bg-red-700 min-h-tap cursor-pointer shadow-md transition-all"
+                onclick="return confirm('Are you sure you want to reject this order?');">
+          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+          Reject Order
+        </button>
+      </div>
+    </div>
+    {% endif %}
+
+  </form>
+
+  {% if is_admin_or_owner and order.status in 'APPROVED,PARTIALLY_APPROVED,INVOICED,DISPATCHED' %}
+  <!-- Post-Approval Actions (Create Invoice, PDF, WhatsApp, Email, FEFO Dispatch) -->
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-4">
+    <div class="flex items-center justify-between pb-3 border-b-[0.5px] border-tan">
+      <h3 class="text-sm font-bold text-ink uppercase tracking-wider">Order Lifecycle &amp; Fulfillment</h3>
+      <span class="text-xs font-mono text-muted">Status: {{ order.get_status_display }}</span>
+    </div>
+
+    {% if not invoice %}
+    <!-- Create Invoice Callout -->
+    <div class="bg-vanilla/60 border-[0.5px] border-tan rounded-lg p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h4 class="font-bold text-ink text-base">Order Approved &bull; Ready for Tax Invoicing</h4>
+        <p class="text-xs text-muted mt-0.5">
+          Generate an immutable GST tax invoice with sequential numbering (e.g. TN/26-27/0001) and locked customer snapshot.
+        </p>
+      </div>
+      <form method="post" action="{% url 'order_create_invoice' order.id %}">
+        {% csrf_token %}
+        <button type="submit"
+                class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-lg text-sm font-semibold text-vanilla bg-sylvan hover:bg-sylvan-dark min-h-tap cursor-pointer shadow-md transition-all">
+          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Create GST Invoice &rarr;
+        </button>
+      </form>
+    </div>
+    {% else %}
+    <!-- Invoice Details, PDF & Sharing Links -->
+    <div class="bg-vanilla/40 border-[0.5px] border-tan rounded-lg p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <span class="text-xs text-muted block">Generated Tax Invoice</span>
+          <a href="{% url 'invoice_detail' invoice.id %}" class="font-mono font-bold text-lg text-sylvan-dark hover:underline">
+            {{ invoice.invoice_no }}
+          </a>
+          <span class="text-xs text-muted font-mono ml-2">₹{{ invoice.grand_total }} &bull; {{ invoice.invoice_date|date:"d M Y" }}</span>
+        </div>
+        <div>
+          {% include "components/status_chip.html" with status=invoice.status %}
+        </div>
+      </div>
+
+      <!-- Action Buttons Row -->
+      <div class="flex flex-wrap items-center gap-2 pt-2 border-t-[0.5px] border-tan/60">
+        <!-- View Invoice -->
+        <a href="{% url 'invoice_detail' invoice.id %}"
+           class="inline-flex items-center px-4 py-2 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
+          View Invoice &rarr;
+        </a>
+
+        <!-- PDF Download -->
+        <a href="{% url 'invoice_pdf' invoice.id %}?download=1"
+           class="inline-flex items-center px-4 py-2 rounded-lg text-xs font-semibold text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer shadow-sm">
+          <svg class="w-3.5 h-3.5 mr-1.5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          Download PDF
+        </a>
+
+        <!-- PDF Preview -->
+        <a href="{% url 'invoice_pdf' invoice.id %}"
+           target="_blank"
+           class="inline-flex items-center px-3.5 py-2 rounded-lg text-xs font-medium text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer shadow-sm">
+          Preview PDF
+        </a>
+
+        <!-- WhatsApp Share -->
+        <a href="{{ whatsapp_share_url }}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="inline-flex items-center px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-[#25D366] hover:bg-[#20ba59] min-h-tap cursor-pointer shadow-sm">
+          <svg class="w-3.5 h-3.5 mr-1.5 fill-current" viewBox="0 0 24 24">
+            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.694.066-2.127-.525-1.564-.645-2.56-2.23-2.637-2.333-.077-.103-.637-.847-.637-1.613 0-.766.402-1.144.545-1.298.143-.155.312-.193.416-.193.104 0 .208.002.298.007.098.006.229-.037.359.274.135.324.461 1.127.502 1.21.041.082.069.179.014.288-.055.109-.083.179-.166.274-.083.095-.175.211-.25.283-.083.08-.17.167-.073.334.097.167.432.713.927 1.154.636.567 1.173.743 1.34.825.167.082.264.07.362-.043.097-.113.417-.487.528-.654.111-.167.222-.139.375-.083.153.055.972.458 1.139.541.167.083.278.125.32.194.041.07.041.405-.103.81z"/>
+          </svg>
+          Share on WhatsApp
+        </a>
+
+        <!-- Email Share -->
+        <a href="{{ email_share_url }}"
+           class="inline-flex items-center px-3.5 py-2 rounded-lg text-xs font-semibold text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer shadow-sm">
+          <svg class="w-3.5 h-3.5 mr-1.5 text-matcha-dark" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+          </svg>
+          Email Invoice
+        </a>
+      </div>
+    </div>
+
+    <!-- FEFO Dispatch Section -->
+    <div class="border-[0.5px] border-tan rounded-lg p-4 bg-paper space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h4 class="font-bold text-ink text-sm">Goods Dispatch (First-Expiry-First-Out)</h4>
+          <p class="text-xs text-muted">Stock ledger movements pick the earliest expiry batches automatically.</p>
+        </div>
+        <div>
+          {% if order.status == 'DISPATCHED' %}
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-olive/15 text-olive-dark border border-olive/30">
+            Dispatched Fully
+          </span>
+          {% else %}
+          <form method="post" action="{% url 'invoice_dispatch' invoice.id %}">
+            {% csrf_token %}
+            <button type="submit"
+                    class="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold text-vanilla bg-sylvan hover:bg-sylvan-dark min-h-tap cursor-pointer shadow-sm">
+              Record Dispatch via FEFO &rarr;
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Batch availability summary -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+        {% for b_row in batch_preview %}
+        <div class="p-3 rounded bg-vanilla/40 border-[0.5px] border-tan text-xs space-y-1">
+          <div class="font-semibold text-ink">{{ b_row.item.name }}</div>
+          {% if b_row.batches %}
+            <div class="text-[11px] text-muted">Available Batches (FEFO):</div>
+            <ul class="space-y-0.5">
+              {% for b in b_row.batches %}
+              <li class="flex items-center justify-between font-mono text-[11px]">
+                <span>Batch: {{ b.batch_no }} (Exp: {{ b.expiry_date|default:"N/A" }})</span>
+                <span class="font-bold text-ink">{{ b.quantity|floatformat:"-2" }} pkts</span>
+              </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <div class="text-[11px] text-muted italic">No tracked batches currently in ledger.</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
   </div>
+  {% endif %}
 
   <!-- Bottom Navigation Buttons -->
   <div class="flex items-center justify-between pt-2">
+    {% if is_admin_or_owner %}
+    <a href="{% url 'order_inbox' %}"
+       class="inline-flex items-center px-4 py-2.5 rounded-lg text-xs font-semibold text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer shadow-sm">
+      &larr; Back to Order Inbox
+    </a>
+    {% else %}
     <a href="{% url 'my_orders' %}"
        class="inline-flex items-center px-4 py-2.5 rounded-lg text-xs font-semibold text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer shadow-sm">
       &larr; Back to My Orders
     </a>
+    {% endif %}
 
     <a href="{% url 'order_new' %}"
        class="inline-flex items-center px-5 py-2.5 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">

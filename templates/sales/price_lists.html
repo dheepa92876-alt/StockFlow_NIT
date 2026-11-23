@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Price Lists & Rates · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b-[0.5px] border-tan gap-3">
+    <div>
+      <div class="flex items-center space-x-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+        <h1 class="text-2xl font-bold font-sans text-ink">Price Lists &amp; Selling Rates</h1>
+      </div>
+      <p class="text-xs sm:text-sm text-muted font-sans mt-0.5">
+        Standard product pricing, tier price lists, and customer-specific price overrides.
+      </p>
+    </div>
+
+    <!-- Django Admin Master Data Link -->
+    <a href="/admin/"
+       class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm group">
+      <svg class="w-4 h-4 mr-2 text-sylvan group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+      </svg>
+      Manage Master Data in Django Admin &rarr;
+    </a>
+  </div>
+
+  <!-- Master Data Notice Banner -->
+  <div class="rounded-card bg-vanilla/80 border-[0.5px] border-tan p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div class="flex items-start space-x-3">
+      <svg class="w-5 h-5 text-sylvan mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      <div>
+        <div class="font-bold text-ink text-sm">Need to edit items, BOMs, raw materials or suppliers?</div>
+        <p class="text-xs text-muted mt-0.5">
+          Use the Django Admin console to manage unit conversions, recipe yields, ingredient formulations, and raw material suppliers.
+        </p>
+      </div>
+    </div>
+    <a href="/admin/"
+       class="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold text-ink bg-paper border-[0.5px] border-tan hover:bg-vanilla min-h-tap cursor-pointer shadow-sm whitespace-nowrap">
+      Open Django Admin &rarr;
+    </a>
+  </div>
+
+  <!-- Finished Goods Standard Price Catalog -->
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card overflow-hidden shadow-sm space-y-0">
+    <div class="p-4 sm:p-5 bg-vanilla/40 border-b-[0.5px] border-tan flex items-center justify-between">
+      <h2 class="text-base font-bold text-ink font-sans">Finished Goods Standard Catalog</h2>
+      <span class="text-xs font-mono text-muted">{{ finished_items.count }} product{{ finished_items.count|pluralize }}</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y-[0.5px] divide-tan text-left text-sm">
+        <thead class="bg-vanilla text-xs text-muted font-medium uppercase tracking-wider">
+          <tr>
+            <th class="px-5 py-3.5">Product Name</th>
+            <th class="px-5 py-3.5">Item Code</th>
+            <th class="px-5 py-3.5 text-center">HSN</th>
+            <th class="px-5 py-3.5 text-center">Pack Size</th>
+            <th class="px-5 py-3.5 text-center">GST Rate</th>
+            <th class="px-5 py-3.5 text-right">Standard Rate</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan bg-paper text-ink">
+          {% for item in finished_items %}
+          <tr class="hover:bg-vanilla/30 transition-colors">
+            <td class="px-5 py-3.5 font-bold text-ink">{{ item.name }}</td>
+            <td class="px-5 py-3.5 font-mono text-xs text-muted">{{ item.code }}</td>
+            <td class="px-5 py-3.5 font-mono text-xs text-center text-muted">{{ item.hsn_code|default:"1905" }}</td>
+            <td class="px-5 py-3.5 text-xs text-center text-muted">
+              {% if item.pack_size_unit %}
+                {{ item.pack_size_value|floatformat:"-2" }} {{ item.pack_size_unit.code }}
+              {% else %}
+                -
+              {% endif %}
+            </td>
+            <td class="px-5 py-3.5 font-mono text-xs text-center text-ink">{{ item.gst_rate }}%</td>
+            <td class="px-5 py-3.5 text-right font-mono font-bold text-sylvan-dark">
+              ₹{{ item.standard_price|default:"50.00" }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Customer-Specific Price Overrides -->
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card overflow-hidden shadow-sm space-y-0">
+    <div class="p-4 sm:p-5 bg-vanilla/40 border-b-[0.5px] border-tan flex items-center justify-between">
+      <h2 class="text-base font-bold text-ink font-sans">Customer Contract Price Overrides</h2>
+      <span class="text-xs font-mono text-muted">{{ customer_prices.count }} override{{ customer_prices.count|pluralize }}</span>
+    </div>
+
+    {% if customer_prices %}
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y-[0.5px] divide-tan text-left text-sm">
+        <thead class="bg-vanilla text-xs text-muted font-medium uppercase tracking-wider">
+          <tr>
+            <th class="px-5 py-3.5">Customer</th>
+            <th class="px-5 py-3.5">Product</th>
+            <th class="px-5 py-3.5">Effective From</th>
+            <th class="px-5 py-3.5 text-right">Contract Price</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan bg-paper text-ink">
+          {% for cp in customer_prices %}
+          <tr class="hover:bg-vanilla/30 transition-colors">
+            <td class="px-5 py-3.5 font-semibold text-ink">{{ cp.customer.name }} ({{ cp.customer.state }})</td>
+            <td class="px-5 py-3.5 text-xs text-muted">{{ cp.item.name }}</td>
+            <td class="px-5 py-3.5 font-mono text-xs text-muted">{{ cp.effective_from|date:"d M Y" }}</td>
+            <td class="px-5 py-3.5 text-right font-mono font-bold text-sylvan-dark">₹{{ cp.price }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="p-6 text-center text-xs text-muted">
+      No customer price overrides currently configured. All orders utilize standard price lists.
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

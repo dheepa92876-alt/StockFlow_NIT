@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>GST Invoice · StockFlow</title>
+  <title>GST Tax Invoice {{ invoice.invoice_no }} · StockFlow</title>
   <style>
     @page {
       size: A4 portrait;
@@ -22,12 +22,12 @@
     }
     .header-table {
       width: 100%;
-      border-bottom: 1px solid #7A8450;
+      border-bottom: 1.5px solid #5C6638;
       padding-bottom: 10px;
       margin-bottom: 15px;
     }
     .brand-title {
-      font-size: 18pt;
+      font-size: 20pt;
       font-weight: bold;
       color: #5C6638;
     }
@@ -36,14 +36,14 @@
       color: #5A5E3C;
     }
     .invoice-title {
-      font-size: 14pt;
+      font-size: 16pt;
       font-weight: bold;
       text-align: right;
       color: #2A2E16;
     }
     .invoice-meta {
       text-align: right;
-      font-size: 8pt;
+      font-size: 9pt;
       color: #5A5E3C;
     }
     table.data-table {
@@ -66,16 +66,27 @@
     .text-right {
       text-align: right;
     }
+    .text-center {
+      text-align: center;
+    }
     .font-mono {
       font-family: Courier, monospace;
     }
     .footer-note {
-      margin-top: 30px;
+      margin-top: 25px;
       padding-top: 10px;
       border-top: 0.5px solid #E4D9BB;
       text-align: center;
       font-size: 8pt;
       color: #5A5E3C;
+    }
+    .badge-cancelled {
+      color: #b91c1c;
+      font-weight: bold;
+      border: 1px solid #b91c1c;
+      padding: 2px 6px;
+      display: inline-block;
+      margin-top: 4px;
     }
   </style>
 </head>
@@ -83,30 +94,50 @@
   <!-- Header Table -->
   <table class="header-table">
     <tr>
-      <td>
-        <div class="brand-title">StockFlow</div>
-        <div class="brand-subtitle">Order-to-Audit ERP &bull; Snack Factory Division</div>
+      <td style="width: 55%;">
+        <div class="brand-title">{{ company.company_name|default:"StockFlow" }}</div>
+        <div class="brand-subtitle">Snack Manufacturing &bull; Order-to-Audit ERP</div>
+        <div style="font-size: 8pt; color: #5A5E3C; margin-top: 4px;">
+          {{ company.address|default:"12/4 Industrial Estate, Guindy, Chennai" }}<br>
+          GSTIN: <strong>{{ company.gstin|default:"33AABCS1429B1Z8" }}</strong> &bull; State: {{ company.state|default:"Tamil Nadu" }} (Code: 33)
+        </div>
       </td>
-      <td>
+      <td style="width: 45%;">
         <div class="invoice-title">TAX INVOICE</div>
-        <div class="invoice-meta">Invoice No: {{ invoice_no|default:"INV-2026-0842" }}</div>
-        <div class="invoice-meta">Date: {{ date|default:"2026-11-23" }}</div>
+        <div class="invoice-meta"><strong>Invoice No:</strong> <span class="font-mono">{{ invoice.invoice_no }}</span></div>
+        <div class="invoice-meta"><strong>Date:</strong> <span class="font-mono">{{ invoice.invoice_date|date:"d M Y" }}</span></div>
+        <div class="invoice-meta"><strong>FY:</strong> <span class="font-mono">{{ invoice.financial_year }}</span></div>
+        {% if invoice.order %}
+        <div class="invoice-meta"><strong>Order Ref:</strong> {{ invoice.order.order_no }}</div>
+        {% endif %}
+        {% if invoice.status == 'CANCELLED' %}
+        <div style="text-align: right;">
+          <span class="badge-cancelled">CANCELLED</span>
+        </div>
+        {% endif %}
       </td>
     </tr>
   </table>
 
-  <!-- Bill To / Ship To -->
-  <table style="width: 100%; margin-bottom: 15px;">
+  <!-- Bill To / Dispatched From Table -->
+  <table style="width: 100%; margin-bottom: 15px; font-size: 8.5pt;">
     <tr>
-      <td style="width: 50%;">
-        <strong>Billed To:</strong><br>
-        {{ customer_name|default:"Sri Krishna Sweets & Snacks Dist" }}<br>
-        GSTIN: 33AAAAA0000A1Z5
+      <td style="width: 50%; vertical-align: top;">
+        <strong>Billed To (Customer):</strong><br>
+        <span style="font-size: 10pt; font-weight: bold;">{{ invoice.customer_name }}</span><br>
+        {{ invoice.customer_address|default:invoice.customer.address }}<br>
+        State: <strong>{{ invoice.customer_state }}</strong><br>
+        GSTIN: <strong class="font-mono">{{ invoice.customer_gstin|default:"Unregistered / Composition" }}</strong><br>
+        Place of Supply: <strong>{{ invoice.place_of_supply }}</strong>
       </td>
-      <td style="width: 50%;">
-        <strong>Dispatched From:</strong><br>
-        StockFlow Central Production Facility<br>
-        GSTIN: 33BBBBB1111B2Z6
+      <td style="width: 50%; vertical-align: top;">
+        <strong>Dispatched From (Facility):</strong><br>
+        {{ company.company_name|default:"StockFlow Facility" }}<br>
+        {{ company.address|default:"Chennai, Tamil Nadu" }}<br>
+        GSTIN: <strong class="font-mono">{{ company.gstin|default:"33AABCS1429B1Z8" }}</strong><br>
+        {% if company.bank_details %}
+        Bank Details: {{ company.bank_details }}
+        {% endif %}
       </td>
     </tr>
   </table>
@@ -115,55 +146,71 @@
   <table class="data-table">
     <thead>
       <tr>
-        <th>#</th>
-        <th>Item Description</th>
-        <th>HSN</th>
-        <th class="text-right">Qty (Base Unit)</th>
-        <th class="text-right">Rate (&#8377;)</th>
-        <th class="text-right">Amount (&#8377;)</th>
+        <th style="width: 5%;">#</th>
+        <th style="width: 32%;">Item Description</th>
+        <th style="width: 10%;" class="text-center">HSN</th>
+        <th style="width: 13%;" class="text-right">Qty</th>
+        <th style="width: 12%;" class="text-right">Rate (&#8377;)</th>
+        <th style="width: 13%;" class="text-right">Taxable (&#8377;)</th>
+        <th style="width: 15%;" class="text-right">Total (&#8377;)</th>
       </tr>
     </thead>
     <tbody>
+      {% for line in lines %}
       <tr>
-        <td>1</td>
-        <td>Butter Murukku 200g Packet</td>
-        <td class="font-mono">2106</td>
-        <td class="text-right font-mono">70,000 g (350 pkts)</td>
-        <td class="text-right font-mono">65.00</td>
-        <td class="text-right font-mono">22,750.00</td>
+        <td>{{ forloop.counter }}</td>
+        <td><strong>{{ line.item.name }}</strong></td>
+        <td class="font-mono text-center">{{ line.hsn_code }}</td>
+        <td class="text-right font-mono">{{ line.quantity|floatformat:"-2" }} {{ line.unit.code }}</td>
+        <td class="text-right font-mono">{{ line.rate }}</td>
+        <td class="text-right font-mono">{{ line.taxable_value }}</td>
+        <td class="text-right font-mono"><strong>{{ line.line_total }}</strong></td>
       </tr>
-      <tr>
-        <td>2</td>
-        <td>Ribbon Pakoda 150g Packet</td>
-        <td class="font-mono">2106</td>
-        <td class="text-right font-mono">45,000 g (300 pkts)</td>
-        <td class="text-right font-mono">55.00</td>
-        <td class="text-right font-mono">16,500.00</td>
-      </tr>
+      {% endfor %}
     </tbody>
     <tfoot>
       <tr>
-        <td colspan="5" class="text-right"><strong>Total Taxable Amount:</strong></td>
-        <td class="text-right font-mono"><strong>39,250.00</strong></td>
+        <td colspan="6" class="text-right"><strong>Total Taxable Amount:</strong></td>
+        <td class="text-right font-mono"><strong>&#8377;{{ invoice.taxable_total }}</strong></td>
+      </tr>
+      {% if invoice.cgst_total and invoice.cgst_total > 0 %}
+      <tr>
+        <td colspan="6" class="text-right">CGST (Central Tax 2.5%):</td>
+        <td class="text-right font-mono">&#8377;{{ invoice.cgst_total }}</td>
       </tr>
       <tr>
-        <td colspan="5" class="text-right">CGST (2.5%):</td>
-        <td class="text-right font-mono">981.25</td>
+        <td colspan="6" class="text-right">SGST (State Tax 2.5%):</td>
+        <td class="text-right font-mono">&#8377;{{ invoice.sgst_total }}</td>
       </tr>
+      {% endif %}
+      {% if invoice.igst_total and invoice.igst_total > 0 %}
       <tr>
-        <td colspan="5" class="text-right">SGST (2.5%):</td>
-        <td class="text-right font-mono">981.25</td>
+        <td colspan="6" class="text-right">IGST (Integrated Tax 5.0%):</td>
+        <td class="text-right font-mono">&#8377;{{ invoice.igst_total }}</td>
       </tr>
+      {% endif %}
+      {% if invoice.round_off %}
+      <tr>
+        <td colspan="6" class="text-right">Round Off:</td>
+        <td class="text-right font-mono">{{ invoice.round_off }}</td>
+      </tr>
+      {% endif %}
       <tr style="background-color: #F8EFDA;">
-        <td colspan="5" class="text-right"><strong>Grand Total:</strong></td>
-        <td class="text-right font-mono"><strong>41,212.50</strong></td>
+        <td colspan="6" class="text-right" style="font-size: 10pt;"><strong>Invoice Grand Total:</strong></td>
+        <td class="text-right font-mono" style="font-size: 11pt;"><strong>&#8377;{{ invoice.grand_total }}</strong></td>
       </tr>
     </tfoot>
   </table>
 
-  <!-- Footer note -->
+  <!-- Amount in words -->
+  <div style="margin-top: 12px; font-size: 8.5pt;">
+    <strong>Amount in Words:</strong> {{ amount_in_words }}
+  </div>
+
+  <!-- Footer note & declaration -->
   <div class="footer-note">
-    Generated by StockFlow &bull; Real-time Stock Ledger &bull; All amounts in INR (Paise rounded HALF_UP)
+    <p>Declaration: We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.</p>
+    <p style="margin-top: 4px;">StockFlow Real-Time ERP &bull; Strictly Decimal &bull; All amounts in INR (Paise rounded HALF_UP)</p>
   </div>
 </body>
 </html>

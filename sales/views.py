@@ -1,19 +1,45 @@
+import io
 import json
+import urllib.parse
 from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.db import models, transaction
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
 from django.views.generic import View, TemplateView
+from xhtml2pdf import pisa
 
+from core.models import CompanySettings, AuditLog
 from core.permissions import (
     RoleRequiredMixin,
     ROLE_ACCOUNTANT,
     ROLE_ADMIN,
     ROLE_OWNER,
+    ROLE_PRODUCTION,
     ROLE_SALESMAN,
+    is_salesman,
 )
 from core.services.money import quantize_money
+from inventory.services.ledger import (
+    InsufficientStockError,
+    get_batch_balances,
+    get_balance,
+)
+from masters.models import Customer, Item, PriceList, PriceListLine, CustomerPrice
+from sales.models import (
+    Order,
+    OrderLine,
+    Invoice,
+    InvoiceLine,
+    Dispatch,
+    DispatchLine,
+    Payment,
+    CreditNote,
+)
 from sales.services import (
     create_order,
     salesman_orders,
@@ -23,6 +49,17 @@ from sales.services import (
     get_monthly_customer_sales,
     get_item_price_for_customer,
     sync_order,
+    check_stock,
+    approve_order,
+    create_invoice,
+    tax_preview,
+    amount_in_words,
+    dispatch_invoice,
+    record_payment,
+    get_invoice_outstanding,
+    get_customer_outstanding,
+    ageing,
+    cancel_invoice,
 )
 
 
@@ -189,23 +226,135 @@ class MyOrdersView(RoleRequiredMixin, TemplateView):
 class OrderDetailView(RoleRequiredMixin, TemplateView):
     """
     Detailed view of a sales order with lines, quantities, prices, and lifecycle status.
-    Salesmen can only view their own orders (enforced by get_salesman_order_detail).
+    - Salesmen can only view their own orders (enforced by get_salesman_order_detail).
+    - Admins and Owners can review stock availability, edit quantity/prices, preview GST,
+      and approve (full, partial), put on hold, or reject through approve_order service.
+    - Post-approval actions: link to invoice, PDF preview, WhatsApp/email links, FEFO dispatch preview.
     """
     allowed_roles = [ROLE_SALESMAN, ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT]
     template_name = 'sales/order_detail.html'
 
+    def get_order(self, order_id):
+        is_salesman_only = is_salesman(self.request.user) and not (
+            self.request.user.is_superuser or
+            self.request.user.groups.filter(name__in=[ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT]).exists()
+        )
+        if is_salesman_only:
+            return get_salesman_order_detail(self.request.user, order_id)
+        return get_object_or_404(Order.objects.select_related('customer', 'salesman'), pk=order_id)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         order_id = self.kwargs.get('order_id')
-        order = get_salesman_order_detail(self.request.user, order_id)
-        lines = order.lines.all().select_related('item__pack_size_unit', 'item__display_unit')
+        order = self.get_order(order_id)
+        lines = order.lines.all().select_related('item__pack_size_unit', 'item__display_unit', 'item__base_unit')
+
+        is_admin_or_owner = bool(
+            self.request.user.is_superuser or
+            self.request.user.groups.filter(name__in=[ROLE_ADMIN, ROLE_OWNER]).exists()
+        )
+
+        stock_check_data = []
+        if is_admin_or_owner:
+            try:
+                stock_results = check_stock(order)
+                stock_check_data = list(stock_results)
+            except Exception:
+                stock_check_data = []
+
+        tax_prev = None
+        try:
+            tax_prev = tax_preview(order)
+        except Exception:
+            tax_prev = None
+
+        invoice = order.invoices.filter(status='POSTED').first() or order.invoices.first()
+        invoice_outstanding = None
+        whatsapp_share_url = ""
+        email_share_url = ""
+
+        if invoice:
+            invoice_outstanding = get_invoice_outstanding(invoice)
+            phone = ''.join(c for c in (order.customer.phone or '') if c.isdigit())
+            if phone and len(phone) == 10:
+                phone = f"91{phone}"
+            inv_url = self.request.build_absolute_uri(reverse('invoice_detail', kwargs={'invoice_id': invoice.id}))
+            share_text = f"Tax Invoice {invoice.invoice_no} dated {invoice.invoice_date} from StockFlow for Rs. {invoice.grand_total}. View invoice: {inv_url}"
+            whatsapp_share_url = f"https://wa.me/{phone}?text={urllib.parse.quote(share_text)}" if phone else f"https://wa.me/?text={urllib.parse.quote(share_text)}"
+            email_share_url = f"mailto:?subject={urllib.parse.quote(f'Tax Invoice {invoice.invoice_no} - StockFlow')}&body={urllib.parse.quote(share_text)}"
+
+        # Batch availability preview for FEFO dispatch
+        batch_preview = []
+        for line in lines:
+            try:
+                batches = get_batch_balances(line.item)
+            except Exception:
+                batches = []
+            batch_preview.append({
+                'line': line,
+                'item': line.item,
+                'batches': batches,
+            })
 
         context.update({
             'page_title': f"Order {order.order_no}",
             'order': order,
             'lines': lines,
+            'is_admin_or_owner': is_admin_or_owner,
+            'stock_check_data': stock_check_data,
+            'tax_preview': tax_prev,
+            'invoice': invoice,
+            'invoice_outstanding': invoice_outstanding,
+            'whatsapp_share_url': whatsapp_share_url,
+            'email_share_url': email_share_url,
+            'batch_preview': batch_preview,
         })
         return context
+
+    def post(self, request, *args, **kwargs):
+        is_admin_or_owner = bool(
+            request.user.is_superuser or
+            request.user.groups.filter(name__in=[ROLE_ADMIN, ROLE_OWNER]).exists()
+        )
+        if not is_admin_or_owner:
+            raise PermissionDenied("Only administrators can approve or review orders.")
+
+        order_id = kwargs.get('order_id')
+        order = get_object_or_404(Order, pk=order_id)
+        mode = request.POST.get('action', '').strip().lower()
+
+        if mode not in ('full', 'partial', 'hold', 'reject'):
+            messages.error(request, f"Invalid approval action: '{mode}'.")
+            return redirect('order_detail', order_id=order.id)
+
+        # Parse line quantity and price overrides
+        line_overrides = {}
+        for line in order.lines.all():
+            qty_val = request.POST.get(f'line_{line.id}_qty')
+            price_val = request.POST.get(f'line_{line.id}_price')
+            override = {}
+            if qty_val is not None and qty_val.strip():
+                try:
+                    override['approved_qty'] = Decimal(qty_val.strip())
+                except (InvalidOperation, ValueError):
+                    pass
+            if price_val is not None and price_val.strip():
+                try:
+                    override['price'] = Decimal(price_val.strip())
+                except (InvalidOperation, ValueError):
+                    pass
+            if override:
+                line_overrides[line.id] = override
+
+        try:
+            updated_order = approve_order(order, request.user, line_overrides=line_overrides if line_overrides else None, mode=mode)
+            messages.success(request, f"Order {updated_order.order_no} status updated to {updated_order.get_status_display()}.")
+        except InsufficientStockError as e:
+            messages.error(request, f"Cannot approve order: {str(e)}")
+        except Exception as e:
+            messages.error(request, f"Approval failed: {str(e)}")
+
+        return redirect('order_detail', order_id=order.id)
 
 
 class CustomerSalesView(RoleRequiredMixin, TemplateView):
@@ -234,14 +383,467 @@ class CustomerSalesView(RoleRequiredMixin, TemplateView):
 class OrderInboxView(RoleRequiredMixin, TemplateView):
     """
     Admin Order Inbox for review, approval, and rejection.
-    Salesmen get 403 Forbidden on this admin URL.
+    - Filters by status, customer, date_from, and date_to
+    - Waiting count of orders (SUBMITTED, ON_HOLD)
+    - Live refresh with HTMX polling every 5 seconds
+    - Accessible only to Admin and Owner (salesman/accountant denied)
     """
     allowed_roles = [ROLE_ADMIN, ROLE_OWNER]
     template_name = 'sales/order_inbox.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['page_title'] = "Order Inbox"
+        qs = Order.objects.select_related('customer', 'salesman').prefetch_related('lines__item').order_by('-created_at')
+
+        # Extract filters
+        status = self.request.GET.get('status', '').strip()
+        customer_id = self.request.GET.get('customer', '').strip()
+        date_from = self.request.GET.get('date_from', '').strip()
+        date_to = self.request.GET.get('date_to', '').strip()
+
+        if status:
+            qs = qs.filter(status=status)
+        if customer_id:
+            try:
+                qs = qs.filter(customer_id=int(customer_id))
+            except (ValueError, TypeError):
+                pass
+        if date_from:
+            qs = qs.filter(created_at__date__gte=date_from)
+        if date_to:
+            qs = qs.filter(created_at__date__lte=date_to)
+
+        waiting_count = Order.objects.filter(status__in=['SUBMITTED', 'ON_HOLD']).count()
+        customers = Customer.objects.all().order_by('name')
+
+        context.update({
+            'page_title': "Order Inbox",
+            'orders': qs,
+            'waiting_count': waiting_count,
+            'customers': customers,
+            'selected_status': status,
+            'selected_customer': customer_id,
+            'selected_date_from': date_from,
+            'selected_date_to': date_to,
+            'status_choices': Order.STATUS_CHOICES,
+        })
+        return context
+
+    def get(self, request, *args, **kwargs):
+        context = self.get_context_data(**kwargs)
+        if request.headers.get('HX-Request') and not request.headers.get('HX-Target') == 'body':
+            return render(request, 'sales/partials/order_inbox_table.html', context)
+        return render(request, self.template_name, context)
+
+
+class OrderCreateInvoiceView(RoleRequiredMixin, View):
+    """
+    POST /sales/orders/<order_id>/create-invoice/
+    Creates a GST Invoice from an approved sales order.
+    """
+    allowed_roles = [ROLE_ADMIN, ROLE_OWNER]
+
+    def post(self, request, *args, **kwargs):
+        order_id = kwargs.get('order_id')
+        order = get_object_or_404(Order, pk=order_id)
+
+        if order.status not in ('APPROVED', 'PARTIALLY_APPROVED'):
+            messages.error(request, f"Cannot invoice order {order.order_no} with status {order.get_status_display()}. Must be Approved first.")
+            return redirect('order_detail', order_id=order.id)
+
+        try:
+            invoice = create_invoice(order, user=request.user)
+            messages.success(request, f"Invoice {invoice.invoice_no} created successfully.")
+            return redirect('invoice_detail', invoice_id=invoice.id)
+        except Exception as e:
+            messages.error(request, f"Failed to generate invoice: {str(e)}")
+            return redirect('order_detail', order_id=order.id)
+
+
+class InvoiceListView(RoleRequiredMixin, TemplateView):
+    """
+    Invoice list with filters by status, customer, date range,
+    cancellation with reason, and document audit trail access.
+    """
+    allowed_roles = [ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT]
+    template_name = 'sales/invoice_list.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        qs = Invoice.objects.select_related('order', 'customer').prefetch_related('lines').order_by('-invoice_date', '-id')
+
+        status = self.request.GET.get('status', '').strip()
+        customer_id = self.request.GET.get('customer', '').strip()
+        date_from = self.request.GET.get('date_from', '').strip()
+        date_to = self.request.GET.get('date_to', '').strip()
+
+        if status:
+            qs = qs.filter(status=status)
+        if customer_id:
+            try:
+                qs = qs.filter(customer_id=int(customer_id))
+            except (ValueError, TypeError):
+                pass
+        if date_from:
+            qs = qs.filter(invoice_date__gte=date_from)
+        if date_to:
+            qs = qs.filter(invoice_date__lte=date_to)
+
+        customers = Customer.objects.all().order_by('name')
+
+        # Compute outstanding balance for each invoice
+        invoices_data = []
+        for inv in qs:
+            outstanding = get_invoice_outstanding(inv)
+            invoices_data.append({
+                'invoice': inv,
+                'outstanding': outstanding,
+                'is_paid': outstanding <= Decimal('0.00'),
+            })
+
+        context.update({
+            'page_title': "Tax Invoices",
+            'invoices_data': invoices_data,
+            'customers': customers,
+            'selected_status': status,
+            'selected_customer': customer_id,
+            'selected_date_from': date_from,
+            'selected_date_to': date_to,
+            'status_choices': [('POSTED', 'Posted'), ('CANCELLED', 'Cancelled')],
+        })
+        return context
+
+
+class InvoiceDetailView(RoleRequiredMixin, TemplateView):
+    """
+    Detailed tax invoice display with legal layout, payment recording,
+    dispatch status, cancellation with credit note, WhatsApp/email links, and audit trail.
+    """
+    allowed_roles = [ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT, ROLE_SALESMAN]
+    template_name = 'sales/invoice_detail.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        invoice_id = self.kwargs.get('invoice_id')
+        invoice = get_object_or_404(
+            Invoice.objects.select_related('order', 'customer', 'created_by').prefetch_related('lines__item', 'dispatches', 'credit_notes', 'payments'),
+            pk=invoice_id
+        )
+
+        if is_salesman(self.request.user) and not (self.request.user.is_superuser or self.request.user.groups.filter(name__in=[ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT]).exists()):
+            if invoice.order and invoice.order.salesman != self.request.user:
+                raise PermissionDenied("You do not have permission to view invoices for other sales representatives.")
+
+        company = CompanySettings.objects.first()
+        outstanding = get_invoice_outstanding(invoice)
+        in_words = amount_in_words(invoice.grand_total)
+
+        # Batch availability for FEFO dispatch
+        batch_preview = []
+        for line in invoice.lines.all():
+            try:
+                batches = get_batch_balances(line.item)
+            except Exception:
+                batches = []
+            batch_preview.append({
+                'line': line,
+                'item': line.item,
+                'batches': batches,
+            })
+
+        # WhatsApp share link
+        phone = ''.join(c for c in (invoice.customer.phone or '') if c.isdigit())
+        if phone and len(phone) == 10:
+            phone = f"91{phone}"
+        inv_url = self.request.build_absolute_uri(reverse('invoice_detail', kwargs={'invoice_id': invoice.id}))
+        share_text = f"Tax Invoice {invoice.invoice_no} dated {invoice.invoice_date} from {company.company_name if company else 'StockFlow'} for Rs. {invoice.grand_total}. Customer: {invoice.customer_name}. View invoice: {inv_url}"
+        whatsapp_share_url = f"https://wa.me/{phone}?text={urllib.parse.quote(share_text)}" if phone else f"https://wa.me/?text={urllib.parse.quote(share_text)}"
+        email_share_url = f"mailto:?subject={urllib.parse.quote(f'Tax Invoice {invoice.invoice_no} - StockFlow')}&body={urllib.parse.quote(share_text)}"
+
+        # Document Audit Trail
+        dispatch_ids = [str(d.id) for d in invoice.dispatches.all()]
+        cn_ids = [str(cn.id) for cn in invoice.credit_notes.all()]
+        audit_filter = models.Q(model_name='Invoice', object_id=str(invoice.id))
+        if invoice.order_id:
+            audit_filter |= models.Q(model_name='Order', object_id=str(invoice.order_id))
+        if dispatch_ids:
+            audit_filter |= models.Q(model_name='Dispatch', object_id__in=dispatch_ids)
+        if cn_ids:
+            audit_filter |= models.Q(model_name='CreditNote', object_id__in=cn_ids)
+
+        audit_logs = AuditLog.objects.filter(audit_filter).order_by('-timestamp')[:50]
+
+        is_dispatched = invoice.order and invoice.order.status == 'DISPATCHED'
+
+        context.update({
+            'page_title': f"Tax Invoice {invoice.invoice_no}",
+            'invoice': invoice,
+            'lines': invoice.lines.all(),
+            'company': company,
+            'outstanding': outstanding,
+            'amount_in_words': in_words,
+            'whatsapp_share_url': whatsapp_share_url,
+            'email_share_url': email_share_url,
+            'batch_preview': batch_preview,
+            'audit_logs': audit_logs,
+            'is_dispatched': is_dispatched,
+            'can_cancel': invoice.status == 'POSTED' and (self.request.user.is_superuser or self.request.user.groups.filter(name__in=[ROLE_ADMIN, ROLE_OWNER]).exists()),
+            'can_dispatch': invoice.status == 'POSTED' and not is_dispatched and (self.request.user.is_superuser or self.request.user.groups.filter(name__in=[ROLE_ADMIN, ROLE_OWNER, ROLE_PRODUCTION]).exists()),
+        })
+        return context
+
+
+class InvoicePDFView(RoleRequiredMixin, View):
+    """
+    Renders/downloads a PDF of the GST Tax Invoice using xhtml2pdf.
+    """
+    allowed_roles = [ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT, ROLE_SALESMAN]
+
+    def get(self, request, invoice_id, *args, **kwargs):
+        invoice = get_object_or_404(Invoice.objects.select_related('order', 'customer').prefetch_related('lines__item'), pk=invoice_id)
+        if is_salesman(request.user) and not (request.user.is_superuser or request.user.groups.filter(name__in=[ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT]).exists()):
+            if invoice.order and invoice.order.salesman != request.user:
+                raise PermissionDenied("You do not have permission to download this invoice.")
+
+        company = CompanySettings.objects.first()
+        in_words = amount_in_words(invoice.grand_total)
+
+        context = {
+            'invoice': invoice,
+            'lines': invoice.lines.all(),
+            'company': company,
+            'amount_in_words': in_words,
+        }
+
+        # If user requests HTML print preview
+        if request.GET.get('html'):
+            return render(request, 'sales/invoice_pdf.html', context)
+
+        html_string = render_to_string('sales/invoice_pdf.html', context)
+        pdf_buffer = io.BytesIO()
+        pisa_status = pisa.CreatePDF(html_string, dest=pdf_buffer)
+
+        if pisa_status.err:
+            return HttpResponse("Error generating PDF invoice", status=500)
+
+        response = HttpResponse(pdf_buffer.getvalue(), content_type='application/pdf')
+        filename = f"{invoice.invoice_no.replace('/', '_')}.pdf"
+        disposition = 'attachment' if request.GET.get('download') else 'inline'
+        response['Content-Disposition'] = f'{disposition}; filename="{filename}"'
+        return response
+
+
+class CancelInvoiceView(RoleRequiredMixin, View):
+    """
+    POST /sales/invoices/<invoice_id>/cancel/
+    Cancels an invoice by creating a Credit Note and restoring stock if dispatched.
+    Rule 7: Posted invoices are never deleted. Corrections use credit notes or reversing movements.
+    """
+    allowed_roles = [ROLE_ADMIN, ROLE_OWNER]
+
+    def post(self, request, invoice_id, *args, **kwargs):
+        invoice = get_object_or_404(Invoice, pk=invoice_id)
+        reason = request.POST.get('reason', '').strip()
+        if not reason:
+            messages.error(request, "A cancellation reason is strictly required to issue a Credit Note.")
+            return redirect('invoice_detail', invoice_id=invoice.id)
+
+        try:
+            credit_note = cancel_invoice(invoice, reason=reason, user=request.user)
+            messages.success(request, f"Invoice {invoice.invoice_no} cancelled successfully. Credit Note {credit_note.credit_note_no} created for ₹{credit_note.amount}.")
+        except Exception as e:
+            messages.error(request, f"Invoice cancellation failed: {str(e)}")
+
+        return redirect('invoice_detail', invoice_id=invoice.id)
+
+
+class DispatchInvoiceView(RoleRequiredMixin, View):
+    """
+    POST /sales/invoices/<invoice_id>/dispatch/
+    Dispatches goods against an invoice using First-Expiry-First-Out (FEFO).
+    """
+    allowed_roles = [ROLE_ADMIN, ROLE_OWNER, ROLE_PRODUCTION]
+
+    def post(self, request, invoice_id, *args, **kwargs):
+        invoice = get_object_or_404(Invoice, pk=invoice_id)
+        try:
+            dispatch = dispatch_invoice(invoice, user=request.user)
+            messages.success(request, f"Dispatch {dispatch.dispatch_no} successfully recorded. Stock allocated via FEFO.")
+        except Exception as e:
+            messages.error(request, f"Dispatch failed: {str(e)}")
+
+        return redirect('invoice_detail', invoice_id=invoice.id)
+
+
+class PaymentsView(RoleRequiredMixin, TemplateView):
+    """
+    Record payment against an invoice or on-account, and display
+    customer's total outstanding and ageing buckets on the same screen.
+    """
+    allowed_roles = [ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT]
+    template_name = 'sales/payments.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        customers = Customer.objects.all().order_by('name')
+
+        customer_id = self.request.GET.get('customer_id') or self.request.GET.get('customer')
+        invoice_id = self.request.GET.get('invoice_id')
+
+        selected_customer = None
+        selected_invoice = None
+
+        if invoice_id:
+            try:
+                selected_invoice = Invoice.objects.filter(pk=int(invoice_id)).first()
+                if selected_invoice:
+                    selected_customer = selected_invoice.customer
+            except (ValueError, TypeError):
+                pass
+
+        if not selected_customer and customer_id:
+            try:
+                selected_customer = Customer.objects.filter(pk=int(customer_id)).first()
+            except (ValueError, TypeError):
+                pass
+
+        if not selected_customer and customers.exists():
+            selected_customer = customers.first()
+
+        customer_outstanding = Decimal('0.00')
+        customer_ageing = None
+        unpaid_invoices = []
+        recent_payments = []
+
+        if selected_customer:
+            customer_outstanding = get_customer_outstanding(selected_customer)
+            ageing_report = ageing(customer=selected_customer)
+            customer_ageing = ageing_report[0] if ageing_report else None
+            unpaid_invoices = [
+                inv for inv in Invoice.objects.filter(customer=selected_customer, status='POSTED').order_by('invoice_date')
+                if get_invoice_outstanding(inv) > Decimal('0.00')
+            ]
+            recent_payments = Payment.objects.filter(customer=selected_customer).select_related('invoice').order_by('-date', '-id')[:20]
+
+        context.update({
+            'page_title': "Payments & Customer Ageing",
+            'customers': customers,
+            'selected_customer': selected_customer,
+            'selected_invoice': selected_invoice,
+            'customer_outstanding': customer_outstanding,
+            'customer_ageing': customer_ageing,
+            'unpaid_invoices': unpaid_invoices,
+            'recent_payments': recent_payments,
+            'today': timezone.now().date(),
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        customer_id = request.POST.get('customer_id')
+        invoice_id = request.POST.get('invoice_id', '').strip()
+        amount_str = request.POST.get('amount', '').strip()
+        mode = request.POST.get('mode', 'BANK_TRANSFER').strip()
+        reference = request.POST.get('reference', '').strip()
+        date_str = request.POST.get('date', '').strip()
+        remarks = request.POST.get('remarks', '').strip()
+        allocate_oldest = request.POST.get('allocate_oldest_first') == 'on'
+
+        customer = get_object_or_404(Customer, pk=customer_id)
+
+        try:
+            amount = quantize_money(Decimal(amount_str))
+            if amount <= Decimal('0.00'):
+                raise ValueError("Payment amount must be greater than zero.")
+        except (InvalidOperation, ValueError) as e:
+            messages.error(request, f"Invalid amount: {str(e)}")
+            return redirect(f"{reverse('payments_view')}?customer_id={customer.id}")
+
+        inv = None
+        if invoice_id:
+            try:
+                inv = Invoice.objects.filter(pk=int(invoice_id)).first()
+            except (ValueError, TypeError):
+                inv = None
+
+        pay_date = None
+        if date_str:
+            try:
+                pay_date = timezone.datetime.strptime(date_str, '%Y-%m-%d').date()
+            except ValueError:
+                pass
+
+        try:
+            record_payment(
+                customer=customer,
+                amount=amount,
+                mode=mode,
+                reference=reference,
+                date=pay_date,
+                invoice=inv,
+                allocate_oldest_first=allocate_oldest or (inv is None),
+                user=request.user,
+                remarks=remarks,
+            )
+            messages.success(request, f"Payment of ₹{amount} successfully recorded for {customer.name}.")
+        except Exception as e:
+            messages.error(request, f"Failed to record payment: {str(e)}")
+
+        return redirect(f"{reverse('payments_view')}?customer_id={customer.id}")
+
+
+class CustomerListView(RoleRequiredMixin, TemplateView):
+    """
+    Customer Directory:
+    List all customers with contact details, state, GSTIN, assigned salesman,
+    and live outstanding balances from the ledger.
+    """
+    allowed_roles = [ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT]
+    template_name = 'sales/customers_list.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        customers = Customer.objects.select_related('assigned_salesman').all().order_by('name')
+        customers_data = []
+        total_outstanding = Decimal('0.00')
+
+        for c in customers:
+            bal = get_customer_outstanding(c)
+            total_outstanding += bal
+            customers_data.append({
+                'customer': c,
+                'outstanding': bal,
+            })
+
+        context.update({
+            'page_title': "Customer Directory",
+            'customers_data': customers_data,
+            'total_customers': len(customers_data),
+            'total_outstanding': total_outstanding,
+        })
+        return context
+
+
+class PriceListView(RoleRequiredMixin, TemplateView):
+    """
+    Price List Directory:
+    View active price lists, standard item rates, and customer-specific price overrides.
+    Features styled link to Django Admin for other master records.
+    """
+    allowed_roles = [ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT]
+    template_name = 'sales/price_lists.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        price_lists = PriceList.objects.prefetch_related('lines__item').all().order_by('name')
+        customer_prices = CustomerPrice.objects.select_related('customer', 'item').all().order_by('customer__name', 'item__name')
+        finished_items = Item.objects.filter(type='FINISHED').select_related('pack_size_unit', 'display_unit').all().order_by('name')
+
+        context.update({
+            'page_title': "Price Lists & Rates",
+            'price_lists': price_lists,
+            'customer_prices': customer_prices,
+            'finished_items': finished_items,
+        })
         return context
 
 

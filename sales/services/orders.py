@@ -113,7 +113,8 @@ def create_order(
 
         for l_data in lines:
             item = l_data['item']
-            ordered_qty = Decimal(str(l_data['ordered_qty']))
+            raw_qty = l_data.get('ordered_qty') if 'ordered_qty' in l_data else l_data.get('quantity')
+            ordered_qty = Decimal(str(raw_qty))
 
             # Determine price: explicit price, else CustomerPrice, else PriceList
             current_active_price = get_item_price_for_customer(customer, item)

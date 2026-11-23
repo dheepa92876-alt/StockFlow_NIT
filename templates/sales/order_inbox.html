@@ -4,18 +4,118 @@
 
 {% block content %}
 <div class="space-y-6">
-  <div class="flex items-center justify-between pb-4 border-b-[0.5px] border-tan">
+
+  <!-- Header & Waiting Summary -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b-[0.5px] border-tan gap-3">
     <div>
-      <h1 class="text-2xl font-bold font-sans text-ink">Order Inbox</h1>
-      <p class="text-sm text-muted font-sans mt-0.5">Review, approve, and invoice orders submitted by sales representatives.</p>
+      <div class="flex items-center space-x-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+        <h1 class="text-2xl font-bold font-sans text-ink">Order Inbox</h1>
+      </div>
+      <p class="text-xs sm:text-sm text-muted font-sans mt-0.5">
+        Review, verify real-time stock availability, and approve orders submitted by sales representatives.
+      </p>
     </div>
-    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-matcha-dark text-vanilla">
-      Admin &amp; Management
-    </span>
+
+    <!-- Live Counter Badge -->
+    <div class="flex items-center space-x-3">
+      {% if waiting_count > 0 %}
+      <div class="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border-[0.5px] border-amber-400 shadow-sm">
+        <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping mr-2"></span>
+        <span class="font-mono font-bold mr-1">{{ waiting_count }}</span> order{{ waiting_count|pluralize }} waiting review
+      </div>
+      {% else %}
+      <div class="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold bg-olive/15 text-olive-dark border-[0.5px] border-olive/30 shadow-sm">
+        <span class="w-2 h-2 rounded-full bg-olive mr-2"></span>
+        Zero orders waiting review
+      </div>
+      {% endif %}
+
+      <a href="{% url 'order_new' %}"
+         class="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
+        + Place Order
+      </a>
+    </div>
   </div>
 
-  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-6">
-    <p class="text-sm text-muted">Stock-locked approval pipeline with automated GST tax split calculation.</p>
+  <!-- Filter Bar -->
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-4 sm:p-5 shadow-sm">
+    <form id="inbox-filter-form"
+          method="get"
+          action="{% url 'order_inbox' %}"
+          hx-get="{% url 'order_inbox' %}"
+          hx-trigger="change, keyup delay:300ms"
+          hx-target="#inbox-table-container"
+          hx-swap="outerHTML"
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+
+      <!-- Status Filter -->
+      <div>
+        <label for="status" class="block text-xs font-semibold text-muted mb-1">Status</label>
+        <select id="status"
+                name="status"
+                class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2 focus:ring-1 focus:ring-sylvan focus:border-sylvan">
+          <option value="">All Statuses</option>
+          {% for code, label in status_choices %}
+          <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>
+            {{ label }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Customer Filter -->
+      <div>
+        <label for="customer" class="block text-xs font-semibold text-muted mb-1">Customer</label>
+        <select id="customer"
+                name="customer"
+                class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2 focus:ring-1 focus:ring-sylvan focus:border-sylvan">
+          <option value="">All Customers</option>
+          {% for c in customers %}
+          <option value="{{ c.id }}" {% if selected_customer == c.id|stringformat:"s" %}selected{% endif %}>
+            {{ c.name }} ({{ c.state }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Date From -->
+      <div>
+        <label for="date_from" class="block text-xs font-semibold text-muted mb-1">From Date</label>
+        <input type="date"
+               id="date_from"
+               name="date_from"
+               value="{{ selected_date_from }}"
+               class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2 focus:ring-1 focus:ring-sylvan focus:border-sylvan">
+      </div>
+
+      <!-- Date To -->
+      <div>
+        <label for="date_to" class="block text-xs font-semibold text-muted mb-1">To Date</label>
+        <input type="date"
+               id="date_to"
+               name="date_to"
+               value="{{ selected_date_to }}"
+               class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2 focus:ring-1 focus:ring-sylvan focus:border-sylvan">
+      </div>
+
+      <!-- Filter Actions -->
+      <div class="flex items-center space-x-2">
+        <button type="submit"
+                class="flex-1 inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
+          Filter
+        </button>
+        <a href="{% url 'order_inbox' %}"
+           class="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-medium text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer shadow-sm"
+           title="Clear all filters">
+          Clear
+        </a>
+      </div>
+    </form>
   </div>
+
+  <!-- Table Container (HTMX partial rendered here) -->
+  {% include "sales/partials/order_inbox_table.html" %}
+
 </div>
 {% endblock %}

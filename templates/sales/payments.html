@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Payments & Customer Ageing · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b-[0.5px] border-tan gap-3">
+    <div>
+      <div class="flex items-center space-x-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+        <h1 class="text-2xl font-bold font-sans text-ink">Payments &amp; Collections</h1>
+      </div>
+      <p class="text-xs sm:text-sm text-muted font-sans mt-0.5">
+        Record payments against specific invoices or on-account, and review live customer credit posture and ageing buckets.
+      </p>
+    </div>
+
+    <!-- Customer Switcher -->
+    <div class="flex items-center space-x-2">
+      <form method="get" action="{% url 'payments_view' %}" class="flex items-center space-x-2">
+        <label for="customer_id" class="text-xs font-semibold text-muted whitespace-nowrap">Active Customer:</label>
+        <select id="customer_id"
+                name="customer_id"
+                onchange="this.form.submit()"
+                class="text-xs font-semibold rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2 min-h-tap focus:ring-1 focus:ring-sylvan">
+          {% for c in customers %}
+          <option value="{{ c.id }}" {% if selected_customer and selected_customer.id == c.id %}selected{% endif %}>
+            {{ c.name }} ({{ c.state }})
+          </option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+  </div>
+
+  {% if selected_customer %}
+  <!-- Main Grid: Payment Entry (Left) + Ageing & Outstanding (Right) -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Payment Entry Form (5 cols on lg) -->
+    <div class="lg:col-span-5 space-y-4">
+      <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-4">
+        <div class="border-b-[0.5px] border-tan pb-3">
+          <h2 class="text-base font-bold text-ink">Record Customer Receipt</h2>
+          <p class="text-xs text-muted mt-0.5">Crediting {{ selected_customer.name }}</p>
+        </div>
+
+        <form method="post" action="{% url 'payments_view' %}" class="space-y-4">
+          {% csrf_token %}
+          <input type="hidden" name="customer_id" value="{{ selected_customer.id }}">
+
+          <!-- Invoice Allocation Selection -->
+          <div>
+            <label for="invoice_id" class="block text-xs font-semibold text-ink mb-1">
+              Apply to Invoice (Optional)
+            </label>
+            <select id="invoice_id"
+                    name="invoice_id"
+                    class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2.5 focus:ring-1 focus:ring-sylvan">
+              <option value="">On-Account (Unallocated / Oldest First)</option>
+              {% for inv in unpaid_invoices %}
+              <option value="{{ inv.id }}" {% if selected_invoice and selected_invoice.id == inv.id %}selected{% endif %}>
+                {{ inv.invoice_no }} ({{ inv.invoice_date|date:"d M Y" }}) &bull; Total: ₹{{ inv.grand_total }}
+              </option>
+              {% endfor %}
+            </select>
+            <span class="text-[11px] text-muted block mt-1">
+              Leave blank to credit customer on-account or distribute oldest-first.
+            </span>
+          </div>
+
+          <!-- Payment Amount -->
+          <div>
+            <label for="amount" class="block text-xs font-semibold text-ink mb-1">
+              Amount Received (₹) <span class="text-red-600">*</span>
+            </label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted font-mono">₹</span>
+              <input type="number"
+                     step="0.01"
+                     min="0.01"
+                     id="amount"
+                     name="amount"
+                     required
+                     placeholder="0.00"
+                     class="w-full pl-8 pr-3 py-2.5 font-mono font-bold text-sm rounded-lg border-[0.5px] border-tan bg-vanilla text-ink focus:ring-1 focus:ring-sylvan">
+            </div>
+          </div>
+
+          <!-- Mode & Reference -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="mode" class="block text-xs font-semibold text-ink mb-1">Payment Mode</label>
+              <select id="mode"
+                      name="mode"
+                      class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2.5 focus:ring-1 focus:ring-sylvan">
+                <option value="BANK_TRANSFER">Bank Transfer (NEFT/RTGS/IMPS)</option>
+                <option value="UPI">UPI</option>
+                <option value="CHEQUE">Cheque</option>
+                <option value="CASH">Cash</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="reference" class="block text-xs font-semibold text-ink mb-1">Ref / UTR / Cheque #</label>
+              <input type="text"
+                     id="reference"
+                     name="reference"
+                     placeholder="UTR or Cheque No."
+                     class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2.5 focus:ring-1 focus:ring-sylvan">
+            </div>
+          </div>
+
+          <!-- Payment Date -->
+          <div>
+            <label for="date" class="block text-xs font-semibold text-ink mb-1">Payment Date</label>
+            <input type="date"
+                   id="date"
+                   name="date"
+                   value="{{ today|date:'Y-m-d' }}"
+                   class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2.5 focus:ring-1 focus:ring-sylvan">
+          </div>
+
+          <!-- Auto-allocate oldest first checkbox -->
+          <div class="flex items-center space-x-2 pt-1">
+            <input type="checkbox"
+                   id="allocate_oldest_first"
+                   name="allocate_oldest_first"
+                   checked
+                   class="h-4 w-4 rounded border-tan text-sylvan focus:ring-sylvan">
+            <label for="allocate_oldest_first" class="text-xs text-ink cursor-pointer">
+              Distribute across unpaid invoices oldest-first
+            </label>
+          </div>
+
+          <!-- Remarks -->
+          <div>
+            <label for="remarks" class="block text-xs font-semibold text-ink mb-1">Notes / Remarks</label>
+            <input type="text"
+                   id="remarks"
+                   name="remarks"
+                   placeholder="Optional payment notes"
+                   class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2.5 focus:ring-1 focus:ring-sylvan">
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit"
+                  class="w-full inline-flex items-center justify-center px-5 py-3 rounded-lg text-sm font-semibold text-vanilla bg-sylvan hover:bg-sylvan-dark min-h-tap cursor-pointer shadow-md transition-all">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Record Payment Receipt
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Customer Ageing & Outstanding Posture (7 cols on lg) -->
+    <div class="lg:col-span-7 space-y-4">
+
+      <!-- Customer Balance KPI Card -->
+      <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-xs font-semibold uppercase text-muted tracking-wider">Total Customer Outstanding</span>
+            <div class="text-3xl font-mono font-bold mt-1 {% if customer_outstanding > 0 %}text-amber-800{% else %}text-olive-dark{% endif %}">
+              ₹{{ customer_outstanding }}
+            </div>
+            <p class="text-xs text-muted mt-1 font-sans">
+              Calculated real-time from ledger: Invoices minus payments and credit notes.
+            </p>
+          </div>
+
+          <div class="text-right">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold {% if customer_outstanding <= 0 %}bg-olive/15 text-olive-dark border border-olive/30{% else %}bg-amber-100 text-amber-900 border border-amber-300{% endif %}">
+              {% if customer_outstanding <= 0 %}Good Standing{% else %}Credit Extended{% endif %}
+            </span>
+          </div>
+        </div>
+
+        <!-- Ageing Buckets Breakdown -->
+        {% if customer_ageing %}
+        <div class="mt-5 pt-4 border-t-[0.5px] border-tan space-y-2">
+          <div class="text-xs font-bold text-ink uppercase tracking-wider">
+            Ageing Analysis (by Invoice Date)
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+            <!-- 0-30 Days -->
+            <div class="p-3 rounded-lg bg-vanilla/60 border-[0.5px] border-tan">
+              <span class="text-[10px] text-muted font-sans font-semibold block uppercase">0 - 30 Days</span>
+              <span class="text-sm font-mono font-bold text-ink block mt-0.5">₹{{ customer_ageing.bucket_0_30 }}</span>
+            </div>
+
+            <!-- 31-60 Days -->
+            <div class="p-3 rounded-lg bg-vanilla/60 border-[0.5px] border-tan">
+              <span class="text-[10px] text-muted font-sans font-semibold block uppercase">31 - 60 Days</span>
+              <span class="text-sm font-mono font-bold text-ink block mt-0.5">₹{{ customer_ageing.bucket_31_60 }}</span>
+            </div>
+
+            <!-- 61-90 Days -->
+            <div class="p-3 rounded-lg bg-vanilla/60 border-[0.5px] border-tan">
+              <span class="text-[10px] text-muted font-sans font-semibold block uppercase">61 - 90 Days</span>
+              <span class="text-sm font-mono font-bold {% if customer_ageing.bucket_61_90 > 0 %}text-amber-800{% else %}text-ink{% endif %} block mt-0.5">
+                ₹{{ customer_ageing.bucket_61_90 }}
+              </span>
+            </div>
+
+            <!-- 90+ Days -->
+            <div class="p-3 rounded-lg bg-vanilla/60 border-[0.5px] border-tan">
+              <span class="text-[10px] text-muted font-sans font-semibold block uppercase">90+ Days</span>
+              <span class="text-sm font-mono font-bold {% if customer_ageing.bucket_90_plus > 0 %}text-red-700{% else %}text-ink{% endif %} block mt-0.5">
+                ₹{{ customer_ageing.bucket_90_plus }}
+              </span>
+            </div>
+          </div>
+
+          {% if customer_ageing.on_account and customer_ageing.on_account > 0 %}
+          <div class="text-xs text-muted font-mono pt-1">
+            Unallocated / On-Account Credit: <strong>₹{{ customer_ageing.on_account }}</strong>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Unpaid Invoices for this customer -->
+      <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between pb-2 border-b-[0.5px] border-tan">
+          <h3 class="text-sm font-bold text-ink uppercase tracking-wider">Unpaid / Open Invoices</h3>
+          <span class="text-xs font-mono text-muted">{{ unpaid_invoices|length }} invoice{{ unpaid_invoices|pluralize }}</span>
+        </div>
+
+        {% if unpaid_invoices %}
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y-[0.5px] divide-tan text-left text-xs">
+            <thead class="bg-vanilla text-muted font-medium uppercase tracking-wider">
+              <tr>
+                <th class="px-3 py-2">Invoice #</th>
+                <th class="px-3 py-2">Date</th>
+                <th class="px-3 py-2 text-right">Invoice Total</th>
+                <th class="px-3 py-2 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y-[0.5px] divide-tan bg-paper text-ink">
+              {% for inv in unpaid_invoices %}
+              <tr class="hover:bg-vanilla/30">
+                <td class="px-3 py-2 font-mono font-bold text-ink">
+                  <a href="{% url 'invoice_detail' inv.id %}" class="hover:underline text-sylvan-dark">
+                    {{ inv.invoice_no }}
+                  </a>
+                </td>
+                <td class="px-3 py-2 text-muted font-mono">{{ inv.invoice_date|date:"d M Y" }}</td>
+                <td class="px-3 py-2 text-right font-mono font-bold">₹{{ inv.grand_total }}</td>
+                <td class="px-3 py-2 text-right">
+                  <a href="{% url 'payments_view' %}?customer_id={{ selected_customer.id }}&invoice_id={{ inv.id }}"
+                     class="inline-flex items-center px-2 py-1 rounded text-[11px] font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer">
+                    Pay This &rarr;
+                  </a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-xs text-muted py-2">No open invoices. All posted invoices for this customer are fully paid.</p>
+        {% endif %}
+      </div>
+
+      <!-- Recent Payments History for this customer -->
+      <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between pb-2 border-b-[0.5px] border-tan">
+          <h3 class="text-sm font-bold text-ink uppercase tracking-wider">Recent Payment Receipts</h3>
+          <span class="text-xs font-mono text-muted">Last {{ recent_payments|length }} payments</span>
+        </div>
+
+        {% if recent_payments %}
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y-[0.5px] divide-tan text-left text-xs">
+            <thead class="bg-vanilla text-muted font-medium uppercase tracking-wider">
+              <tr>
+                <th class="px-3 py-2">Date</th>
+                <th class="px-3 py-2">Amount</th>
+                <th class="px-3 py-2">Mode</th>
+                <th class="px-3 py-2">Reference</th>
+                <th class="px-3 py-2">Invoice</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y-[0.5px] divide-tan bg-paper text-ink font-mono">
+              {% for p in recent_payments %}
+              <tr class="hover:bg-vanilla/30">
+                <td class="px-3 py-2 text-muted whitespace-nowrap">{{ p.date|date:"d M Y" }}</td>
+                <td class="px-3 py-2 font-bold text-sylvan-dark">₹{{ p.amount }}</td>
+                <td class="px-3 py-2 font-sans">{{ p.get_mode_display }}</td>
+                <td class="px-3 py-2 text-muted truncate max-w-[120px]">{{ p.reference|default:"-" }}</td>
+                <td class="px-3 py-2">
+                  {% if p.invoice %}
+                  <a href="{% url 'invoice_detail' p.invoice.id %}" class="hover:underline text-ink">
+                    {{ p.invoice.invoice_no }}
+                  </a>
+                  {% else %}
+                  <span class="text-muted font-sans text-[11px]">On-Account</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-xs text-muted py-2">No past payment receipts found for this customer.</p>
+        {% endif %}
+      </div>
+
+    </div>
+
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -229,6 +229,60 @@
           </svg>
           <span>Order Inbox</span>
         </a>
+
+        <a href="{% url 'invoice_list' %}"
+           class="flex items-center px-3 py-2.5 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name in 'invoice_list,invoice_detail' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Tax Invoices</span>
+        </a>
+
+        <a href="{% url 'payments_view' %}"
+           class="flex items-center px-3 py-2.5 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'payments_view' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span>Payments &amp; Ageing</span>
+        </a>
+
+        <!-- Masters Header & Links -->
+        <div class="pt-3 pb-1 px-3 text-[10px] uppercase font-mono tracking-wider text-matcha-light/80">
+          Master Data
+        </div>
+
+        <a href="{% url 'customers_list' %}"
+           class="flex items-center px-3 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'customers_list' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span>Customers</span>
+        </a>
+
+        <a href="{% url 'pricelist_view' %}"
+           class="flex items-center px-3 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'pricelist_view' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+          </svg>
+          <span>Price Lists &amp; Rates</span>
+        </a>
+
+        <div class="px-2 pt-1 pb-2">
+          <a href="/admin/"
+             class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-vanilla bg-white/10 hover:bg-white/20 border-[0.5px] border-white/20 transition-all shadow-sm group"
+             title="Open Django Admin for Items, Units, BOMs &amp; Master Data">
+            <div class="flex items-center space-x-2">
+              <svg class="w-3.5 h-3.5 text-sylvan group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              <span>Django Admin (Masters)</span>
+            </div>
+            <svg class="w-3.5 h-3.5 text-matcha-light group-hover:text-vanilla transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+        </div>
         {% endif %}
 
         {% if is_production or is_admin or is_owner %}

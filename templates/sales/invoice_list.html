@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}Tax Invoices · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b-[0.5px] border-tan gap-3">
+    <div>
+      <div class="flex items-center space-x-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+        <h1 class="text-2xl font-bold font-sans text-ink">GST Tax Invoices</h1>
+      </div>
+      <p class="text-xs sm:text-sm text-muted font-sans mt-0.5">
+        Browse posted tax invoices, track payment status, issue credit notes, and inspect document audit trails.
+      </p>
+    </div>
+
+    <div class="flex items-center space-x-2">
+      <a href="{% url 'order_inbox' %}"
+         class="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer shadow-sm">
+        &larr; Order Inbox
+      </a>
+      <a href="{% url 'payments_view' %}"
+         class="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
+        + Record Payment
+      </a>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-4 sm:p-5 shadow-sm">
+    <form method="get" action="{% url 'invoice_list' %}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+      <!-- Status -->
+      <div>
+        <label for="status" class="block text-xs font-semibold text-muted mb-1">Status</label>
+        <select id="status" name="status" class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2">
+          <option value="">All Statuses</option>
+          {% for code, label in status_choices %}
+          <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Customer -->
+      <div>
+        <label for="customer" class="block text-xs font-semibold text-muted mb-1">Customer</label>
+        <select id="customer" name="customer" class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2">
+          <option value="">All Customers</option>
+          {% for c in customers %}
+          <option value="{{ c.id }}" {% if selected_customer == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- From Date -->
+      <div>
+        <label for="date_from" class="block text-xs font-semibold text-muted mb-1">From Date</label>
+        <input type="date" id="date_from" name="date_from" value="{{ selected_date_from }}" class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2">
+      </div>
+
+      <!-- To Date -->
+      <div>
+        <label for="date_to" class="block text-xs font-semibold text-muted mb-1">To Date</label>
+        <input type="date" id="date_to" name="date_to" value="{{ selected_date_to }}" class="w-full text-xs rounded-lg border-[0.5px] border-tan bg-vanilla text-ink px-3 py-2">
+      </div>
+
+      <!-- Submit / Reset -->
+      <div class="flex items-center space-x-2">
+        <button type="submit" class="flex-1 inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
+          Filter
+        </button>
+        <a href="{% url 'invoice_list' %}" class="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-medium text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer shadow-sm">
+          Clear
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Invoices Table & Cards -->
+  {% if invoices_data %}
+  <div class="bg-paper border-[0.5px] border-tan rounded-card overflow-hidden shadow-sm">
+    <div class="hidden md:block overflow-x-auto">
+      <table class="min-w-full divide-y-[0.5px] divide-tan text-left text-sm">
+        <thead class="bg-vanilla text-xs text-muted font-medium uppercase tracking-wider">
+          <tr>
+            <th class="px-5 py-3.5">Invoice #</th>
+            <th class="px-5 py-3.5">Date</th>
+            <th class="px-5 py-3.5">Customer &amp; State</th>
+            <th class="px-5 py-3.5 text-right">Taxable</th>
+            <th class="px-5 py-3.5 text-right">Grand Total</th>
+            <th class="px-5 py-3.5 text-right">Outstanding</th>
+            <th class="px-5 py-3.5 text-center">Status</th>
+            <th class="px-5 py-3.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan bg-paper text-ink">
+          {% for row in invoices_data %}
+          <tr class="hover:bg-vanilla/30 transition-colors">
+            <td class="px-5 py-3.5 font-mono font-bold text-ink">
+              <a href="{% url 'invoice_detail' row.invoice.id %}" class="hover:underline text-sylvan-dark">
+                {{ row.invoice.invoice_no }}
+              </a>
+              {% if row.invoice.order %}
+              <div class="text-[11px] text-muted font-sans">Ref: {{ row.invoice.order.order_no }}</div>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3.5 text-xs text-muted font-mono whitespace-nowrap">
+              {{ row.invoice.invoice_date|date:"d M Y" }}
+            </td>
+            <td class="px-5 py-3.5">
+              <div class="font-semibold text-ink">{{ row.invoice.customer_name }}</div>
+              <div class="text-xs text-muted">{{ row.invoice.customer_state }}</div>
+            </td>
+            <td class="px-5 py-3.5 text-right font-mono text-ink">
+              ₹{{ row.invoice.taxable_total }}
+            </td>
+            <td class="px-5 py-3.5 text-right font-mono font-bold text-ink">
+              ₹{{ row.invoice.grand_total }}
+            </td>
+            <td class="px-5 py-3.5 text-right font-mono font-bold {% if row.outstanding > 0 %}text-amber-800{% else %}text-olive-dark{% endif %}">
+              ₹{{ row.outstanding }}
+            </td>
+            <td class="px-5 py-3.5 text-center whitespace-nowrap">
+              {% include "components/status_chip.html" with status=row.invoice.status %}
+            </td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
+              <a href="{% url 'invoice_detail' row.invoice.id %}"
+                 class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
+                View
+              </a>
+              <a href="{% url 'invoice_pdf' row.invoice.id %}?download=1"
+                 class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-semibold text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer shadow-sm"
+                 title="Download PDF">
+                PDF
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Stacked Cards (below md) -->
+    <div class="md:hidden divide-y-[0.5px] divide-tan">
+      {% for row in invoices_data %}
+      <div class="p-4 space-y-2">
+        <div class="flex items-start justify-between">
+          <div>
+            <a href="{% url 'invoice_detail' row.invoice.id %}" class="font-mono font-bold text-ink hover:underline text-base">
+              {{ row.invoice.invoice_no }}
+            </a>
+            <span class="text-xs text-muted block font-mono">{{ row.invoice.invoice_date|date:"d M Y" }}</span>
+          </div>
+          {% include "components/status_chip.html" with status=row.invoice.status %}
+        </div>
+
+        <div class="text-xs">
+          <div class="font-semibold text-ink text-sm">{{ row.invoice.customer_name }}</div>
+          <div class="text-muted">{{ row.invoice.customer_state }}</div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t-[0.5px] border-tan/60 text-xs">
+          <div>
+            <span class="text-muted block">Total: <strong class="font-mono text-ink text-sm">₹{{ row.invoice.grand_total }}</strong></span>
+            <span class="text-muted block">Outstanding: <strong class="font-mono {% if row.outstanding > 0 %}text-amber-800{% else %}text-olive-dark{% endif %}">₹{{ row.outstanding }}</strong></span>
+          </div>
+          <div class="space-x-1">
+            <a href="{% url 'invoice_detail' row.invoice.id %}" class="inline-flex items-center px-3 py-2 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark min-h-tap cursor-pointer">
+              View
+            </a>
+            <a href="{% url 'invoice_pdf' row.invoice.id %}?download=1" class="inline-flex items-center px-2.5 py-2 rounded-lg text-xs font-semibold text-ink bg-vanilla border border-tan min-h-tap cursor-pointer">
+              PDF
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <!-- Empty State -->
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-10 text-center shadow-sm">
+    <h3 class="text-base font-bold text-ink">No Invoices Found</h3>
+    <p class="text-xs text-muted mt-1 max-w-sm mx-auto">
+      No tax invoices match your filter criteria. When orders are approved and invoiced, they will appear here.
+    </p>
+    <a href="{% url 'order_inbox' %}" class="mt-4 inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark min-h-tap cursor-pointer shadow-sm">
+      Go to Order Inbox
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
