@@ -21,7 +21,17 @@ class StockCheckResult(list):
     List of stock check line dicts supporting:
     - iteration: for line in result
     - index by item or item code: result[item] or result['FG-MURUKKU-200']
+    - result.has_shortage: True if any line has shortage > 0
+    - result.shortages: {item: shortage} map for lines with shortage
     """
+    @property
+    def has_shortage(self) -> bool:
+        return any(entry['shortage'] > Decimal('0.00') for entry in self)
+
+    @property
+    def shortages(self) -> dict:
+        return {entry['item']: entry['shortage'] for entry in self if entry['shortage'] > Decimal('0.00')}
+
     def __getitem__(self, key):
         if isinstance(key, int) and not isinstance(key, bool):
             return super().__getitem__(key)
