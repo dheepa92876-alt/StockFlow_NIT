@@ -6,7 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.models import AuditLog
-from masters.models import Unit, Item, BOM, BOMLine
+from masters.models import Unit, Item, BOM, BOMLine, PriceList, PriceListLine
 from inventory.models import StockMovement
 from inventory.services.ledger import post_movement, get_balance
 from production.models import ProductionRun, ProductionRunLine
@@ -14,6 +14,11 @@ from production.services.run import (
     create_production_run,
     post_run,
     edit_posted_run,
+)
+from production.services.costing import (
+    run_cost,
+    allocate_monthly_overheads,
+    product_cost_summary,
 )
 
 
@@ -333,3 +338,150 @@ def test_production_run_never_deleted(benchmark_items, benchmark_bom, demo_user)
 
     with pytest.raises(PermissionError, match="never deleted"):
         ProductionRun.objects.filter(pk=run.pk).delete()
+
+
+@pytest.mark.django_db
+def test_benchmark_costing_and_margin(benchmark_items, benchmark_bom, units, initial_stock, demo_user):
+    """
+    Test costing with benchmark data:
+    flour 40 kg at 43.125 = 1725.00,
+    oil 10.5 L at 140 = 1470.00,
+    spice 1.2 kg at 200 = 240.00,
+    pouches 194 at 2.50 = 485.00,
+    cartons 9 at 15 = 135.00;
+    materials 4055.00;
+    overheads 1200 + 600 = 1800.00;
+    total 5855.00;
+    cost per packet = 5855 / 188 = 31.14;
+    margin vs 50 selling price = 18.86 (37.7%).
+    """
+    items = benchmark_items
+    bom = benchmark_bom
+
+    # Create run with benchmark parameters and overheads
+    run = create_production_run(
+        product=items['finished'],
+        bom=bom,
+        batches=Decimal('1.0000'),
+        run_date=date(2026, 11, 23),
+        run_no="PR-COST-001",
+        actual_good_output=Decimal('188.00'),
+        labour_cost=Decimal('1200.00'),
+        power_gas_cost=Decimal('600.00'),
+        other_overheads=Decimal('0.00'),
+        lines_data=[
+            {'item': items['flour'], 'planned_qty': Decimal('40.0000'), 'issued_qty': Decimal('40.0000'), 'unit': units['kg']},
+            {'item': items['oil'], 'planned_qty': Decimal('10.0000'), 'issued_qty': Decimal('10.5000'), 'unit': units['litre']},
+            {'item': items['spice'], 'planned_qty': Decimal('1.2000'), 'issued_qty': Decimal('1.2000'), 'unit': units['kg']},
+            {'item': items['pouch'], 'planned_qty': Decimal('200.0000'), 'issued_qty': Decimal('194.0000'), 'unit': units['piece']},
+            {'item': items['carton'], 'planned_qty': Decimal('10.0000'), 'issued_qty': Decimal('9.0000'), 'unit': units['piece']},
+        ],
+        user=demo_user,
+    )
+
+    # Post run
+    post_run(run, user=demo_user)
+
+    # Set rate_used on lines to match benchmark rates:
+    # flour: 43.125, oil: 140, spice: 200, pouch: 2.50, carton: 15
+    rates = {
+        'RM-FLOUR': Decimal('43.125000'),
+        'RM-OIL': Decimal('140.000000'),
+        'RM-SPICE': Decimal('200.000000'),
+        'PM-POUCH': Decimal('2.500000'),
+        'PM-CARTON': Decimal('15.000000'),
+    }
+    for line in run.lines.all():
+        line.rate_used = rates[line.item.code]
+        line.save()
+
+    # Call run_cost with selling price = 50.00
+    res = run_cost(run, selling_price=Decimal('50.00'))
+
+    # Verify benchmark values:
+    # materials 4055.00
+    assert res.material_cost == Decimal('4055.00')
+    # overheads 1200 + 600 = 1800.00
+    assert res.overhead_cost == Decimal('1800.00')
+    # total 5855.00
+    assert res.total_cost == Decimal('5855.00')
+    # good packets = 188
+    assert res.good_packets == Decimal('188.00')
+    # cost per packet = 5855 / 188 = 31.14
+    assert res.cost_per_packet == Decimal('31.14')
+    # selling price = 50.00
+    assert res.selling_price == Decimal('50.00')
+    # margin vs 50 selling price = 18.86
+    assert res.margin_amount == Decimal('18.86')
+    # margin percent = 37.7%
+    assert res.margin_percent == Decimal('37.7')
+    assert res.margin_percent == Decimal('37.72')
+
+    # Test 8-tuple unpacking:
+    mat, ovh, tot, pkts, cost, sp, marg, pct = run_cost(run, selling_price=Decimal('50.00'))
+    assert mat == Decimal('4055.00')
+    assert ovh == Decimal('1800.00')
+    assert tot == Decimal('5855.00')
+    assert pkts == Decimal('188.00')
+    assert cost == Decimal('31.14')
+    assert sp == Decimal('50.00')
+    assert marg == Decimal('18.86')
+    assert pct == Decimal('37.7')
+
+
+@pytest.mark.django_db
+def test_monthly_overhead_pool_allocation_and_summary(benchmark_items, benchmark_bom, units, initial_stock, demo_user):
+    """
+    Test: monthly overhead pool allocated across that month's runs in proportion to good output,
+    and product_cost_summary(date_from, date_to).
+    """
+    items = benchmark_items
+    bom = benchmark_bom
+
+    # Create price list for product selling price
+    plist = PriceList.objects.create(name="Standard Retail", is_active=True)
+    PriceListLine.objects.create(price_list=plist, item=items['finished'], price=Decimal('50.00'))
+
+    # Run 1: 200 good packets in Nov 2026
+    r1 = create_production_run(
+        product=items['finished'],
+        bom=bom,
+        run_date=date(2026, 11, 10),
+        run_no="PR-POOL-01",
+        actual_good_output=Decimal('200.00'),
+        user=demo_user,
+    )
+    post_run(r1, user=demo_user)
+
+    # Run 2: 300 good packets in Nov 2026
+    r2 = create_production_run(
+        product=items['finished'],
+        bom=bom,
+        run_date=date(2026, 11, 20),
+        run_no="PR-POOL-02",
+        actual_good_output=Decimal('300.00'),
+        user=demo_user,
+    )
+    post_run(r2, user=demo_user)
+
+    # Total good packets in month = 200 + 300 = 500 packets
+    # Monthly pool = ₹10,000.00
+    allocations = allocate_monthly_overheads(2026, 11, total_overhead_pool=Decimal('10000.00'), apply_to_runs=True)
+
+    # r1 share: 200/500 * 10000 = ₹4,000.00
+    assert allocations[r1] == Decimal('4000.00')
+    # r2 share: 300/500 * 10000 = ₹6,000.00
+    assert allocations[r2] == Decimal('6000.00')
+
+    r1.refresh_from_db()
+    assert r1.other_overheads == Decimal('4000.00')
+
+    # Test product_cost_summary
+    summary = product_cost_summary(date_from=date(2026, 11, 1), date_to=date(2026, 11, 30))
+    assert len(summary) >= 1
+    p_summary = summary[items['finished']]
+    assert p_summary['product_code'] == 'FG-MURUKKU-200'
+    assert p_summary['total_good_packets'] == Decimal('500.00')
+    assert p_summary['selling_price'] == Decimal('50.00')
+    assert p_summary['cost_per_packet'] > Decimal('0.00')
+
