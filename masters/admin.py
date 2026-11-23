@@ -1,3 +1,95 @@
 from django.contrib import admin
+from masters.models import (
+    Unit,
+    UnitConversion,
+    Item,
+    Customer,
+    Supplier,
+    PriceList,
+    PriceListLine,
+    CustomerPrice,
+)
 
-# Register your models here.
+
+@admin.register(Unit)
+class UnitAdmin(admin.ModelAdmin):
+    list_display = ('code', 'name', 'unit_type', 'is_base_unit')
+    list_filter = ('unit_type', 'is_base_unit')
+    search_fields = ('code', 'name')
+
+
+@admin.register(UnitConversion)
+class UnitConversionAdmin(admin.ModelAdmin):
+    list_display = ('from_unit', 'multiplier', 'to_unit', 'item')
+    list_filter = ('from_unit', 'to_unit')
+    search_fields = ('from_unit__code', 'to_unit__code', 'item__name', 'item__code')
+
+
+@admin.register(Item)
+class ItemAdmin(admin.ModelAdmin):
+    list_display = (
+        'code', 'name', 'type', 'base_unit', 'display_unit',
+        'pack_size_value', 'pack_size_unit', 'packets_per_carton',
+        'gst_rate', 'reorder_level', 'track_batches'
+    )
+    list_filter = ('type', 'base_unit', 'track_batches', 'gst_rate')
+    search_fields = ('code', 'name', 'hsn_code')
+    fieldsets = (
+        ('Identification', {
+            'fields': ('name', 'code', 'type', 'hsn_code')
+        }),
+        ('Units & Packaging', {
+            'fields': (
+                'base_unit', 'display_unit',
+                'pack_size_value', 'pack_size_unit',
+                'packets_per_carton'
+            )
+        }),
+        ('Taxation & Costing', {
+            'fields': ('gst_rate', 'reorder_level')
+        }),
+        ('Quality & Batches', {
+            'fields': ('shelf_life_days', 'track_batches')
+        }),
+    )
+
+
+@admin.register(Customer)
+class CustomerAdmin(admin.ModelAdmin):
+    list_display = ('name', 'type', 'gstin', 'state', 'phone', 'assigned_salesman')
+    list_filter = ('type', 'state')
+    search_fields = ('name', 'gstin', 'phone', 'address')
+
+
+@admin.register(Supplier)
+class SupplierAdmin(admin.ModelAdmin):
+    list_display = ('name', 'gstin', 'state', 'phone')
+    list_filter = ('state',)
+    search_fields = ('name', 'gstin', 'phone', 'address')
+
+
+class PriceListLineInline(admin.TabularInline):
+    model = PriceListLine
+    extra = 1
+
+
+@admin.register(PriceList)
+class PriceListAdmin(admin.ModelAdmin):
+    list_display = ('name', 'is_active', 'description')
+    list_filter = ('is_active',)
+    search_fields = ('name', 'description')
+    inlines = [PriceListLineInline]
+
+
+@admin.register(PriceListLine)
+class PriceListLineAdmin(admin.ModelAdmin):
+    list_display = ('price_list', 'item', 'price', 'effective_from')
+    list_filter = ('price_list', 'effective_from')
+    search_fields = ('item__name', 'item__code', 'price_list__name')
+
+
+@admin.register(CustomerPrice)
+class CustomerPriceAdmin(admin.ModelAdmin):
+    list_display = ('customer', 'item', 'price', 'effective_from')
+    list_filter = ('effective_from',)
+    search_fields = ('customer__name', 'item__name', 'item__code')

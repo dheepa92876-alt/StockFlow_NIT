@@ -1,3 +1,228 @@
+from decimal import Decimal
+from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
-# Create your models here.
+
+class Unit(models.Model):
+    """
+    Physical unit of measurement.
+    Base units are strictly: 'g' (Mass), 'ml' (Volume), 'piece' (Count).
+    Rule 2: Store stock quantities in base units (g, ml, piece).
+    """
+    UNIT_TYPES = (
+        ('MASS', 'Mass'),
+        ('VOLUME', 'Volume'),
+        ('COUNT', 'Count'),
+    )
+
+    code = models.CharField(max_length=20, unique=True, help_text="e.g. g, kg, ml, litre, piece, packet, carton")
+    name = models.CharField(max_length=50, help_text="e.g. Gram, Kilogram, Millilitre, Litre, Piece, Packet, Carton")
+    unit_type = models.CharField(max_length=20, choices=UNIT_TYPES)
+    is_base_unit = models.BooleanField(default=False, help_text="True if this is the fundamental base unit (g, ml, piece)")
+
+    class Meta:
+        ordering = ['unit_type', 'code']
+
+    def __str__(self):
+        return f"{self.name} ({self.code})"
+
+
+class UnitConversion(models.Model):
+    """
+    Conversion factor between units:
+    1 from_unit = multiplier * to_unit
+    Can be defined globally (item=None) or customized per item (e.g. 1 carton = 20 packets).
+    """
+    from_unit = models.ForeignKey(Unit, related_name='conversions_from', on_delete=models.CASCADE)
+    to_unit = models.ForeignKey(Unit, related_name='conversions_to', on_delete=models.CASCADE)
+    multiplier = models.DecimalField(
+        max_digits=15, decimal_places=6,
+        help_text="Multiplier such that: 1 from_unit = multiplier * to_unit"
+    )
+    item = models.ForeignKey(
+        'Item', null=True, blank=True,
+        related_name='unit_conversions', on_delete=models.CASCADE,
+        help_text="Optional item specific conversion override"
+    )
+
+    class Meta:
+        ordering = ['from_unit', 'to_unit']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['from_unit', 'to_unit', 'item'],
+                name='unique_unit_conversion_per_item'
+            )
+        ]
+
+    def __str__(self):
+        item_suffix = f" for {self.item.name}" if self.item else " (Global)"
+        return f"1 {self.from_unit.code} = {self.multiplier} {self.to_unit.code}{item_suffix}"
+
+
+class Item(models.Model):
+    """
+    Item Master: Raw materials, Packaging materials, and Finished Goods.
+    """
+    ITEM_TYPES = (
+        ('RAW', 'Raw Material'),
+        ('PACKAGING', 'Packaging Material'),
+        ('FINISHED', 'Finished Goods'),
+    )
+
+    name = models.CharField(max_length=255)
+    code = models.CharField(max_length=50, unique=True, help_text="Unique SKU / Item code")
+    type = models.CharField(max_length=20, choices=ITEM_TYPES, default='RAW')
+    base_unit = models.ForeignKey(
+        Unit, related_name='items_as_base', on_delete=models.PROTECT,
+        help_text="Base unit (g, ml, piece) for all internal ledger records"
+    )
+    display_unit = models.ForeignKey(
+        Unit, related_name='items_as_display', on_delete=models.PROTECT,
+        help_text="Default unit for display and reports (e.g. kg, packet, carton)"
+    )
+    hsn_code = models.CharField(max_length=20, blank=True, default="", verbose_name="HSN Code")
+    gst_rate = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal('0.00'),
+        help_text="GST rate percentage (e.g. 5.00 for 5%, 12.00 for 12%, 18.00 for 18%)"
+    )
+    pack_size_value = models.DecimalField(
+        max_digits=12, decimal_places=4, default=Decimal('1.0000'),
+        help_text="Package weight/volume value (e.g. 200 for 200g murukku packet)"
+    )
+    pack_size_unit = models.ForeignKey(
+        Unit, related_name='items_as_pack_size', on_delete=models.PROTECT,
+        null=True, blank=True, help_text="Unit for package size (e.g. g, ml)"
+    )
+    packets_per_carton = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text="Packets per outer carton (e.g. 20 for standard snack carton)"
+    )
+    reorder_level = models.DecimalField(
+        max_digits=15, decimal_places=4, default=Decimal('0.0000'),
+        help_text="Reorder threshold in base units (g, ml, piece)"
+    )
+    shelf_life_days = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text="Shelf life in days from manufacture date"
+    )
+    track_batches = models.BooleanField(
+        default=True,
+        help_text="Whether to enforce lot/batch tracking during movements"
+    )
+
+    class Meta:
+        ordering = ['code']
+
+    def __str__(self):
+        return f"{self.name} ({self.code})"
+
+
+class Customer(models.Model):
+    """
+    Customer master (Retailers and Distributors).
+    """
+    CUSTOMER_TYPES = (
+        ('RETAILER', 'Retailer'),
+        ('DISTRIBUTOR', 'Distributor'),
+    )
+
+    name = models.CharField(max_length=255)
+    type = models.CharField(max_length=20, choices=CUSTOMER_TYPES, default='RETAILER')
+    gstin = models.CharField(max_length=15, blank=True, default="", verbose_name="GSTIN")
+    state = models.CharField(max_length=100, default="Tamil Nadu")
+    address = models.TextField(blank=True, default="")
+    phone = models.CharField(max_length=20, blank=True, default="")
+    assigned_salesman = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='assigned_customers'
+    )
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return f"{self.name} ({self.get_type_display()})"
+
+
+class Supplier(models.Model):
+    """
+    Vendor / Supplier master for Raw Materials and Packaging items.
+    """
+    name = models.CharField(max_length=255)
+    gstin = models.CharField(max_length=15, blank=True, default="", verbose_name="GSTIN")
+    state = models.CharField(max_length=100, default="Tamil Nadu")
+    phone = models.CharField(max_length=20, blank=True, default="")
+    address = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return f"{self.name} ({self.gstin or 'No GSTIN'})"
+
+
+class PriceList(models.Model):
+    """
+    Price List header (e.g. Standard Distributor, Retail Price List).
+    """
+    name = models.CharField(max_length=100)
+    is_active = models.BooleanField(default=True)
+    description = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        status = "Active" if self.is_active else "Inactive"
+        return f"{self.name} ({status})"
+
+
+class PriceListLine(models.Model):
+    """
+    Individual item price in a price list.
+    """
+    price_list = models.ForeignKey(PriceList, related_name='lines', on_delete=models.CASCADE)
+    item = models.ForeignKey(Item, related_name='price_lines', on_delete=models.CASCADE)
+    price = models.DecimalField(
+        max_digits=12, decimal_places=2,
+        help_text="Price per selling/display unit in INR (Rounded to paise with ROUND_HALF_UP)"
+    )
+    effective_from = models.DateField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-effective_from', 'item']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['price_list', 'item', 'effective_from'],
+                name='unique_price_list_line_effective_date'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.price_list.name}: {self.item.code} = ₹{self.price} from {self.effective_from}"
+
+
+class CustomerPrice(models.Model):
+    """
+    Customer-specific price override for an item.
+    """
+    customer = models.ForeignKey(Customer, related_name='price_overrides', on_delete=models.CASCADE)
+    item = models.ForeignKey(Item, related_name='customer_prices', on_delete=models.CASCADE)
+    price = models.DecimalField(
+        max_digits=12, decimal_places=2,
+        help_text="Overridden selling price in INR"
+    )
+    effective_from = models.DateField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-effective_from', 'customer', 'item']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['customer', 'item', 'effective_from'],
+                name='unique_customer_price_effective_date'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.customer.name} - {self.item.code}: ₹{self.price} from {self.effective_from}"
