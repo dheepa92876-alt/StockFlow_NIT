@@ -155,3 +155,207 @@ class OrderLine(models.Model):
 
     def __str__(self):
         return f"{self.item.code}: Ordered {self.ordered_qty}, Approved {self.approved_qty} @ ₹{self.price}"
+
+
+class InvoiceSequence(models.Model):
+    """
+    Tracks sequential invoice numbers per financial year (April to March).
+    Locked with select_for_update inside transaction.atomic to ensure zero gaps or duplicates.
+    """
+    financial_year = models.CharField(
+        max_length=10,
+        unique=True,
+        help_text="e.g. 26-27"
+    )
+    last_number = models.PositiveIntegerField(
+        default=0,
+        help_text="Latest issued sequence number in this financial year"
+    )
+
+    class Meta:
+        verbose_name = "Invoice Sequence"
+        verbose_name_plural = "Invoice Sequences"
+
+    def __str__(self):
+        return f"FY {self.financial_year}: Last #{self.last_number}"
+
+
+class InvoiceQuerySet(models.QuerySet):
+    """
+    QuerySet that blocks updates and deletions of posted invoices.
+    Rule 7: Posted invoices are never deleted.
+    """
+    def update(self, **kwargs):
+        raise PermissionError("Posted invoices are immutable and cannot be updated.")
+
+    def delete(self):
+        raise PermissionError("Posted invoices cannot be deleted. Corrections must use credit notes.")
+
+
+class Invoice(models.Model):
+    """
+    GST Tax Invoice generated from an approved Sales Order.
+    Rule 1: Use Decimal for ALL money and quantities. Never float. Money is rounded to paise with ROUND_HALF_UP.
+    Rule 7: Posted invoices are immutable and never deleted.
+    """
+    STATUS_CHOICES = (
+        ('POSTED', 'Posted'),
+        ('CANCELLED', 'Cancelled'),
+    )
+
+    invoice_no = models.CharField(
+        max_length=50,
+        unique=True,
+        db_index=True,
+        help_text="Sequential GST invoice number e.g. TN/26-27/0001"
+    )
+    financial_year = models.CharField(
+        max_length=10,
+        db_index=True,
+        help_text="Financial year format YY-YY (e.g. 26-27)"
+    )
+    order = models.ForeignKey(
+        Order,
+        on_delete=models.PROTECT,
+        related_name='invoices',
+        help_text="Sales Order from which this invoice was generated"
+    )
+    customer = models.ForeignKey(
+        'masters.Customer',
+        on_delete=models.PROTECT,
+        related_name='invoices',
+        help_text="Customer being billed"
+    )
+    # Immutable historical snapshots
+    customer_name = models.CharField(max_length=255)
+    customer_gstin = models.CharField(max_length=15, blank=True, default="", verbose_name="Customer GSTIN")
+    customer_state = models.CharField(max_length=100)
+    customer_address = models.TextField(blank=True, default="")
+    place_of_supply = models.CharField(max_length=100)
+
+    invoice_date = models.DateField(default=timezone.now)
+
+    taxable_total = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Sum of line taxable values"
+    )
+    cgst_total = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Total Central GST"
+    )
+    sgst_total = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Total State GST"
+    )
+    igst_total = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Total Integrated GST"
+    )
+    round_off = models.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Invoice rounding adjustment"
+    )
+    grand_total = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Grand total invoice amount (Taxable + Taxes + RoundOff)"
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='POSTED',
+        db_index=True
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='created_invoices'
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+
+    objects = InvoiceQuerySet.as_manager()
+
+    class Meta:
+        ordering = ['-invoice_date', '-id']
+        verbose_name = "GST Invoice"
+        verbose_name_plural = "GST Invoices"
+
+    def __str__(self):
+        return f"{self.invoice_no} - {self.customer_name} (₹{self.grand_total})"
+
+    def save(self, *args, **kwargs):
+        if self.pk and Invoice.objects.filter(pk=self.pk, status='POSTED').exists():
+            raise PermissionError("Posted invoices are immutable and cannot be updated.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionError("Posted invoices cannot be deleted. Corrections must use credit notes.")
+
+
+class InvoiceLine(models.Model):
+    """
+    Individual line item in a GST Invoice.
+    """
+    invoice = models.ForeignKey(
+        Invoice,
+        on_delete=models.CASCADE,
+        related_name='lines'
+    )
+    item = models.ForeignKey(
+        'masters.Item',
+        on_delete=models.PROTECT,
+        related_name='invoice_lines'
+    )
+    hsn_code = models.CharField(max_length=20, blank=True, default="")
+    quantity = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        help_text="Billed quantity in selling unit"
+    )
+    unit = models.ForeignKey(
+        'masters.Unit',
+        on_delete=models.PROTECT,
+        related_name='invoice_lines'
+    )
+    rate = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        help_text="Price per unit in INR"
+    )
+    taxable_value = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        help_text="quantity x rate"
+    )
+    cgst_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('0.00'))
+    cgst_amount = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0.00'))
+    sgst_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('0.00'))
+    sgst_amount = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0.00'))
+    igst_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('0.00'))
+    igst_amount = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0.00'))
+    line_total = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        help_text="taxable_value + taxes"
+    )
+
+    class Meta:
+        ordering = ['id']
+        verbose_name = "Invoice Line"
+        verbose_name_plural = "Invoice Lines"
+
+    def __str__(self):
+        return f"{self.item.code}: {self.quantity} @ ₹{self.rate} = ₹{self.line_total}"

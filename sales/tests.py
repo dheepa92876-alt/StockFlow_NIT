@@ -6,18 +6,25 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 
-from core.models import AuditLog
+from core.models import AuditLog, CompanySettings
 from core.permissions import ROLE_SALESMAN, ROLE_ADMIN
 from inventory.models import StockMovement
 from inventory.services.ledger import post_movement, get_balance, InsufficientStockError
 from masters.models import Unit, Item, Customer, CustomerPrice, PriceList, PriceListLine
-from sales.models import Order, OrderLine
+from sales.models import Order, OrderLine, Invoice, InvoiceLine, InvoiceSequence
 from sales.services.orders import (
     create_order,
     check_stock,
     approve_order,
     salesman_orders,
     customer_wise_sales,
+)
+from sales.services.invoice import (
+    create_invoice,
+    tax_preview,
+    amount_in_words,
+    get_financial_year,
+    generate_next_invoice_no,
 )
 
 
@@ -342,3 +349,188 @@ def test_price_resolution_customer_price_then_pricelist(finished_product, custom
         lines=[{'item': item, 'ordered_qty': Decimal('10.00')}],
     )
     assert ord_b.lines.first().price == Decimal('44.00')
+
+
+@pytest.mark.django_db
+def test_gst_invoice_tamil_nadu_intra_state(finished_product, customers, users):
+    """
+    Test: 150 packets x 50 at 5% in Tamil Nadu gives:
+    taxable 7500.00, CGST 187.50, SGST 187.50, total 7875.00.
+    """
+    CompanySettings.load()  # defaults to Tamil Nadu
+    item = finished_product
+    item.gst_rate = Decimal('5.00')
+    item.save()
+
+    cust = customers['cust_a']  # Tamil Nadu customer
+    admin = users['admin']
+
+    # Provide stock and create approved order
+    post_movement(item, Decimal('200.0000'), 'PRODUCTION_OUTPUT', ('INIT', '1'))
+    order = create_order(
+        salesman=users['salesman_a'],
+        customer=cust,
+        lines=[{'item': item, 'ordered_qty': Decimal('150.00'), 'price': Decimal('50.00')}],
+    )
+    approve_order(order, admin=admin, mode='full')
+
+    # Tax preview check
+    preview = tax_preview(order)
+    assert preview.taxable_total == Decimal('7500.00')
+    assert preview.cgst_total == Decimal('187.50')
+    assert preview.sgst_total == Decimal('187.50')
+    assert preview.igst_total == Decimal('0.00')
+    assert preview.total_tax == Decimal('375.00')
+    assert preview.grand_total == Decimal('7875.00')
+
+    # Create Invoice
+    invoice = create_invoice(order, user=admin, invoice_date=date(2026, 11, 23))
+
+    assert invoice.taxable_total == Decimal('7500.00')
+    assert invoice.cgst_total == Decimal('187.50')
+    assert invoice.sgst_total == Decimal('187.50')
+    assert invoice.igst_total == Decimal('0.00')
+    assert invoice.grand_total == Decimal('7875.00')
+    assert invoice.status == 'POSTED'
+
+    # Check order status changed to INVOICED
+    order.refresh_from_db()
+    assert order.status == 'INVOICED'
+
+    # Check AuditLog
+    assert AuditLog.objects.filter(model_name='Invoice', object_id=str(invoice.pk), action='INVOICE').exists()
+
+    # Amount in words check
+    words = amount_in_words(invoice.grand_total)
+    assert "Seven Thousand Eight Hundred Seventy Five Rupees Only" in words
+
+
+@pytest.mark.django_db
+def test_gst_invoice_karnataka_inter_state(finished_product, users):
+    """
+    Test: 150 packets x 50 at 5% for a Karnataka customer gives:
+    IGST 375.00 and total 7875.00.
+    """
+    CompanySettings.load()  # defaults to Tamil Nadu
+    item = finished_product
+    item.gst_rate = Decimal('5.00')
+    item.save()
+
+    # Create Karnataka customer
+    cust_ka = Customer.objects.create(
+        name="Bengaluru Hot Chips",
+        type="RETAILER",
+        state="Karnataka",
+        assigned_salesman=users['salesman_a'],
+    )
+    admin = users['admin']
+
+    post_movement(item, Decimal('200.0000'), 'PRODUCTION_OUTPUT', ('INIT', '1'))
+    order = create_order(
+        salesman=users['salesman_a'],
+        customer=cust_ka,
+        lines=[{'item': item, 'ordered_qty': Decimal('150.00'), 'price': Decimal('50.00')}],
+    )
+    approve_order(order, admin=admin, mode='full')
+
+    # Tax preview check
+    preview = tax_preview(order)
+    assert preview.taxable_total == Decimal('7500.00')
+    assert preview.cgst_total == Decimal('0.00')
+    assert preview.sgst_total == Decimal('0.00')
+    assert preview.igst_total == Decimal('375.00')
+    assert preview.grand_total == Decimal('7875.00')
+
+    # Create Invoice
+    invoice = create_invoice(order, user=admin, invoice_date=date(2026, 11, 23))
+
+    assert invoice.taxable_total == Decimal('7500.00')
+    assert invoice.cgst_total == Decimal('0.00')
+    assert invoice.sgst_total == Decimal('0.00')
+    assert invoice.igst_total == Decimal('375.00')
+    assert invoice.grand_total == Decimal('7875.00')
+
+
+@pytest.mark.django_db
+def test_numbering_rolls_over_on_1_april(finished_product, customers, users):
+    """
+    Test: Numbering rolls over on 1 April (per financial year counter).
+    e.g. TN/26-27/0001 -> TN/27-28/0001.
+    """
+    item = finished_product
+    cust = customers['cust_a']
+    admin = users['admin']
+    post_movement(item, Decimal('500.0000'), 'PRODUCTION_OUTPUT', ('INIT', '1'))
+
+    # Invoice 1 on 31 March 2027 (FY 26-27)
+    order1 = create_order(salesman=users['salesman_a'], customer=cust, lines=[{'item': item, 'ordered_qty': Decimal('10.00'), 'price': Decimal('50.00')}])
+    approve_order(order1, admin=admin, mode='full')
+    inv1 = create_invoice(order1, user=admin, invoice_date=date(2027, 3, 31))
+
+    assert inv1.financial_year == '26-27'
+    assert inv1.invoice_no.endswith('/26-27/0001')
+
+    # Invoice 2 on 1 April 2027 (FY 27-28) -> Counter rolls over to 0001
+    order2 = create_order(salesman=users['salesman_a'], customer=cust, lines=[{'item': item, 'ordered_qty': Decimal('10.00'), 'price': Decimal('50.00')}])
+    approve_order(order2, admin=admin, mode='full')
+    inv2 = create_invoice(order2, user=admin, invoice_date=date(2027, 4, 1))
+
+    assert inv2.financial_year == '27-28'
+    assert inv2.invoice_no.endswith('/27-28/0001')
+
+
+@pytest.mark.django_db
+def test_two_invoices_get_sequential_numbers(finished_product, customers, users):
+    """
+    Test: two invoices in the same financial year get strictly sequential numbers.
+    """
+    item = finished_product
+    cust = customers['cust_a']
+    admin = users['admin']
+    post_movement(item, Decimal('500.0000'), 'PRODUCTION_OUTPUT', ('INIT', '1'))
+
+    order1 = create_order(salesman=users['salesman_a'], customer=cust, lines=[{'item': item, 'ordered_qty': Decimal('10.00'), 'price': Decimal('50.00')}])
+    approve_order(order1, admin=admin, mode='full')
+    inv1 = create_invoice(order1, user=admin, invoice_date=date(2026, 11, 23))
+
+    order2 = create_order(salesman=users['salesman_a'], customer=cust, lines=[{'item': item, 'ordered_qty': Decimal('10.00'), 'price': Decimal('50.00')}])
+    approve_order(order2, admin=admin, mode='full')
+    inv2 = create_invoice(order2, user=admin, invoice_date=date(2026, 11, 23))
+
+    seq1 = int(inv1.invoice_no.split('/')[-1])
+    seq2 = int(inv2.invoice_no.split('/')[-1])
+    assert seq2 == seq1 + 1
+
+
+@pytest.mark.django_db
+def test_posted_invoice_cannot_be_edited_or_deleted(finished_product, customers, users):
+    """
+    Test Rule 7:
+    Posted invoices are immutable and cannot be edited or deleted.
+    """
+    item = finished_product
+    cust = customers['cust_a']
+    admin = users['admin']
+    post_movement(item, Decimal('100.0000'), 'PRODUCTION_OUTPUT', ('INIT', '1'))
+
+    order = create_order(salesman=users['salesman_a'], customer=cust, lines=[{'item': item, 'ordered_qty': Decimal('10.00'), 'price': Decimal('50.00')}])
+    approve_order(order, admin=admin, mode='full')
+    inv = create_invoice(order, user=admin, invoice_date=date(2026, 11, 23))
+
+    # Edit attempt -> raises PermissionError
+    inv.customer_name = "Modified Customer"
+    with pytest.raises(PermissionError, match="immutable"):
+        inv.save()
+
+    # Delete attempt -> raises PermissionError
+    with pytest.raises(PermissionError, match="cannot be deleted"):
+        inv.delete()
+
+    # QuerySet update attempt -> raises PermissionError
+    with pytest.raises(PermissionError, match="immutable"):
+        Invoice.objects.filter(pk=inv.pk).update(customer_name="Modified Customer")
+
+    # QuerySet delete attempt -> raises PermissionError
+    with pytest.raises(PermissionError, match="cannot be deleted"):
+        Invoice.objects.filter(pk=inv.pk).delete()
+

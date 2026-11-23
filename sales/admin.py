@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Order, OrderLine
+from .models import Order, OrderLine, Invoice, InvoiceLine, InvoiceSequence
 
 
 class OrderLineInline(admin.TabularInline):
@@ -24,3 +24,45 @@ class OrderAdmin(admin.ModelAdmin):
     search_fields = ('order_no', 'customer__name', 'remarks', 'client_uuid')
     inlines = [OrderLineInline]
     ordering = ('-created_at', '-id')
+
+
+class InvoiceLineInline(admin.TabularInline):
+    model = InvoiceLine
+    extra = 0
+    fields = (
+        'item', 'hsn_code', 'quantity', 'unit', 'rate', 'taxable_value',
+        'cgst_rate', 'cgst_amount', 'sgst_rate', 'sgst_amount',
+        'igst_rate', 'igst_amount', 'line_total'
+    )
+    readonly_fields = fields
+
+
+@admin.register(Invoice)
+class InvoiceAdmin(admin.ModelAdmin):
+    list_display = (
+        'invoice_no',
+        'financial_year',
+        'customer_name',
+        'invoice_date',
+        'taxable_total',
+        'cgst_total',
+        'sgst_total',
+        'igst_total',
+        'grand_total',
+        'status',
+    )
+    list_filter = ('financial_year', 'status', 'invoice_date')
+    search_fields = ('invoice_no', 'customer_name', 'customer_gstin')
+    inlines = [InvoiceLineInline]
+    ordering = ('-invoice_date', '-id')
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(InvoiceSequence)
+class InvoiceSequenceAdmin(admin.ModelAdmin):
+    list_display = ('financial_year', 'last_number')
