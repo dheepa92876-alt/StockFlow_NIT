@@ -4,7 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Order-to-Audit System | South Indian Snack Factory{% endblock %}</title>
+  <meta name="theme-color" content="#5C6638">
+  <link rel="manifest" href="{% static 'manifest.json' %}">
+  <title>{% block title %}{% if page_title %}{{ page_title }} · StockFlow{% else %}StockFlow{% endif %}{% endblock %}</title>
 
   <!-- Google Fonts: Inter (UI) & JetBrains Mono (Quantities, Money, Invoices) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -77,12 +79,14 @@
   <header class="bg-matcha-dark text-vanilla shadow-none border-b-[0.5px] border-tan sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16">
-        <!-- Logo & Brand with Sylvan accent dot -->
-        <a href="{% url 'home' %}" class="flex items-center space-x-2 min-h-tap text-vanilla font-semibold text-lg hover:opacity-95 transition-opacity">
-          <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
-          <span class="tracking-tight">DakshinBites ERP</span>
-          <span class="hidden sm:inline-block text-xs font-normal text-matcha-light border-[0.5px] border-matcha px-2 py-0.5 rounded">Order-to-Audit</span>
-        </a>
+        <!-- Logo Lockup: Small sylvan dot (#6F9129) + "StockFlow" in Inter medium -->
+        <div class="flex items-center space-x-3">
+          <a href="{% url 'home' %}" class="flex items-center space-x-2 min-h-tap text-vanilla hover:opacity-95 transition-opacity" aria-label="StockFlow Home">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+            <span class="font-sans font-medium text-lg tracking-tight">StockFlow</span>
+          </a>
+          <span class="hidden sm:inline-block text-xs font-normal text-matcha-light border-[0.5px] border-matcha px-2 py-0.5 rounded">Order-to-Audit &bull; DakshinBites ERP</span>
+        </div>
 
         <!-- Desktop Navigation Links -->
         <nav class="hidden md:flex items-center space-x-1 lg:space-x-3 text-sm">
@@ -93,14 +97,14 @@
           <a href="#reports" class="px-3 py-2 rounded text-matcha-light hover:text-vanilla hover:bg-matcha min-h-tap inline-flex items-center">Reports</a>
         </nav>
 
-        <!-- System Status & Mobile Hamburger via Alpine -->
+        <!-- System Status & Mobile Top Bar Controls via Alpine -->
         <div class="flex items-center space-x-3" x-data="{ mobileOpen: false }">
-          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-status-ok-bg text-status-ok-text border-[0.5px] border-tan">
+          <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-status-ok-bg text-status-ok-text border-[0.5px] border-tan">
             <span class="w-1.5 h-1.5 rounded-full bg-sylvan mr-1.5"></span>
             Real-Time
           </span>
 
-          <!-- Mobile menu button (48px tap target) -->
+          <!-- Mobile menu button (48px tap target) on mobile top bar -->
           <button @click="mobileOpen = !mobileOpen" type="button" class="md:hidden inline-flex items-center justify-center p-2 rounded text-vanilla hover:bg-matcha focus:outline-none min-h-tap min-w-tap" aria-label="Toggle navigation">
             <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
               <path :class="{'hidden': mobileOpen, 'inline-flex': !mobileOpen }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -108,8 +112,12 @@
             </svg>
           </button>
 
-          <!-- Mobile Dropdown Menu -->
-          <div x-show="mobileOpen" @click.away="mobileOpen = false" x-transition class="absolute top-16 left-0 right-0 bg-matcha-dark border-b-[0.5px] border-tan py-3 px-4 md:hidden shadow-lg space-y-1">
+          <!-- Mobile Top Bar Dropdown with Logo Lockup -->
+          <div x-show="mobileOpen" @click.away="mobileOpen = false" x-transition class="absolute top-16 left-0 right-0 bg-matcha-dark border-b-[0.5px] border-tan py-3 px-4 md:hidden shadow-lg space-y-2">
+            <div class="flex items-center space-x-2 px-3 py-2 border-b-[0.5px] border-matcha pb-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+              <span class="font-sans font-medium text-base text-vanilla tracking-tight">StockFlow</span>
+            </div>
             <a href="{% url 'home' %}" class="block px-3 py-3 rounded text-vanilla font-medium hover:bg-matcha min-h-tap flex items-center">Dashboard</a>
             <a href="#sales" class="block px-3 py-3 rounded text-matcha-light hover:text-vanilla hover:bg-matcha min-h-tap flex items-center">Sales Loop</a>
             <a href="#production" class="block px-3 py-3 rounded text-matcha-light hover:text-vanilla hover:bg-matcha min-h-tap flex items-center">Production Loop</a>
@@ -122,18 +130,58 @@
   </header>
   {% endblock %}
 
-  <!-- Main Content Area -->
-  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    {% block content %}
-    {% endblock %}
-  </main>
+  <!-- Main Content Layout (with Desktop Sidebar support) -->
+  <div class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex gap-6">
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:flex flex-col w-60 shrink-0 space-y-4">
+      <div class="card-flat p-4 bg-paper border-[0.5px] border-tan rounded-card space-y-3">
+        <!-- Sidebar Logo Lockup -->
+        <div class="flex items-center space-x-2 pb-3 border-b-[0.5px] border-tan">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+          <span class="font-sans font-medium text-base text-ink tracking-tight">StockFlow</span>
+        </div>
+        <nav class="space-y-1 text-sm font-medium">
+          <a href="{% url 'home' %}" class="flex items-center px-3 py-2.5 rounded-lg text-ink bg-vanilla min-h-tap">
+            <span>Operations Dashboard</span>
+          </a>
+          <a href="#sales" class="flex items-center px-3 py-2.5 rounded-lg text-muted hover:text-ink hover:bg-vanilla/60 min-h-tap">
+            <span>Sales Fulfillment</span>
+          </a>
+          <a href="#production" class="flex items-center px-3 py-2.5 rounded-lg text-muted hover:text-ink hover:bg-vanilla/60 min-h-tap">
+            <span>Production &amp; BOM</span>
+          </a>
+          <a href="#stock" class="flex items-center px-3 py-2.5 rounded-lg text-muted hover:text-ink hover:bg-vanilla/60 min-h-tap">
+            <span>Stock Ledger</span>
+          </a>
+          <a href="#reports" class="flex items-center px-3 py-2.5 rounded-lg text-muted hover:text-ink hover:bg-vanilla/60 min-h-tap">
+            <span>Reports &amp; Audit</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Quick Status Card -->
+      <div class="card-flat p-4 bg-paper border-[0.5px] border-tan rounded-card text-xs space-y-2 text-muted">
+        <div class="font-medium text-ink flex items-center justify-between">
+          <span>System Status</span>
+          <span class="badge-ok">Online</span>
+        </div>
+        <p>Ledger balances calculated in real time. Row-locking active.</p>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow min-w-0">
+      {% block content %}
+      {% endblock %}
+    </main>
+  </div>
 
   <!-- Footer -->
   <footer class="bg-paper border-t-[0.5px] border-tan py-4 mt-auto">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-muted">
       <div class="flex items-center space-x-2">
         <span class="inline-block w-2 h-2 rounded-full bg-sylvan"></span>
-        <span>Order-to-Audit ERP &bull; South Indian Snack Factory</span>
+        <span>StockFlow &bull; Order-to-Audit ERP for a small food manufacturer</span>
       </div>
       <div class="mt-2 sm:mt-0 font-mono">
         Strict Decimal &bull; Base Units &bull; Real-time Ledger

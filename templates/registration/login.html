@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Log in · StockFlow{% endblock %}
+
+{% block navigation %}
+<!-- Minimal navigation for login screen -->
+<header class="bg-matcha-dark text-vanilla shadow-none border-b-[0.5px] border-tan sticky top-0 z-40">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16">
+      <a href="{% url 'home' %}" class="flex items-center space-x-2 min-h-tap text-vanilla hover:opacity-95 transition-opacity">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+        <span class="font-sans font-medium text-lg tracking-tight">StockFlow</span>
+      </a>
+      <span class="text-xs font-mono text-matcha-light">Order-to-Audit</span>
+    </div>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex flex-col justify-center items-center py-8 px-4 sm:px-6 lg:px-8">
+  <div class="w-full max-w-md space-y-6">
+    <!-- Header with Logo Lockup and Tagline -->
+    <div class="text-center">
+      <div class="inline-flex items-center justify-center space-x-2">
+        <span class="inline-block w-3 h-3 rounded-full bg-sylvan"></span>
+        <span class="font-sans font-medium text-3xl text-ink tracking-tight">StockFlow</span>
+      </div>
+      <p class="text-sm text-muted mt-2 font-sans">From order to audit, in one flow.</p>
+    </div>
+
+    <!-- Login Card: Flat card, 12px radius, 0.5px tan border -->
+    <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-6 sm:p-8">
+      <form method="post" action="{% url 'login' %}" class="space-y-5">
+        {% csrf_token %}
+
+        {% if form.errors %}
+        <div class="badge-danger p-3 rounded-lg text-xs font-sans">
+          Invalid username or password. Please try again.
+        </div>
+        {% endif %}
+
+        <div>
+          <label for="id_username" class="block text-xs font-medium text-muted uppercase tracking-wider mb-1.5">
+            Username
+          </label>
+          <input type="text" name="username" id="id_username" required autofocus
+                 class="w-full min-h-tap px-3.5 py-2.5 bg-paper border-[0.5px] border-tan rounded-lg text-ink focus:outline-none focus:border-matcha font-sans text-sm"
+                 placeholder="Enter factory username">
+        </div>
+
+        <div>
+          <label for="id_password" class="block text-xs font-medium text-muted uppercase tracking-wider mb-1.5">
+            Password
+          </label>
+          <input type="password" name="password" id="id_password" required
+                 class="w-full min-h-tap px-3.5 py-2.5 bg-paper border-[0.5px] border-tan rounded-lg text-ink focus:outline-none focus:border-matcha font-sans text-sm"
+                 placeholder="Enter password">
+        </div>
+
+        <!-- 48px tap target button: matcha-dark with vanilla text -->
+        <div class="pt-2">
+          <button type="submit"
+                  class="btn-primary w-full min-h-tap text-sm font-medium rounded-lg text-vanilla bg-matcha-dark hover:opacity-95 cursor-pointer">
+            Sign In to StockFlow
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Security & Audit Note -->
+    <div class="text-center text-xs text-muted font-sans">
+      <span>Protected by StockFlow AuditLog &bull; Session row-locking enabled</span>
+    </div>
+  </div>
+</div>
+{% endblock %}
