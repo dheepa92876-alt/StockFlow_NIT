@@ -1,11 +1,14 @@
-// StockFlow Service Worker - App Shell Cache
+// StockFlow Service Worker - App Shell & Offline Order Cache
 const CACHE_NAME = 'stockflow-shell-v1';
 
 const APP_SHELL_ASSETS = [
   '/',
   '/login/',
+  '/sales/orders/new/',
+  '/api/salesman/bootstrap/',
   '/static/manifest.json',
   '/static/css/theme.css',
+  '/static/js/offline-store.js',
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',
   '/static/icons/icon.svg',
@@ -19,7 +22,7 @@ const APP_SHELL_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('[SW] Pre-caching App Shell');
+      console.log('[SW] Pre-caching App Shell & Offline Order Assets');
       return cache.addAll(APP_SHELL_ASSETS).catch((err) => {
         console.warn('[SW] Pre-caching non-fatal asset failure:', err);
       });
@@ -27,7 +30,7 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activate: Clean up old caches
+// Activate: Clean up old caches & claim clients
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
@@ -43,12 +46,36 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch: Network first for navigation requests, Cache first for static assets
+// Fetch handler: Network-first for dynamic data, cache-first for static assets, network-only for sync
 self.addEventListener('fetch', (event) => {
   const req = event.request;
+  const url = new URL(req.url);
 
-  // For non-GET requests, pass through to network
+  // Sync endpoint is strictly network-only (handled by IndexedDB queue)
+  if (url.pathname.includes('/api/orders/sync/')) {
+    return;
+  }
+
+  // Non-GET requests pass through to network
   if (req.method !== 'GET') {
+    return;
+  }
+
+  // Salesman Bootstrap API: Network-first, fall back to cached API data
+  if (url.pathname.includes('/api/salesman/bootstrap/')) {
+    event.respondWith(
+      fetch(req)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return response;
+        })
+        .catch(() => {
+          return caches.match(req);
+        })
+    );
     return;
   }
 
@@ -57,13 +84,20 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
           return response;
         })
         .catch(() => {
           return caches.match(req).then((cached) => {
-            return cached || caches.match('/') || caches.match('/login/');
+            return (
+              cached ||
+              caches.match('/sales/orders/new/') ||
+              caches.match('/') ||
+              caches.match('/login/')
+            );
           });
         })
     );
@@ -87,4 +121,18 @@ self.addEventListener('fetch', (event) => {
       });
     })
   );
+});
+
+// Background Sync Event: notify open tabs to sync pending orders
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'sync-orders' || event.tag === 'order-sync') {
+    console.log('[SW] Background sync triggered:', event.tag);
+    event.waitUntil(
+      self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).then((clients) => {
+        clients.forEach((client) => {
+          client.postMessage({ type: 'TRIGGER_SYNC' });
+        });
+      })
+    );
+  }
 });

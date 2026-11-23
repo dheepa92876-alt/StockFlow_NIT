@@ -141,6 +141,19 @@ class Customer(models.Model):
     class Meta:
         ordering = ['name']
 
+    @property
+    def city(self) -> str:
+        """
+        Derive city from address lines or fall back to state.
+        """
+        if self.address:
+            lines = [line.strip() for line in self.address.splitlines() if line.strip()]
+            if lines:
+                parts = [p.strip() for p in lines[0].split(',') if p.strip()]
+                if parts:
+                    return parts[0]
+        return self.state
+
     def __str__(self):
         return f"{self.name} ({self.get_type_display()})"
 

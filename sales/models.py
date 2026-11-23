@@ -80,6 +80,11 @@ class Order(models.Model):
         blank=True,
         help_text="Client-side UUID for offline idempotency"
     )
+    price_flagged = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text="Flagged for admin review if offline price differed from active price at sync time"
+    )
 
     objects = OrderQuerySet.as_manager()
 
@@ -145,6 +150,17 @@ class OrderLine(models.Model):
         max_digits=12,
         decimal_places=2,
         help_text="Selling price per selling unit in INR"
+    )
+    flagged = models.BooleanField(
+        default=False,
+        help_text="Flagged for admin review if offline price differed from active price at sync time"
+    )
+    original_price = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Active catalog price at sync time if different from captured price"
     )
     edited_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

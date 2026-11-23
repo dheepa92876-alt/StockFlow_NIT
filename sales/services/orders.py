@@ -108,15 +108,29 @@ def create_order(
             client_uuid=client_uuid,
         )
 
+        any_line_flagged = False
+        mismatches = []
+
         for l_data in lines:
             item = l_data['item']
             ordered_qty = Decimal(str(l_data['ordered_qty']))
 
             # Determine price: explicit price, else CustomerPrice, else PriceList
+            current_active_price = get_item_price_for_customer(customer, item)
+            line_flagged = False
+            orig_price = None
+
             if 'price' in l_data and l_data['price'] is not None:
-                price = quantize_money(Decimal(str(l_data['price'])))
+                submitted_price = quantize_money(Decimal(str(l_data['price'])))
+                # If a synced order's price has changed since it was taken, keep the price shown to the salesman but flag it for the admin.
+                if current_active_price > Decimal('0.00') and submitted_price != current_active_price:
+                    line_flagged = True
+                    any_line_flagged = True
+                    orig_price = current_active_price
+                    mismatches.append(f"{item.name} (offline ₹{submitted_price} vs current ₹{current_active_price})")
+                price = submitted_price
             else:
-                price = get_item_price_for_customer(customer, item)
+                price = current_active_price
 
             OrderLine.objects.create(
                 order=order,
@@ -124,9 +138,27 @@ def create_order(
                 ordered_qty=ordered_qty,
                 approved_qty=Decimal('0.00'),
                 price=price,
+                flagged=line_flagged,
+                original_price=orig_price,
             )
 
-        audit.log(salesman, 'CREATE', order, changes={'order_no': order.order_no, 'customer': customer.name, 'client_uuid': client_uuid})
+        if any_line_flagged:
+            order.price_flagged = True
+            flag_note = f"[PRICE CHANGED: {'; '.join(mismatches)}]"
+            order.remarks = f"{order.remarks} {flag_note}".strip()
+            order.save(update_fields=['price_flagged', 'remarks'])
+
+        audit.log(
+            salesman,
+            'CREATE',
+            order,
+            changes={
+                'order_no': order.order_no,
+                'customer': customer.name,
+                'client_uuid': client_uuid,
+                'price_flagged': any_line_flagged,
+            }
+        )
         return order
 
 
@@ -503,3 +535,112 @@ def customer_wise_sales(
             customer_data[c]['total_amount'] += quantize_money(line.approved_qty * line.price)
 
     return list(customer_data.values())
+
+
+def sync_order(salesman: Any, payload: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Sync an offline-captured order to the database.
+    - Idempotent: repeated client_uuid returns existing order with success=True.
+    - Preserves offline prices shown to salesman and flags price discrepancies for admin.
+    - Enforces salesman customer permissions.
+    """
+    client_uuid = (payload.get('client_uuid') or '').strip()
+    if not client_uuid:
+        return {'success': False, 'error': 'client_uuid is required for sync.'}
+
+    # 1. Idempotency Check: if already created, return existing order immediately
+    existing_order = Order.objects.filter(client_uuid=client_uuid).select_related('customer', 'salesman').first()
+    if existing_order:
+        return {
+            'success': True,
+            'client_uuid': client_uuid,
+            'order_id': existing_order.id,
+            'order_no': existing_order.order_no,
+            'status': existing_order.status,
+            'total_amount': quantize_money(existing_order.total_amount),
+            'price_flagged': existing_order.price_flagged,
+            'idempotent': True,
+            'message': 'Order already synchronized.',
+        }
+
+    # 2. Customer Validation
+    customer_id = payload.get('customer_id')
+    if not customer_id:
+        return {'success': False, 'client_uuid': client_uuid, 'error': 'customer_id is required.'}
+
+    try:
+        customer = Customer.objects.get(pk=customer_id)
+    except (Customer.DoesNotExist, ValueError, TypeError):
+        return {'success': False, 'client_uuid': client_uuid, 'error': f'Customer with ID {customer_id} does not exist.'}
+
+    # Scoping check
+    if is_salesman(salesman) and not (is_admin(salesman) or is_owner(salesman) or getattr(salesman, 'is_superuser', False)):
+        if customer.assigned_salesman and customer.assigned_salesman != salesman:
+            return {
+                'success': False,
+                'client_uuid': client_uuid,
+                'error': f'Salesman {salesman.username} cannot order for customer {customer.name}.'
+            }
+
+    # 3. Lines Validation
+    raw_lines = payload.get('lines', [])
+    if not raw_lines or not isinstance(raw_lines, list):
+        return {'success': False, 'client_uuid': client_uuid, 'error': 'Order must contain at least one line item.'}
+
+    resolved_lines = []
+    for l_dict in raw_lines:
+        item_ref = l_dict.get('item_id') or l_dict.get('item')
+        if not item_ref:
+            return {'success': False, 'client_uuid': client_uuid, 'error': 'Each line must specify item_id.'}
+
+        try:
+            item = Item.objects.get(pk=item_ref) if isinstance(item_ref, int) or str(item_ref).isdigit() else Item.objects.get(code=item_ref)
+        except Item.DoesNotExist:
+            return {'success': False, 'client_uuid': client_uuid, 'error': f'Item {item_ref} does not exist.'}
+
+        try:
+            qty = Decimal(str(l_dict.get('ordered_qty', 0)))
+        except (InvalidOperation, ValueError, TypeError):
+            qty = Decimal('0')
+
+        if qty <= Decimal('0'):
+            continue
+
+        price_val = None
+        if 'price' in l_dict and l_dict['price'] is not None:
+            try:
+                price_val = quantize_money(Decimal(str(l_dict['price'])))
+            except (InvalidOperation, ValueError, TypeError):
+                price_val = None
+
+        resolved_lines.append({
+            'item': item,
+            'ordered_qty': qty,
+            'price': price_val,
+        })
+
+    if not resolved_lines:
+        return {'success': False, 'client_uuid': client_uuid, 'error': 'Order must have at least one line with quantity greater than zero.'}
+
+    remarks = payload.get('remarks', '')
+
+    # 4. Create Order
+    order = create_order(
+        salesman=salesman,
+        customer=customer,
+        lines=resolved_lines,
+        client_uuid=client_uuid,
+        remarks=remarks,
+    )
+
+    return {
+        'success': True,
+        'client_uuid': client_uuid,
+        'order_id': order.id,
+        'order_no': order.order_no,
+        'status': order.status,
+        'total_amount': quantize_money(order.total_amount),
+        'price_flagged': order.price_flagged,
+        'idempotent': False,
+        'message': 'Order successfully created and synced.',
+    }

@@ -12,7 +12,7 @@
         <h1 class="text-2xl font-bold font-sans text-ink">New Sales Order</h1>
       </div>
       <p class="text-xs sm:text-sm text-muted font-sans mt-0.5">
-        Fast order entry with instant pricing and real-time running totals.
+        Fast order entry with instant pricing, offline capture, and real-time running totals.
       </p>
     </div>
 
@@ -25,12 +25,12 @@
         My Orders
       </a>
       <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
-        Under 1-min Entry
+        Offline-Ready
       </span>
     </div>
   </div>
 
-  <!-- Form Content Container (swapped by HTMX on submit or validation error) -->
+  <!-- Form Content Container (swapped by HTMX on submit or handled offline) -->
   {% include "sales/partials/order_form_content.html" %}
 
 </div>
@@ -46,7 +46,7 @@
     }
   });
 
-  // Alpine component definition for fast order placement
+  // Alpine component definition for fast order placement with offline IndexedDB fallback
   function salesOrderApp(config) {
     return {
       customerPrices: config.customerPrices || {},
@@ -63,10 +63,52 @@
         ? crypto.randomUUID()
         : ('uuid-' + Date.now() + '-' + Math.floor(Math.random() * 1000000)),
 
-      init() {
+      isOnline: navigator.onLine,
+      offlineSuccess: false,
+      offlineOrderData: null,
+      submitting: false,
+
+      async init() {
         if (this.selectedCustomerId) {
           this.applyCustomerPricing(this.selectedCustomerId);
         }
+
+        // Cache customer and product data into IndexedDB when online
+        if (window.OfflineStore) {
+          const customersToCache = [];
+          {% for cust in customers %}
+          customersToCache.push({
+            id: {{ cust.id }},
+            name: '{{ cust.name|escapejs }}',
+            city: '{{ cust.city|escapejs }}',
+            state: '{{ cust.state|escapejs }}',
+            gstin: '{{ cust.gstin|escapejs }}'
+          });
+          {% endfor %}
+
+          const catalogToCache = [];
+          {% for item in catalog %}
+          catalogToCache.push({
+            id: {{ item.id }},
+            code: '{{ item.code|escapejs }}',
+            name: '{{ item.name|escapejs }}',
+            pack_size: '{{ item.pack_size|escapejs }}',
+            unit_name: '{{ item.unit_name|escapejs }}',
+            price: '{{ item.price }}'
+          });
+          {% endfor %}
+
+          if (customersToCache.length > 0) {
+            await OfflineStore.cacheCatalogData({
+              customers: customersToCache,
+              catalog: catalogToCache,
+              customer_prices: this.customerPrices
+            });
+          }
+        }
+
+        window.addEventListener('online', () => { this.isOnline = true; });
+        window.addEventListener('offline', () => { this.isOnline = false; });
       },
 
       matchesCustomer(name, city, gstin) {
@@ -136,7 +178,7 @@
       },
 
       canSubmit() {
-        return Boolean(this.selectedCustomerId) && this.totalPackets() > 0;
+        return Boolean(this.selectedCustomerId) && this.totalPackets() > 0 && !this.submitting;
       },
 
       formatMoney(val) {
@@ -145,6 +187,69 @@
           minimumFractionDigits: 2,
           maximumFractionDigits: 2
         });
+      },
+
+      async handleFormSubmit(event) {
+        if (!this.canSubmit()) return;
+
+        // 1. If currently offline, save directly to IndexedDB
+        if (!navigator.onLine) {
+          event.preventDefault();
+          event.stopPropagation();
+          await this.saveOrderToIndexedDB('Order captured offline');
+          return;
+        }
+
+        // 2. If online, let HTMX or standard form submit proceed, with network error fallback
+        // The form handles submission via hx-post. If network fails during HTMX request:
+        const formEl = document.getElementById('sales-order-form');
+        formEl.addEventListener('htmx:sendError', async (e) => {
+          console.warn('[OrderForm] HTMX send error, saving offline to IndexedDB:', e);
+          await this.saveOrderToIndexedDB('Network dropped during submit. Order saved offline.');
+        }, { once: true });
+      },
+
+      async saveOrderToIndexedDB(reason) {
+        const linesData = [];
+        for (const [itemId, qty] of Object.entries(this.quantities)) {
+          if (qty > 0) {
+            linesData.push({
+              item_id: parseInt(itemId, 10),
+              ordered_qty: qty,
+              price: (this.prices[itemId] !== undefined ? this.prices[itemId] : this.defaultPrices[itemId]).toString()
+            });
+          }
+        }
+
+        const offlineRecord = {
+          client_uuid: this.clientUuid,
+          customer_id: parseInt(this.selectedCustomerId, 10),
+          customer_name: this.selectedCustomerName,
+          customer_city: this.selectedCustomerCity,
+          customer_state: this.selectedCustomerState,
+          remarks: (document.getElementById('order-remarks')?.value || '').trim(),
+          lines: linesData,
+          total_amount: this.formatMoney(this.runningTotal()),
+          total_packets: this.totalPackets(),
+          created_at: new Date().toISOString()
+        };
+
+        if (window.OfflineStore) {
+          await OfflineStore.savePendingOrder(offlineRecord);
+        }
+
+        this.offlineOrderData = offlineRecord;
+        this.offlineSuccess = true;
+      },
+
+      resetForAnotherOrder() {
+        this.offlineSuccess = false;
+        this.offlineOrderData = null;
+        this.quantities = {};
+        this.clientUuid = (typeof crypto !== 'undefined' && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : ('uuid-' + Date.now() + '-' + Math.floor(Math.random() * 1000000));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     };
   }

@@ -27,6 +27,14 @@
     </div>
 
     <div class="flex items-center space-x-3">
+      {% if order.price_flagged %}
+      <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-900 border-[0.5px] border-amber-400">
+        <svg class="w-3.5 h-3.5 text-amber-600 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+        Price Flagged
+      </span>
+      {% endif %}
       {% include "components/status_chip.html" with status=order.status %}
       <a href="{% url 'order_new' %}"
          class="hidden sm:inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
@@ -34,6 +42,22 @@
       </a>
     </div>
   </div>
+
+  <!-- Price Flagged Admin Alert -->
+  {% if order.price_flagged %}
+  <div class="rounded-card bg-amber-50 border-[0.5px] border-amber-300 p-4 text-amber-900 shadow-sm flex items-start space-x-3">
+    <svg class="w-5 h-5 text-amber-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+    </svg>
+    <div>
+      <div class="font-bold text-sm">Flagged for Admin Review: Price Change Detected</div>
+      <p class="text-xs text-amber-800 mt-0.5">
+        This order was captured offline with prices that differed from the active catalog price at sync time.
+        The price shown to the salesman has been preserved. Review flagged line items below before approving.
+      </p>
+    </div>
+  </div>
+  {% endif %}
 
   <!-- Account & Salesman Info Cards -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -105,6 +129,11 @@
             <td class="px-5 py-3.5 text-xs text-muted font-mono">{{ forloop.counter }}</td>
             <td class="px-5 py-3.5 font-semibold text-ink">
               {{ line.item.name }}
+              {% if line.flagged %}
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border-[0.5px] border-amber-300 ml-1.5" title="Price changed since order was taken">
+                Price Flagged (Active: ₹{{ line.original_price }})
+              </span>
+              {% endif %}
             </td>
             <td class="px-5 py-3.5 text-center text-xs text-muted">
               {% if line.item.pack_size_unit %}
@@ -137,7 +166,14 @@
       <div class="p-4 space-y-2">
         <div class="flex items-start justify-between">
           <div>
-            <h4 class="font-semibold text-ink text-sm">{{ line.item.name }}</h4>
+            <h4 class="font-semibold text-ink text-sm flex items-center flex-wrap gap-1">
+              <span>{{ line.item.name }}</span>
+              {% if line.flagged %}
+              <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border-[0.5px] border-amber-300">
+                Flagged (Active: ₹{{ line.original_price }})
+              </span>
+              {% endif %}
+            </h4>
             <span class="text-xs text-muted font-mono">
               {% if line.item.pack_size_unit %}Pack: {{ line.item.pack_size_value|floatformat:"-2" }} {{ line.item.pack_size_unit.code }}{% endif %}
             </span>

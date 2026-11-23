@@ -6,6 +6,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from sales import views as sales_views
 
 # Django Admin branding
 admin.site.site_header = "StockFlow"
@@ -14,6 +15,8 @@ admin.site.index_title = "StockFlow"
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/orders/sync/', sales_views.OrderSyncAPIView.as_view(), name='api_order_sync'),
+    path('api/salesman/bootstrap/', sales_views.SalesmanBootstrapAPIView.as_view(), name='api_salesman_bootstrap'),
     path('', include('core.urls')),
     path('sales/', include('sales.urls')),
     path('production/', include('production.urls')),

@@ -22,6 +22,7 @@ from sales.services import (
     get_order_product_catalog,
     get_monthly_customer_sales,
     get_item_price_for_customer,
+    sync_order,
 )
 
 
@@ -242,3 +243,95 @@ class OrderInboxView(RoleRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context['page_title'] = "Order Inbox"
         return context
+
+
+class OrderSyncAPIView(RoleRequiredMixin, View):
+    """
+    JSON endpoint for syncing offline orders: /api/orders/sync/
+    Accessible to Salesman, Admin, Owner.
+    Accountants are forbidden (read-only).
+    - Idempotent: repeated client_uuid returns existing order without creating duplicates.
+    - Supports single order or list of orders in 'orders'.
+    - Returns per-order results.
+    """
+    allowed_roles = [ROLE_SALESMAN, ROLE_ADMIN, ROLE_OWNER]
+
+    def post(self, request, *args, **kwargs):
+        try:
+            payload = json.loads(request.body.decode('utf-8'))
+        except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
+            return JsonResponse({'success': False, 'error': 'Invalid JSON body.'}, status=400)
+
+        # Batch sync support
+        if isinstance(payload, dict) and 'orders' in payload and isinstance(payload['orders'], list):
+            results = []
+            for order_payload in payload['orders']:
+                res = sync_order(request.user, order_payload)
+                results.append(res)
+            all_success = all(r.get('success', False) for r in results)
+            status_code = 200 if any(r.get('success') for r in results) else 422
+            return JsonResponse({
+                'success': all_success,
+                'results': results,
+            }, status=status_code)
+
+        # Single order sync support
+        result = sync_order(request.user, payload)
+        if result.get('success'):
+            return JsonResponse(result, status=200)
+
+        error_msg = result.get('error', '').lower()
+        if 'cannot order for customer' in error_msg or 'permission' in error_msg:
+            status_code = 403
+        else:
+            status_code = 422
+        return JsonResponse(result, status=status_code)
+
+
+class SalesmanBootstrapAPIView(RoleRequiredMixin, View):
+    """
+    JSON endpoint to retrieve customer list, product catalog, and active prices: /api/salesman/bootstrap/
+    Cached in IndexedDB by the client to allow building new orders fully offline.
+    """
+    allowed_roles = [ROLE_SALESMAN, ROLE_ADMIN, ROLE_OWNER]
+
+    def get(self, request, *args, **kwargs):
+        customers_qs = get_salesman_customers(request.user)
+        customers_data = [
+            {
+                'id': c.id,
+                'name': c.name,
+                'city': getattr(c, 'city', '') or c.state,
+                'state': c.state,
+                'gstin': c.gstin,
+                'phone': c.phone,
+                'type': c.get_type_display(),
+            }
+            for c in customers_qs
+        ]
+
+        catalog = get_order_product_catalog(None)
+        catalog_data = [
+            {
+                'id': item['id'],
+                'code': item['code'],
+                'name': item['name'],
+                'pack_size': item['pack_size'],
+                'unit_name': item['unit_name'],
+                'price': str(item['price']),
+            }
+            for item in catalog
+        ]
+
+        customer_prices = {}
+        for c in customers_qs:
+            customer_prices[c.id] = {
+                item['id']: str(get_item_price_for_customer(c, item['item']))
+                for item in catalog
+            }
+
+        return JsonResponse({
+            'customers': customers_data,
+            'catalog': catalog_data,
+            'customer_prices': customer_prices,
+        })

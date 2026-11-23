@@ -8,4 +8,6 @@ urlpatterns = [
     path('orders/<int:order_id>/', views.OrderDetailView.as_view(), name='order_detail'),
     path('orders/customer-prices/<int:customer_id>/', views.CustomerPricesView.as_view(), name='customer_prices'),
     path('customers/sales/', views.CustomerSalesView.as_view(), name='salesman_customer_sales'),
+    path('api/sync/', views.OrderSyncAPIView.as_view(), name='sales_order_sync'),
+    path('api/bootstrap/', views.SalesmanBootstrapAPIView.as_view(), name='salesman_bootstrap'),
 ]

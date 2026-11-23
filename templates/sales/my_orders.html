@@ -98,7 +98,14 @@
 
             <!-- Status Chip -->
             <td class="px-5 py-3.5 whitespace-nowrap text-center">
-              {% include "components/status_chip.html" with status=order.status %}
+              <div class="flex items-center justify-center space-x-1">
+                {% include "components/status_chip.html" with status=order.status %}
+                {% if order.price_flagged %}
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border-[0.5px] border-amber-300" title="Flagged for admin: Price changed since order was taken">
+                  Flagged
+                </span>
+                {% endif %}
+              </div>
             </td>
 
             <!-- Action -->
@@ -124,7 +131,12 @@
             <span class="font-mono font-bold text-sm text-matcha-dark block">{{ order.order_no }}</span>
             <span class="text-xs text-muted">{{ order.created_at|date:"d M Y, H:i" }}</span>
           </div>
-          <div>
+          <div class="flex items-center space-x-1">
+            {% if order.price_flagged %}
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border-[0.5px] border-amber-300">
+              Flagged
+            </span>
+            {% endif %}
             {% include "components/status_chip.html" with status=order.status %}
           </div>
         </div>
