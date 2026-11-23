@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Order-to-Audit ERP{% endblock %}
+
+{% block content %}
+<div class="space-y-6" x-data="{ activeLoop: 'all' }">
+  <!-- Top Welcome & System Status Bar -->
+  <div class="card-flat p-4 sm:p-6 bg-paper border-[0.5px] border-tan rounded-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center space-x-2">
+        <span class="accent-dot"></span>
+        <h1 class="text-xl sm:text-2xl font-bold text-ink tracking-tight">Factory Operations Console</h1>
+      </div>
+      <p class="text-sm text-muted mt-1">
+        Two loops meeting at Finished Goods stock: Sales fulfillment &amp; Production batches.
+      </p>
+    </div>
+
+    <div class="flex items-center space-x-2">
+      <!-- 48px tap target button with matcha-dark and vanilla text -->
+      <a href="#new-order" class="btn-primary min-h-tap px-4 py-2 text-sm font-medium rounded-lg text-vanilla bg-matcha-dark hover:opacity-90 inline-flex items-center space-x-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        <span>New Transaction</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Key Metrics Bar: Numbers in JetBrains Mono -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <!-- Card 1: Finished Goods Stock (Healthy) -->
+    <div class="card-flat p-4 bg-paper border-[0.5px] border-tan rounded-card flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-medium text-muted">Finished Goods (Murukku)</span>
+        <span class="badge-ok">In Stock</span>
+      </div>
+      <div class="mt-3">
+        <div class="text-2xl font-mono font-semibold text-ink">4,850 <span class="text-xs text-muted font-sans font-normal">pkts (200g)</span></div>
+        <div class="w-full bg-vanilla rounded-full h-1.5 mt-2 border-[0.5px] border-tan overflow-hidden">
+          <div class="stock-bar-healthy h-1.5 rounded-full" style="width: 82%"></div>
+        </div>
+      </div>
+      <div class="mt-3 text-xs text-muted flex items-center justify-between pt-2 border-t-[0.5px] border-tan">
+        <span>Base Unit: <strong class="font-mono text-ink">970,000 g</strong></span>
+        <span class="font-mono text-sylvan font-medium">&uarr; +250 today</span>
+      </div>
+    </div>
+
+    <!-- Card 2: Pending Sales Orders -->
+    <div class="card-flat p-4 bg-paper border-[0.5px] border-tan rounded-card flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-medium text-muted">Sales Orders Pending</span>
+        <span class="badge-warning">3 Approvals</span>
+      </div>
+      <div class="mt-3">
+        <div class="text-2xl font-mono font-semibold text-ink">&#8377; 1,42,800.00</div>
+        <div class="text-xs text-muted mt-1 font-sans">8 active distributor orders</div>
+      </div>
+      <div class="mt-3 text-xs text-muted flex items-center justify-between pt-2 border-t-[0.5px] border-tan">
+        <span>Next GST Invoice</span>
+        <span class="font-mono text-ink font-medium">INV-2026-0842</span>
+      </div>
+    </div>
+
+    <!-- Card 3: Active Production Batch -->
+    <div class="card-flat p-4 bg-paper border-[0.5px] border-tan rounded-card flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-medium text-muted">Production Run #PR-108</span>
+        <span class="badge-ok">In Progress</span>
+      </div>
+      <div class="mt-3">
+        <div class="text-2xl font-mono font-semibold text-ink">1,200 <span class="text-xs text-muted font-sans font-normal">pkts planned</span></div>
+        <div class="text-xs text-muted mt-1 font-sans">Ribbon Pakoda batch @ 68%</div>
+      </div>
+      <div class="mt-3 text-xs text-muted flex items-center justify-between pt-2 border-t-[0.5px] border-tan">
+        <span>BOM Issue</span>
+        <span class="font-mono text-ink font-medium">240,000 g raw flour</span>
+      </div>
+    </div>
+
+    <!-- Card 4: Shortages / Variance (Red alert only for shortages/variance) -->
+    <div class="card-flat p-4 bg-paper border-[0.5px] border-tan rounded-card flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-medium text-muted">Raw Material Variance</span>
+        <span class="badge-danger">Variance Alert</span>
+      </div>
+      <div class="mt-3">
+        <div class="text-2xl font-mono font-semibold text-status-danger-text">-4,250 <span class="text-xs text-status-danger-text font-sans font-normal">g Sesame</span></div>
+        <div class="text-xs text-muted mt-1 font-sans">Loss in Batch #PR-107 (above 1% tol)</div>
+      </div>
+      <div class="mt-3 text-xs text-muted flex items-center justify-between pt-2 border-t-[0.5px] border-tan">
+        <span>Cost Impact</span>
+        <span class="font-mono text-status-danger-text font-medium">&#8377; 892.50</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Loop Switcher & Architecture Visualization -->
+  <div class="card-flat p-4 sm:p-6 bg-paper border-[0.5px] border-tan rounded-card space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-[0.5px] border-tan pb-3">
+      <div>
+        <h2 class="text-lg font-semibold text-ink">Two Loops Meeting at Finished Goods</h2>
+        <p class="text-xs text-muted">Select a loop to inspect its workflow and rules compliance.</p>
+      </div>
+
+      <!-- Tab Buttons with Sylvan active underline -->
+      <div class="flex space-x-2">
+        <button @click="activeLoop = 'all'" :class="activeLoop === 'all' ? 'tab-active' : 'text-muted border-transparent'" class="px-3 py-2 text-sm font-medium border-b-2 hover:text-ink min-h-tap inline-flex items-center">
+          All Loops
+        </button>
+        <button @click="activeLoop = 'sales'" :class="activeLoop === 'sales' ? 'tab-active' : 'text-muted border-transparent'" class="px-3 py-2 text-sm font-medium border-b-2 hover:text-ink min-h-tap inline-flex items-center">
+          Sales Loop
+        </button>
+        <button @click="activeLoop = 'production'" :class="activeLoop === 'production' ? 'tab-active' : 'text-muted border-transparent'" class="px-3 py-2 text-sm font-medium border-b-2 hover:text-ink min-h-tap inline-flex items-center">
+          Production Loop
+        </button>
+      </div>
+    </div>
+
+    <!-- Loops Visualization Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Loop A: Sales Loop -->
+      <div x-show="activeLoop === 'all' || activeLoop === 'sales'" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <span class="w-3 h-3 rounded bg-matcha-dark inline-block"></span>
+            <h3 class="font-semibold text-ink text-sm sm:text-base">Loop 1: Sales Fulfillment</h3>
+          </div>
+          <span class="text-xs font-mono text-muted">Outbound Stock</span>
+        </div>
+
+        <div class="bg-vanilla p-3.5 rounded-lg border-[0.5px] border-tan space-y-2">
+          <!-- Step items -->
+          <div class="flex items-center justify-between text-xs sm:text-sm bg-paper p-2.5 rounded border-[0.5px] border-tan">
+            <span class="font-medium text-ink">1. Order Placement</span>
+            <span class="font-mono text-muted">Customer PO &bull; Decimal Qty</span>
+          </div>
+          <div class="flex items-center justify-between text-xs sm:text-sm bg-paper p-2.5 rounded border-[0.5px] border-tan">
+            <span class="font-medium text-ink">2. Row-Lock Approval</span>
+            <span class="font-mono text-muted">select_for_update() check</span>
+          </div>
+          <div class="flex items-center justify-between text-xs sm:text-sm bg-paper p-2.5 rounded border-[0.5px] border-tan">
+            <span class="font-medium text-ink">3. GST Invoice</span>
+            <span class="font-mono text-muted">Paise ROUND_HALF_UP</span>
+          </div>
+          <div class="flex items-center justify-between text-xs sm:text-sm bg-paper p-2.5 rounded border-[0.5px] border-tan">
+            <span class="font-medium text-ink">4. Dispatch &amp; Ledger Post</span>
+            <span class="font-mono text-muted">StockMovement (Out)</span>
+          </div>
+          <div class="flex items-center justify-between text-xs sm:text-sm bg-paper p-2.5 rounded border-[0.5px] border-tan">
+            <span class="font-medium text-ink">5. Payment &amp; Audit Log</span>
+            <span class="font-mono text-muted">Immutable &bull; Reversing notes</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loop B: Production Loop -->
+      <div x-show="activeLoop === 'all' || activeLoop === 'production'" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <span class="w-3 h-3 rounded bg-sylvan-dark inline-block"></span>
+            <h3 class="font-semibold text-ink text-sm sm:text-base">Loop 2: Production &amp; Costing</h3>
+          </div>
+          <span class="text-xs font-mono text-muted">Inbound Stock</span>
+        </div>
+
+        <div class="bg-vanilla p-3.5 rounded-lg border-[0.5px] border-tan space-y-2">
+          <!-- Step items -->
+          <div class="flex items-center justify-between text-xs sm:text-sm bg-paper p-2.5 rounded border-[0.5px] border-tan">
+            <span class="font-medium text-ink">1. Purchase &amp; GRN</span>
+            <span class="font-mono text-muted">Base units (g, ml, pcs)</span>
+          </div>
+          <div class="flex items-center justify-between text-xs sm:text-sm bg-paper p-2.5 rounded border-[0.5px] border-tan">
+            <span class="font-medium text-ink">2. Issue per BOM</span>
+            <span class="font-mono text-muted">Flour, Oil, Spices issued</span>
+          </div>
+          <div class="flex items-center justify-between text-xs sm:text-sm bg-paper p-2.5 rounded border-[0.5px] border-tan">
+            <span class="font-medium text-ink">3. Production Run</span>
+            <span class="font-mono text-muted">Batch execution &amp; output</span>
+          </div>
+          <div class="flex items-center justify-between text-xs sm:text-sm bg-paper p-2.5 rounded border-[0.5px] border-tan">
+            <span class="font-medium text-ink">4. Variance Analysis</span>
+            <span class="font-mono text-muted">Yield vs standard recipe</span>
+          </div>
+          <div class="flex items-center justify-between text-xs sm:text-sm bg-paper p-2.5 rounded border-[0.5px] border-tan">
+            <span class="font-medium text-ink">5. Cost per Packet</span>
+            <span class="font-mono text-muted">RM + Oil + Packing + Overhead</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Junction: Real-time Stock Ledger Meeting Point -->
+    <div class="p-4 rounded-lg bg-paper border-[0.5px] border-tan text-center">
+      <div class="inline-flex items-center space-x-2 text-xs font-medium text-matcha-dark uppercase tracking-wider mb-1">
+        <span class="accent-dot"></span>
+        <span>Junction Point &bull; Finished-Goods Stock Ledger</span>
+      </div>
+      <p class="text-xs sm:text-sm text-ink max-w-2xl mx-auto">
+        Stock balance is strictly the real-time SUM of the <code class="font-mono bg-vanilla px-1.5 py-0.5 rounded text-ink border-[0.5px] border-tan">StockMovement</code> ledger. Never cached. No row overwriting.
+      </p>
+    </div>
+  </div>
+
+  <!-- Recent Ledger Entries Table (Mobile responsive) -->
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card overflow-hidden">
+    <div class="p-4 sm:p-5 border-b-[0.5px] border-tan flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+      <div>
+        <h3 class="font-semibold text-ink text-base">Real-Time Stock Movements Ledger</h3>
+        <p class="text-xs text-muted">Every movement records source document type and ID.</p>
+      </div>
+      <span class="text-xs font-mono text-muted">Rule #3 &amp; Rule #4 compliant</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-vanilla text-muted text-xs uppercase font-medium border-b-[0.5px] border-tan">
+          <tr>
+            <th class="py-3 px-4">Timestamp</th>
+            <th class="py-3 px-4">Item &amp; SKU</th>
+            <th class="py-3 px-4">Source Doc</th>
+            <th class="py-3 px-4 text-right">Movement (Base Unit)</th>
+            <th class="py-3 px-4 text-right">Packets</th>
+            <th class="py-3 px-4 text-center">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan font-sans text-ink">
+          <tr class="hover:bg-vanilla/40">
+            <td class="py-3 px-4 font-mono text-xs">2026-11-23 15:30</td>
+            <td class="py-3 px-4 font-medium">Butter Murukku 200g</td>
+            <td class="py-3 px-4 font-mono text-xs text-matcha-dark font-medium">PR-2026-108</td>
+            <td class="py-3 px-4 text-right font-mono font-medium text-sylvan-dark">+200,000 g</td>
+            <td class="py-3 px-4 text-right font-mono font-medium text-sylvan-dark">+1,000 pkts</td>
+            <td class="py-3 px-4 text-center"><span class="badge-ok">Posted</span></td>
+          </tr>
+          <tr class="hover:bg-vanilla/40">
+            <td class="py-3 px-4 font-mono text-xs">2026-11-23 14:15</td>
+            <td class="py-3 px-4 font-medium">Butter Murukku 200g</td>
+            <td class="py-3 px-4 font-mono text-xs text-matcha-dark font-medium">INV-2026-0841</td>
+            <td class="py-3 px-4 text-right font-mono font-medium text-status-danger-text">-70,000 g</td>
+            <td class="py-3 px-4 text-right font-mono font-medium text-status-danger-text">-350 pkts</td>
+            <td class="py-3 px-4 text-center"><span class="badge-ok">Dispatched</span></td>
+          </tr>
+          <tr class="hover:bg-vanilla/40">
+            <td class="py-3 px-4 font-mono text-xs">2026-11-23 11:45</td>
+            <td class="py-3 px-4 font-medium">Ribbon Pakoda 150g</td>
+            <td class="py-3 px-4 font-mono text-xs text-matcha-dark font-medium">INV-2026-0840</td>
+            <td class="py-3 px-4 text-right font-mono font-medium text-status-danger-text">-45,000 g</td>
+            <td class="py-3 px-4 text-right font-mono font-medium text-status-danger-text">-300 pkts</td>
+            <td class="py-3 px-4 text-center"><span class="badge-ok">Dispatched</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

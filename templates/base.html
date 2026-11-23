@@ -1,0 +1,146 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Order-to-Audit System | South Indian Snack Factory{% endblock %}</title>
+
+  <!-- Google Fonts: Inter (UI) & JetBrains Mono (Quantities, Money, Invoices) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            matcha: {
+              light: '#DDE6C2',
+              DEFAULT: '#7A8450',
+              dark: '#5C6638',
+            },
+            sylvan: {
+              DEFAULT: '#6F9129',
+              dark: '#3F5A12',
+            },
+            vanilla: '#F8EFDA',
+            paper: '#FFFDF6',
+            tan: '#E4D9BB',
+            ink: '#2A2E16',
+            muted: '#5A5E3C',
+            status: {
+              'danger-bg': '#FEE2E2',
+              'danger-text': '#7F1D1D',
+              'warning-bg': '#FDE3B0',
+              'warning-text': '#6B4208',
+              'ok-bg': '#DDE6C2',
+              'ok-text': '#2E3A10',
+            },
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+          borderRadius: {
+            'card': '12px',
+          },
+          borderWidth: {
+            '0.5': '0.5px',
+          },
+          minHeight: {
+            'tap': '48px',
+          },
+          minWidth: {
+            'tap': '48px',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Custom Theme Stylesheet -->
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+
+  <!-- HTMX & Alpine.js -->
+  <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmReRlChPQCwEE852EG80XiVb00P5C383V7GyWp" crossorigin="anonymous"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js"></script>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-vanilla text-ink font-sans antialiased min-h-screen flex flex-col" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <!-- Navigation Block -->
+  {% block navigation %}
+  <header class="bg-matcha-dark text-vanilla shadow-none border-b-[0.5px] border-tan sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Logo & Brand with Sylvan accent dot -->
+        <a href="{% url 'home' %}" class="flex items-center space-x-2 min-h-tap text-vanilla font-semibold text-lg hover:opacity-95 transition-opacity">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+          <span class="tracking-tight">DakshinBites ERP</span>
+          <span class="hidden sm:inline-block text-xs font-normal text-matcha-light border-[0.5px] border-matcha px-2 py-0.5 rounded">Order-to-Audit</span>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden md:flex items-center space-x-1 lg:space-x-3 text-sm">
+          <a href="{% url 'home' %}" class="px-3 py-2 rounded text-vanilla hover:bg-matcha font-medium min-h-tap inline-flex items-center">Dashboard</a>
+          <a href="#sales" class="px-3 py-2 rounded text-matcha-light hover:text-vanilla hover:bg-matcha min-h-tap inline-flex items-center">Sales Loop</a>
+          <a href="#production" class="px-3 py-2 rounded text-matcha-light hover:text-vanilla hover:bg-matcha min-h-tap inline-flex items-center">Production Loop</a>
+          <a href="#stock" class="px-3 py-2 rounded text-matcha-light hover:text-vanilla hover:bg-matcha min-h-tap inline-flex items-center">Stock Ledger</a>
+          <a href="#reports" class="px-3 py-2 rounded text-matcha-light hover:text-vanilla hover:bg-matcha min-h-tap inline-flex items-center">Reports</a>
+        </nav>
+
+        <!-- System Status & Mobile Hamburger via Alpine -->
+        <div class="flex items-center space-x-3" x-data="{ mobileOpen: false }">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-status-ok-bg text-status-ok-text border-[0.5px] border-tan">
+            <span class="w-1.5 h-1.5 rounded-full bg-sylvan mr-1.5"></span>
+            Real-Time
+          </span>
+
+          <!-- Mobile menu button (48px tap target) -->
+          <button @click="mobileOpen = !mobileOpen" type="button" class="md:hidden inline-flex items-center justify-center p-2 rounded text-vanilla hover:bg-matcha focus:outline-none min-h-tap min-w-tap" aria-label="Toggle navigation">
+            <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+              <path :class="{'hidden': mobileOpen, 'inline-flex': !mobileOpen }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+              <path :class="{'hidden': !mobileOpen, 'inline-flex': mobileOpen }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+
+          <!-- Mobile Dropdown Menu -->
+          <div x-show="mobileOpen" @click.away="mobileOpen = false" x-transition class="absolute top-16 left-0 right-0 bg-matcha-dark border-b-[0.5px] border-tan py-3 px-4 md:hidden shadow-lg space-y-1">
+            <a href="{% url 'home' %}" class="block px-3 py-3 rounded text-vanilla font-medium hover:bg-matcha min-h-tap flex items-center">Dashboard</a>
+            <a href="#sales" class="block px-3 py-3 rounded text-matcha-light hover:text-vanilla hover:bg-matcha min-h-tap flex items-center">Sales Loop</a>
+            <a href="#production" class="block px-3 py-3 rounded text-matcha-light hover:text-vanilla hover:bg-matcha min-h-tap flex items-center">Production Loop</a>
+            <a href="#stock" class="block px-3 py-3 rounded text-matcha-light hover:text-vanilla hover:bg-matcha min-h-tap flex items-center">Stock Ledger</a>
+            <a href="#reports" class="block px-3 py-3 rounded text-matcha-light hover:text-vanilla hover:bg-matcha min-h-tap flex items-center">Reports</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+  {% endblock %}
+
+  <!-- Main Content Area -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    {% block content %}
+    {% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-paper border-t-[0.5px] border-tan py-4 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-muted">
+      <div class="flex items-center space-x-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-sylvan"></span>
+        <span>Order-to-Audit ERP &bull; South Indian Snack Factory</span>
+      </div>
+      <div class="mt-2 sm:mt-0 font-mono">
+        Strict Decimal &bull; Base Units &bull; Real-time Ledger
+      </div>
+    </div>
+  </footer>
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
