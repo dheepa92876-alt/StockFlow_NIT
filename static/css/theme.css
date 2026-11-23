@@ -1,0 +1,157 @@
+/* South Indian Snack Factory Design System Theme Tokens & Component Styles */
+
+:root {
+  /* Brand Palette */
+  --color-matcha: #7A8450;
+  --color-matcha-dark: #5C6638;
+  --color-matcha-light: #DDE6C2;
+  
+  --color-sylvan: #6F9129;
+  --color-sylvan-dark: #3F5A12;
+
+  --color-vanilla: #F8EFDA;
+  --color-paper: #FFFDF6;
+  --color-tan: #E4D9BB;
+  --color-ink: #2A2E16;
+  --color-muted: #5A5E3C;
+
+  /* Status Colors */
+  --status-danger-bg: #FEE2E2;
+  --status-danger-text: #7F1D1D;
+  --status-warning-bg: #FDE3B0;
+  --status-warning-text: #6B4208;
+  --status-ok-bg: #DDE6C2;
+  --status-ok-text: #2E3A10;
+
+  /* Fonts */
+  --font-interface: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-numeric: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Base resets & typography */
+body {
+  font-family: var(--font-interface);
+  background-color: var(--color-vanilla);
+  color: var(--color-ink);
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Numeric & Code elements: quantities, money, invoice numbers */
+.font-mono,
+.numeric-data,
+.font-num,
+[data-format="currency"],
+[data-format="quantity"],
+[data-format="invoice-no"] {
+  font-family: var(--font-numeric) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Flat Cards: 12px radius, 0.5px tan borders, no gradients */
+.card-flat,
+.flat-card {
+  background-color: var(--color-paper);
+  border: 0.5px solid var(--color-tan);
+  border-radius: 12px;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+
+/* Headers: matcha-dark with vanilla text */
+.header-primary {
+  background-color: var(--color-matcha-dark);
+  color: var(--color-vanilla);
+}
+
+/* Primary Button: matcha-dark with vanilla text, 48px minimum tap target */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-matcha-dark);
+  color: var(--color-vanilla);
+  font-weight: 500;
+  border-radius: 8px;
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.btn-primary:hover {
+  opacity: 0.92;
+}
+
+/* Tap Target standard: 48px minimum for mobile */
+.tap-target,
+button,
+a.btn,
+input[type="submit"],
+input[type="button"],
+select {
+  min-height: 48px;
+  box-sizing: border-box;
+}
+
+/* Accent: Sylvan is ONLY for small accents */
+.accent-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--color-sylvan);
+}
+
+.tab-active {
+  border-bottom: 3px solid var(--color-sylvan);
+  color: var(--color-matcha-dark);
+  font-weight: 600;
+}
+
+.stock-bar-healthy {
+  background-color: var(--color-sylvan);
+}
+
+/* Status Badges */
+.badge-danger {
+  background-color: var(--status-danger-bg);
+  color: var(--status-danger-text);
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.badge-warning {
+  background-color: var(--status-warning-bg);
+  color: var(--status-warning-text);
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.badge-ok {
+  background-color: var(--status-ok-bg);
+  color: var(--status-ok-text);
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* Subtle 0.5px border utility */
+.border-subtle {
+  border: 0.5px solid var(--color-tan);
+}
+.border-b-subtle {
+  border-bottom: 0.5px solid var(--color-tan);
+}
+.border-t-subtle {
+  border-top: 0.5px solid var(--color-tan);
+}
