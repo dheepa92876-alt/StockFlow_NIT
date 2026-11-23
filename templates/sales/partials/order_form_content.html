@@ -1,0 +1,191 @@
+{# Sales Order Form Content Container #}
+<div id="order-form-container"
+     x-data="salesOrderApp({
+        customerPrices: {{ customer_prices_json|default:'{}'|safe }},
+        defaultPrices: {
+          {% for item in catalog %}
+          {{ item.id }}: {{ item.price }},
+          {% endfor %}
+        },
+        initialCustomerId: '{% if selected_customer %}{{ selected_customer.id }}{% endif %}',
+        initialCustomerName: '{% if selected_customer %}{{ selected_customer.name|escapejs }}{% endif %}',
+        initialCustomerCity: '{% if selected_customer %}{{ selected_customer.city|escapejs }}{% endif %}',
+        initialCustomerState: '{% if selected_customer %}{{ selected_customer.state|escapejs }}{% endif %}',
+        initialCustomerGstin: '{% if selected_customer %}{{ selected_customer.gstin|escapejs }}{% endif %}'
+     })"
+     class="space-y-6">
+
+  <!-- HTMX & Form Setup -->
+  <form id="sales-order-form"
+        method="post"
+        action="{% url 'order_new' %}"
+        hx-post="{% url 'order_new' %}"
+        hx-target="#order-form-container"
+        hx-swap="outerHTML"
+        hx-disabled-elt="#submit-order-btn">
+    {% csrf_token %}
+
+    <!-- Hidden Fields -->
+    <input type="hidden" name="customer_id" :value="selectedCustomerId">
+    <input type="hidden" name="client_uuid" :value="clientUuid">
+
+    <!-- Validation Error Alert Banner -->
+    {% if errors %}
+    <div class="rounded-card bg-red-50 border-[0.5px] border-red-300 p-4 text-red-900 shadow-sm animate-pulse mb-4">
+      <div class="flex items-start">
+        <svg class="w-5 h-5 text-red-600 mt-0.5 mr-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+        <div>
+          <h4 class="text-sm font-semibold">Please correct the following:</h4>
+          <ul class="mt-1 list-disc list-inside text-xs space-y-0.5">
+            {% for err in errors %}
+            <li>{{ err }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- SECTION 1: SEARCHABLE CUSTOMER PICKER -->
+    <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-4 sm:p-6 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center space-x-2">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-matcha-dark text-vanilla text-xs font-bold">1</span>
+          <h2 class="text-base sm:text-lg font-bold font-sans text-ink">Select Customer</h2>
+        </div>
+        <span class="text-xs text-muted font-sans">Only your assigned accounts</span>
+      </div>
+
+      <!-- State A: Selected Customer Active Banner -->
+      <div x-show="selectedCustomerId" x-cloak class="transition-all">
+        <div class="flex items-center justify-between p-3.5 sm:p-4 rounded-xl bg-matcha-light/25 border-[0.5px] border-matcha">
+          <div class="flex items-center space-x-3 min-w-0">
+            <div class="w-10 h-10 rounded-full bg-matcha text-vanilla flex items-center justify-center font-bold text-base shrink-0 shadow-sm">
+              <svg class="w-5 h-5 text-vanilla" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h3 class="font-bold text-ink text-base sm:text-lg truncate" x-text="selectedCustomerName"></h3>
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+                <span x-text="selectedCustomerCity + (selectedCustomerState ? ', ' + selectedCustomerState : '')"></span>
+                <span x-show="selectedCustomerGstin" class="font-mono text-[11px] bg-vanilla px-1.5 py-0.2 rounded border-[0.5px] border-tan" x-text="'GSTIN: ' + selectedCustomerGstin"></span>
+              </div>
+            </div>
+          </div>
+
+          <button type="button"
+                  @click="clearCustomer()"
+                  class="shrink-0 inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer transition-colors shadow-sm"
+                  aria-label="Change customer">
+            Change
+          </button>
+        </div>
+      </div>
+
+      <!-- State B: Search & Select Customer -->
+      <div x-show="!selectedCustomerId" class="transition-all space-y-3">
+        <!-- Search Input with 48px height -->
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <input type="text"
+                 x-model="customerSearch"
+                 placeholder="Type to search customer by name, city, or GSTIN..."
+                 class="w-full pl-11 pr-4 py-3 min-h-tap bg-vanilla/40 border-[0.5px] border-tan rounded-lg text-sm text-ink placeholder:text-muted focus:ring-1 focus:ring-matcha focus:border-matcha focus:outline-none transition-colors"
+                 autocomplete="off">
+        </div>
+
+        <!-- Customer Cards List (Filtered) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
+          {% for cust in customers %}
+          <div x-show="matchesCustomer('{{ cust.name|lower|escapejs }}', '{{ cust.city|lower|escapejs }}', '{{ cust.gstin|lower|escapejs }}')"
+               @click="selectCustomer('{{ cust.id }}', '{{ cust.name|escapejs }}', '{{ cust.city|escapejs }}', '{{ cust.state|escapejs }}', '{{ cust.gstin|escapejs }}')"
+               class="p-3 rounded-lg border-[0.5px] border-tan/80 bg-paper hover:bg-vanilla hover:border-matcha cursor-pointer transition-all flex items-center justify-between min-h-tap group">
+            <div class="min-w-0 pr-2">
+              <div class="font-semibold text-sm text-ink group-hover:text-matcha-dark truncate">{{ cust.name }}</div>
+              <div class="text-xs text-muted flex items-center gap-1.5 mt-0.5">
+                <span>{{ cust.city }} ({{ cust.state }})</span>
+                {% if cust.gstin %}
+                <span class="font-mono text-[10px] text-muted">&bull; {{ cust.gstin }}</span>
+                {% endif %}
+              </div>
+            </div>
+            <span class="text-xs font-semibold text-matcha-dark opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+              Select &rarr;
+            </span>
+          </div>
+          {% empty %}
+          <div class="col-span-full py-4 text-center text-xs text-muted">
+            No customers assigned to you. Contact admin for account allocation.
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 2: PRODUCT CARDS & QUANTITY STEPPERS -->
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-matcha-dark text-vanilla text-xs font-bold">2</span>
+          <h2 class="text-base sm:text-lg font-bold font-sans text-ink">Finished Products</h2>
+        </div>
+        <span class="text-xs text-muted font-mono">Rates update with customer</span>
+      </div>
+
+      {% include "sales/partials/product_cards.html" %}
+    </div>
+
+    <!-- SECTION 3: OPTIONAL REMARKS / INSTRUCTIONS -->
+    <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-4 sm:p-5 shadow-sm">
+      <label for="order-remarks" class="block text-xs font-semibold text-muted uppercase tracking-wider mb-1.5">
+        Delivery Notes / Customer Remarks (Optional)
+      </label>
+      <input type="text"
+             id="order-remarks"
+             name="remarks"
+             value="{{ submitted_remarks|default:'' }}"
+             placeholder="e.g. Urgent delivery required by Friday morning, pack securely"
+             class="w-full px-3.5 py-2.5 bg-vanilla/40 border-[0.5px] border-tan rounded-lg text-sm text-ink placeholder:text-muted focus:ring-1 focus:ring-matcha focus:border-matcha focus:outline-none">
+    </div>
+
+    <!-- SECTION 4: STICKY RUNNING TOTAL & 48px SUBMIT BAR -->
+    <!-- On mobile sits right above the bottom nav bar (bottom-14); on desktop sits at bottom of screen -->
+    <div class="fixed bottom-14 lg:bottom-0 left-0 right-0 z-40 bg-matcha-dark text-vanilla border-t-[0.5px] border-tan shadow-2xl px-4 py-3 sm:px-6">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+
+        <!-- Running Total (JetBrains Mono) -->
+        <div class="flex flex-col sm:flex-row sm:items-baseline sm:space-x-3">
+          <div class="text-[11px] sm:text-xs text-matcha-light uppercase tracking-wider flex items-center space-x-1.5">
+            <span>Running Total:</span>
+            <span class="font-mono text-vanilla font-semibold" x-text="totalPackets() + ' pkts'">0 pkts</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-mono font-bold text-vanilla tracking-tight">
+            ₹<span x-text="formatMoney(runningTotal())">0.00</span>
+          </div>
+        </div>
+
+        <!-- Submit Button (48px tap target) -->
+        <div class="flex items-center space-x-2">
+          <button type="submit"
+                  id="submit-order-btn"
+                  :disabled="!canSubmit()"
+                  class="inline-flex items-center justify-center px-5 sm:px-8 py-3 rounded-lg text-sm sm:text-base font-semibold min-h-tap cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-sylvan hover:bg-sylvan-dark text-vanilla shadow-lg">
+            <span>Submit Order</span>
+            <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </form>
+</div>

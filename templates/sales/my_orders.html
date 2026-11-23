@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}My Sales Orders · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header & Primary Action -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b-[0.5px] border-tan gap-3">
+    <div>
+      <div class="flex items-center space-x-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+        <h1 class="text-2xl font-bold font-sans text-ink">My Sales Orders</h1>
+      </div>
+      <p class="text-xs sm:text-sm text-muted font-sans mt-0.5">
+        Live status tracking for orders placed across your assigned accounts.
+      </p>
+    </div>
+
+    <div class="flex items-center space-x-2">
+      <!-- Auto-polling indicator badge -->
+      <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-mono text-muted bg-paper border-[0.5px] border-tan">
+        <span class="w-1.5 h-1.5 rounded-full bg-sylvan animate-pulse mr-1.5"></span>
+        Polling 10s
+      </span>
+
+      <!-- New Order 48px Action Button -->
+      <a href="{% url 'order_new' %}"
+         class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
+        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        New Order
+      </a>
+    </div>
+  </div>
+
+  <!-- KPI Summary Cards Row -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    {% include "components/kpi_card.html" with title="Total Orders" value=total_orders subtext="All-time placed" %}
+    {% include "components/kpi_card.html" with title="Pending" value=pending_orders subtext="Submitted / On Hold" %}
+    {% include "components/kpi_card.html" with title="Approved" value=approved_orders subtext="Ready or Dispatched" %}
+    {% include "components/kpi_card.html" with title="Total Value" value="₹"|add:total_value subtext="Gross order volume" %}
+  </div>
+
+  <!-- Auto-Refreshing Orders List Container (HTMX Polling every 10s) -->
+  <div id="orders-list-container"
+       hx-get="{% url 'my_orders' %}"
+       hx-trigger="every 10s"
+       hx-select="#orders-list-container"
+       hx-swap="outerHTML">
+
+    {% if orders %}
+    <!-- Desktop / Tablet Table (md and above) -->
+    <div class="hidden md:block overflow-x-auto rounded-card border-[0.5px] border-tan bg-paper shadow-sm">
+      <table class="min-w-full divide-y-[0.5px] divide-tan text-left text-sm">
+        <thead class="bg-vanilla text-xs text-muted font-medium uppercase tracking-wider">
+          <tr>
+            <th scope="col" class="px-5 py-3.5">Order Ref</th>
+            <th scope="col" class="px-5 py-3.5">Date &amp; Time</th>
+            <th scope="col" class="px-5 py-3.5">Customer</th>
+            <th scope="col" class="px-5 py-3.5 text-center">Items</th>
+            <th scope="col" class="px-5 py-3.5 text-right">Order Value</th>
+            <th scope="col" class="px-5 py-3.5 text-center">Status</th>
+            <th scope="col" class="px-5 py-3.5 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan bg-paper text-ink">
+          {% for order in orders %}
+          <tr class="hover:bg-vanilla/40 transition-colors">
+            <!-- Order No -->
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <a href="{% url 'order_detail' order.id %}" class="font-mono font-semibold text-matcha-dark hover:underline">
+                {{ order.order_no }}
+              </a>
+            </td>
+
+            <!-- Date -->
+            <td class="px-5 py-3.5 whitespace-nowrap text-xs text-muted">
+              {{ order.created_at|date:"d M Y, H:i" }}
+            </td>
+
+            <!-- Customer -->
+            <td class="px-5 py-3.5">
+              <div class="font-semibold text-ink text-sm">{{ order.customer.name }}</div>
+              <div class="text-xs text-muted">{{ order.customer.city }}, {{ order.customer.state }}</div>
+            </td>
+
+            <!-- Items Count -->
+            <td class="px-5 py-3.5 whitespace-nowrap text-center font-mono text-xs text-muted">
+              {{ order.lines.count }} item{{ order.lines.count|pluralize }}
+            </td>
+
+            <!-- Order Value in JetBrains Mono -->
+            <td class="px-5 py-3.5 whitespace-nowrap text-right font-mono font-bold text-ink text-sm">
+              ₹{{ order.total_amount }}
+            </td>
+
+            <!-- Status Chip -->
+            <td class="px-5 py-3.5 whitespace-nowrap text-center">
+              {% include "components/status_chip.html" with status=order.status %}
+            </td>
+
+            <!-- Action -->
+            <td class="px-5 py-3.5 whitespace-nowrap text-right text-xs">
+              <a href="{% url 'order_detail' order.id %}"
+                 class="inline-flex items-center px-3 py-1.5 rounded-lg bg-vanilla text-ink border-[0.5px] border-tan hover:bg-paper font-medium transition-colors">
+                View &rarr;
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Stacked Cards (below md) -->
+    <div class="md:hidden space-y-3">
+      {% for order in orders %}
+      <a href="{% url 'order_detail' order.id %}"
+         class="block card-flat bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm hover:border-matcha transition-all active:bg-vanilla/50">
+        <div class="flex items-start justify-between gap-2 pb-2.5 border-b-[0.5px] border-tan/60">
+          <div>
+            <span class="font-mono font-bold text-sm text-matcha-dark block">{{ order.order_no }}</span>
+            <span class="text-xs text-muted">{{ order.created_at|date:"d M Y, H:i" }}</span>
+          </div>
+          <div>
+            {% include "components/status_chip.html" with status=order.status %}
+          </div>
+        </div>
+
+        <div class="py-2.5 flex items-center justify-between">
+          <div class="min-w-0 pr-2">
+            <h4 class="font-semibold text-ink text-sm truncate">{{ order.customer.name }}</h4>
+            <span class="text-xs text-muted">{{ order.customer.city }} &bull; {{ order.lines.count }} item{{ order.lines.count|pluralize }}</span>
+          </div>
+
+          <div class="text-right shrink-0">
+            <span class="text-[10px] text-muted block uppercase tracking-wider">Total</span>
+            <span class="text-base font-mono font-bold text-ink">₹{{ order.total_amount }}</span>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t-[0.5px] border-tan/60 flex items-center justify-between text-xs text-muted">
+          <span>Tap for details &amp; line breakdown</span>
+          <span class="text-matcha-dark font-medium">&rarr;</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <!-- Empty State -->
+    {% url 'order_new' as new_order_url %}
+    {% include "components/empty_state.html" with title="No Orders Placed Yet" message="You have not placed any sales orders yet. Use the New Order screen to submit your first order." action_url=new_order_url action_label="Create First Order" %}
+    {% endif %}
+
+  </div>
+
+</div>
+{% endblock %}

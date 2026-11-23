@@ -3,19 +3,150 @@
 {% block title %}New Sales Order · StockFlow{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
-  <div class="flex items-center justify-between pb-4 border-b-[0.5px] border-tan">
+<div class="space-y-6 pb-24 lg:pb-16">
+  <!-- Top Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b-[0.5px] border-tan gap-2">
     <div>
-      <h1 class="text-2xl font-bold font-sans text-ink">New Sales Order</h1>
-      <p class="text-sm text-muted font-sans mt-0.5">Create order for assigned retail and distributor accounts.</p>
+      <div class="flex items-center space-x-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+        <h1 class="text-2xl font-bold font-sans text-ink">New Sales Order</h1>
+      </div>
+      <p class="text-xs sm:text-sm text-muted font-sans mt-0.5">
+        Fast order entry with instant pricing and real-time running totals.
+      </p>
     </div>
-    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-matcha-light text-ink border-[0.5px] border-matcha">
-      Salesman Mode
-    </span>
+
+    <div class="flex items-center space-x-2">
+      <a href="{% url 'my_orders' %}"
+         class="inline-flex items-center justify-center px-3.5 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink bg-vanilla border-[0.5px] border-tan min-h-tap cursor-pointer shadow-sm">
+        <svg class="w-4 h-4 mr-1.5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        My Orders
+      </a>
+      <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+        Under 1-min Entry
+      </span>
+    </div>
   </div>
 
-  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-6">
-    <p class="text-sm text-muted">Select customer and enter packet quantities. Real-time pricing applies automatically.</p>
-  </div>
+  <!-- Form Content Container (swapped by HTMX on submit or validation error) -->
+  {% include "sales/partials/order_form_content.html" %}
+
 </div>
+{% endblock %}
+
+{% block extra_head %}
+<script>
+  // Ensure HTMX swaps 422 Unprocessable Entity responses for form validation feedback
+  document.addEventListener('htmx:beforeSwap', function(evt) {
+    if (evt.detail.xhr && evt.detail.xhr.status === 422) {
+      evt.detail.shouldSwap = true;
+      evt.detail.isError = false;
+    }
+  });
+
+  // Alpine component definition for fast order placement
+  function salesOrderApp(config) {
+    return {
+      customerPrices: config.customerPrices || {},
+      defaultPrices: config.defaultPrices || {},
+      prices: Object.assign({}, config.defaultPrices || {}),
+      quantities: {},
+      customerSearch: '',
+      selectedCustomerId: config.initialCustomerId || '',
+      selectedCustomerName: config.initialCustomerName || '',
+      selectedCustomerCity: config.initialCustomerCity || '',
+      selectedCustomerState: config.initialCustomerState || '',
+      selectedCustomerGstin: config.initialCustomerGstin || '',
+      clientUuid: (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : ('uuid-' + Date.now() + '-' + Math.floor(Math.random() * 1000000)),
+
+      init() {
+        if (this.selectedCustomerId) {
+          this.applyCustomerPricing(this.selectedCustomerId);
+        }
+      },
+
+      matchesCustomer(name, city, gstin) {
+        if (!this.customerSearch || this.customerSearch.trim() === '') return true;
+        const q = this.customerSearch.toLowerCase().trim();
+        return name.includes(q) || city.includes(q) || gstin.includes(q);
+      },
+
+      selectCustomer(id, name, city, state, gstin) {
+        this.selectedCustomerId = id;
+        this.selectedCustomerName = name;
+        this.selectedCustomerCity = city;
+        this.selectedCustomerState = state;
+        this.selectedCustomerGstin = gstin;
+        this.customerSearch = '';
+        this.applyCustomerPricing(id);
+      },
+
+      clearCustomer() {
+        this.selectedCustomerId = '';
+        this.selectedCustomerName = '';
+        this.selectedCustomerCity = '';
+        this.selectedCustomerState = '';
+        this.selectedCustomerGstin = '';
+        this.prices = Object.assign({}, this.defaultPrices);
+      },
+
+      applyCustomerPricing(customerId) {
+        const custPrices = this.customerPrices[customerId];
+        if (custPrices) {
+          for (const [itemId, price] of Object.entries(custPrices)) {
+            this.prices[itemId] = parseFloat(price);
+          }
+        }
+      },
+
+      updateQty(itemId, delta) {
+        const current = parseInt(this.quantities[itemId] || 0, 10);
+        const next = Math.max(0, current + delta);
+        this.quantities[itemId] = next;
+      },
+
+      onQtyInput(itemId) {
+        let val = parseInt(this.quantities[itemId], 10);
+        if (isNaN(val) || val < 0) {
+          val = 0;
+        }
+        this.quantities[itemId] = val;
+      },
+
+      totalPackets() {
+        let total = 0;
+        for (const [k, v] of Object.entries(this.quantities)) {
+          total += (parseInt(v, 10) || 0);
+        }
+        return total;
+      },
+
+      runningTotal() {
+        let sum = 0;
+        for (const [k, v] of Object.entries(this.quantities)) {
+          const qty = parseInt(v, 10) || 0;
+          const price = parseFloat(this.prices[k] !== undefined ? this.prices[k] : (this.defaultPrices[k] || 0));
+          sum += (qty * price);
+        }
+        return sum;
+      },
+
+      canSubmit() {
+        return Boolean(this.selectedCustomerId) && this.totalPackets() > 0;
+      },
+
+      formatMoney(val) {
+        const num = Number(val) || 0;
+        return num.toLocaleString('en-IN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+    };
+  }
+</script>
 {% endblock %}

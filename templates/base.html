@@ -158,6 +158,22 @@
           </svg>
           <span>New Sales Order</span>
         </a>
+
+        <a href="{% url 'my_orders' %}"
+           class="flex items-center px-3 py-2.5 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'my_orders' or request.resolver_match.url_name == 'order_detail' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <span>My Orders</span>
+        </a>
+
+        <a href="{% url 'salesman_customer_sales' %}"
+           class="flex items-center px-3 py-2.5 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'salesman_customer_sales' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>Customer Sales</span>
+        </a>
         {% endif %}
 
         {% if is_admin or is_owner %}
@@ -211,7 +227,7 @@
   {% block bottom_navigation %}
   {% if user.is_authenticated %}
   <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-matcha-dark text-vanilla border-t-[0.5px] border-tan shadow-lg pb-[max(env(safe-area-inset-bottom,0px),8px)] pt-1">
-    <div class="max-w-md mx-auto grid {% if is_owner or is_admin %}grid-cols-4{% elif is_salesman %}grid-cols-2{% elif is_production %}grid-cols-2{% elif is_accountant %}grid-cols-2{% else %}grid-cols-3{% endif %} items-center text-center">
+    <div class="max-w-md mx-auto grid {% if is_owner or is_admin or is_salesman %}grid-cols-4{% elif is_production %}grid-cols-2{% elif is_accountant %}grid-cols-2{% else %}grid-cols-3{% endif %} items-center text-center">
 
       {% if is_owner or is_admin %}
       <a href="{% url 'dashboard' %}"
@@ -260,13 +276,31 @@
         <span class="text-[10px] mt-0.5">New Order</span>
       </a>
 
+      <a href="{% url 'my_orders' %}"
+         class="flex flex-col items-center justify-center min-h-tap min-w-tap py-1 {% if request.resolver_match.url_name == 'my_orders' or request.resolver_match.url_name == 'order_detail' %}text-vanilla font-bold{% else %}text-matcha-light hover:text-vanilla{% endif %}"
+         aria-label="My Orders">
+        <svg class="w-5 h-5 {% if request.resolver_match.url_name == 'my_orders' or request.resolver_match.url_name == 'order_detail' %}text-sylvan{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <span class="text-[10px] mt-0.5">My Orders</span>
+      </a>
+
+      <a href="{% url 'salesman_customer_sales' %}"
+         class="flex flex-col items-center justify-center min-h-tap min-w-tap py-1 {% if request.resolver_match.url_name == 'salesman_customer_sales' %}text-vanilla font-bold{% else %}text-matcha-light hover:text-vanilla{% endif %}"
+         aria-label="Customers">
+        <svg class="w-5 h-5 {% if request.resolver_match.url_name == 'salesman_customer_sales' %}text-sylvan{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span class="text-[10px] mt-0.5">Sales</span>
+      </a>
+
       <a href="{% url 'home' %}"
          class="flex flex-col items-center justify-center min-h-tap min-w-tap py-1 {% if request.resolver_match.url_name == 'home' %}text-vanilla font-bold{% else %}text-matcha-light hover:text-vanilla{% endif %}"
          aria-label="Dashboard">
         <svg class="w-5 h-5 {% if request.resolver_match.url_name == 'home' %}text-sylvan{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
         </svg>
-        <span class="text-[10px] mt-0.5">My Account</span>
+        <span class="text-[10px] mt-0.5">Home</span>
       </a>
 
       {% elif is_production %}

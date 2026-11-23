@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Customer-wise Sales · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b-[0.5px] border-tan gap-3">
+    <div>
+      <div class="flex items-center space-x-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+        <h1 class="text-2xl font-bold font-sans text-ink">Customer-wise Sales</h1>
+      </div>
+      <p class="text-xs sm:text-sm text-muted font-sans mt-0.5">
+        Monthly turnover and volume share across your assigned accounts for <strong class="text-ink font-semibold">{{ month_name }}</strong>.
+      </p>
+    </div>
+
+    <div class="flex items-center space-x-2">
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+        {{ month_name }}
+      </span>
+
+      <a href="{% url 'order_new' %}"
+         class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
+        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        New Order
+      </a>
+    </div>
+  </div>
+
+  <!-- KPI Summary Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    {% include "components/kpi_card.html" with title="Total Monthly Sales" value="₹"|add:total_sales subtext=month_name %}
+    {% include "components/kpi_card.html" with title="Active Customers" value=active_customers_count subtext="Accounts with orders this month" %}
+    {% include "components/kpi_card.html" with title="Total Orders Placed" value=total_orders subtext="Across all assigned accounts" %}
+  </div>
+
+  <!-- Customer Performance Breakdown List -->
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card overflow-hidden shadow-sm">
+    <div class="p-4 sm:p-5 bg-vanilla/40 border-b-[0.5px] border-tan flex items-center justify-between">
+      <h2 class="text-base font-bold text-ink font-sans">Account Sales Breakdown</h2>
+      <span class="text-xs text-muted font-mono">{{ rows|length }} assigned customer{{ rows|length|pluralize }}</span>
+    </div>
+
+    {% if rows %}
+    <div class="divide-y-[0.5px] divide-tan">
+      {% for row in rows %}
+      <div class="p-4 sm:p-5 hover:bg-vanilla/20 transition-colors space-y-3">
+        <!-- Customer Details & Order Value -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center space-x-2">
+              <h3 class="font-bold text-base text-ink truncate">{{ row.customer.name }}</h3>
+              {% if row.order_count > 0 %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+                Active
+              </span>
+              {% else %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-gray-600 border-[0.5px] border-gray-300">
+                No orders
+              </span>
+              {% endif %}
+            </div>
+            <div class="text-xs text-muted mt-0.5 flex flex-wrap items-center gap-x-2">
+              <span>{{ row.customer.city }}, {{ row.customer.state }}</span>
+              {% if row.customer.gstin %}
+              <span class="font-mono text-[11px]">&bull; GSTIN: {{ row.customer.gstin }}</span>
+              {% endif %}
+              <span class="text-ink font-mono font-medium">&bull; {{ row.order_count }} order{{ row.order_count|pluralize }}</span>
+            </div>
+          </div>
+
+          <!-- Total Sales in JetBrains Mono & Shortcut Button -->
+          <div class="flex items-center justify-between sm:justify-end sm:space-x-4">
+            <div class="text-left sm:text-right">
+              <span class="text-[10px] text-muted block uppercase tracking-wider">This Month's Sales</span>
+              <span class="text-lg sm:text-xl font-mono font-bold text-ink">₹{{ row.total_amount }}</span>
+            </div>
+
+            <a href="{% url 'order_new' %}?customer_id={{ row.customer.id }}"
+               class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer transition-colors shadow-sm"
+               title="Create new order for {{ row.customer.name }}">
+              + Order
+            </a>
+          </div>
+        </div>
+
+        <!-- Proportional Progress Bar with Percentage -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs font-mono text-muted">
+            <span>Share of Monthly Turnover</span>
+            <span class="font-semibold text-ink">{{ row.bar_percentage }}%</span>
+          </div>
+          <div class="w-full bg-tan/50 rounded-full h-3 overflow-hidden">
+            <div class="bg-matcha-dark h-3 rounded-full transition-all duration-500 ease-out"
+                 style="width: {{ row.bar_percentage }}%;"></div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    {% url 'order_new' as new_order_url %}
+    {% include "components/empty_state.html" with title="No Customers Assigned" message="You do not have any customers assigned to your profile yet." action_url=new_order_url action_label="New Order" %}
+    {% endif %}
+
+  </div>
+
+</div>
+{% endblock %}

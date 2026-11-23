@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Order {{ order.order_no }} · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header with Back Button & Status Chip -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b-[0.5px] border-tan gap-3">
+    <div class="flex items-center space-x-3">
+      <a href="{% url 'my_orders' %}"
+         class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-paper border-[0.5px] border-tan text-ink hover:bg-vanilla min-h-tap min-w-tap transition-colors shadow-sm"
+         aria-label="Back to orders">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+      </a>
+      <div>
+        <div class="flex items-center space-x-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+          <h1 class="text-2xl font-bold font-mono text-ink">{{ order.order_no }}</h1>
+        </div>
+        <p class="text-xs sm:text-sm text-muted font-sans mt-0.5">
+          Placed on {{ order.created_at|date:"d M Y, H:i" }} &bull; ID #{{ order.id }}
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center space-x-3">
+      {% include "components/status_chip.html" with status=order.status %}
+      <a href="{% url 'order_new' %}"
+         class="hidden sm:inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
+        + New Order
+      </a>
+    </div>
+  </div>
+
+  <!-- Account & Salesman Info Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <!-- Customer Details Card -->
+    <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-2">
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider">Customer Information</div>
+      <div class="text-lg font-bold text-ink">{{ order.customer.name }}</div>
+      <div class="text-xs text-muted space-y-0.5">
+        <p>{{ order.customer.city }}, {{ order.customer.state }}</p>
+        {% if order.customer.address %}<p>{{ order.customer.address }}</p>{% endif %}
+        {% if order.customer.contact_person %}<p>Contact: {{ order.customer.contact_person }} ({{ order.customer.phone }})</p>{% endif %}
+        {% if order.customer.gstin %}<p class="font-mono text-ink">GSTIN: {{ order.customer.gstin }}</p>{% endif %}
+      </div>
+    </div>
+
+    <!-- Order Metadata Card -->
+    <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-2">
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider">Order Context</div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div>
+          <span class="text-muted block">Sales Representative</span>
+          <span class="font-semibold text-ink">{{ order.salesman.get_full_name|default:order.salesman.username }}</span>
+        </div>
+        <div>
+          <span class="text-muted block">Lifecycle Stage</span>
+          <span class="font-semibold text-ink">{{ order.get_status_display }}</span>
+        </div>
+        <div>
+          <span class="text-muted block">Created Date</span>
+          <span class="font-mono text-ink">{{ order.created_at|date:"d M Y, H:i" }}</span>
+        </div>
+        <div>
+          <span class="text-muted block">Client UUID</span>
+          <span class="font-mono text-[10px] text-muted truncate block">{{ order.client_uuid|default:"Direct entry" }}</span>
+        </div>
+      </div>
+      {% if order.remarks %}
+      <div class="pt-2 border-t-[0.5px] border-tan/60 text-xs text-muted">
+        <strong>Notes:</strong> {{ order.remarks }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Order Lines Breakdown Table & Cards -->
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card overflow-hidden shadow-sm">
+    <div class="p-4 sm:p-5 bg-vanilla/40 border-b-[0.5px] border-tan flex items-center justify-between">
+      <h2 class="text-base font-bold text-ink font-sans">Ordered Items Breakdown</h2>
+      <span class="text-xs font-mono text-muted">{{ lines.count }} line item{{ lines.count|pluralize }}</span>
+    </div>
+
+    <!-- Desktop Table (md and above) -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="min-w-full divide-y-[0.5px] divide-tan text-left text-sm">
+        <thead class="bg-vanilla text-xs text-muted font-medium uppercase tracking-wider">
+          <tr>
+            <th scope="col" class="px-5 py-3.5">#</th>
+            <th scope="col" class="px-5 py-3.5">Product Description</th>
+            <th scope="col" class="px-5 py-3.5 text-center">Pack Size</th>
+            <th scope="col" class="px-5 py-3.5 text-right">Ordered Qty</th>
+            <th scope="col" class="px-5 py-3.5 text-right">Approved Qty</th>
+            <th scope="col" class="px-5 py-3.5 text-right">Rate / Unit</th>
+            <th scope="col" class="px-5 py-3.5 text-right">Line Total</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan bg-paper text-ink">
+          {% for line in lines %}
+          <tr class="hover:bg-vanilla/30">
+            <td class="px-5 py-3.5 text-xs text-muted font-mono">{{ forloop.counter }}</td>
+            <td class="px-5 py-3.5 font-semibold text-ink">
+              {{ line.item.name }}
+            </td>
+            <td class="px-5 py-3.5 text-center text-xs text-muted">
+              {% if line.item.pack_size_unit %}
+                {{ line.item.pack_size_value|floatformat:"-2" }} {{ line.item.pack_size_unit.code }}
+              {% else %}
+                -
+              {% endif %}
+            </td>
+            <td class="px-5 py-3.5 text-right font-mono font-medium text-ink">
+              {{ line.ordered_qty|floatformat:"-2" }}
+            </td>
+            <td class="px-5 py-3.5 text-right font-mono font-semibold {% if line.approved_qty != line.ordered_qty and order.status != 'SUBMITTED' %}text-sylvan-dark{% else %}text-muted{% endif %}">
+              {{ line.approved_qty|floatformat:"-2" }}
+            </td>
+            <td class="px-5 py-3.5 text-right font-mono text-ink">
+              ₹{{ line.price }}
+            </td>
+            <td class="px-5 py-3.5 text-right font-mono font-bold text-ink">
+              ₹{{ line.line_total }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Stacked Lines (below md) -->
+    <div class="md:hidden divide-y-[0.5px] divide-tan">
+      {% for line in lines %}
+      <div class="p-4 space-y-2">
+        <div class="flex items-start justify-between">
+          <div>
+            <h4 class="font-semibold text-ink text-sm">{{ line.item.name }}</h4>
+            <span class="text-xs text-muted font-mono">
+              {% if line.item.pack_size_unit %}Pack: {{ line.item.pack_size_value|floatformat:"-2" }} {{ line.item.pack_size_unit.code }}{% endif %}
+            </span>
+          </div>
+          <div class="font-mono font-bold text-sm text-ink">
+            ₹{{ line.line_total }}
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-muted pt-1">
+          <div>
+            Ordered: <strong class="font-mono text-ink">{{ line.ordered_qty|floatformat:"-2" }} pkts</strong>
+            {% if line.approved_qty != line.ordered_qty and order.status != 'SUBMITTED' %}
+              &bull; Approved: <strong class="font-mono text-sylvan-dark">{{ line.approved_qty|floatformat:"-2" }}</strong>
+            {% endif %}
+          </div>
+          <div>
+            @ ₹{{ line.price }}/pkt
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Summary Footer Row -->
+    <div class="p-5 bg-vanilla/60 border-t-[0.5px] border-tan flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="text-xs text-muted font-sans">
+        All amounts in INR &bull; Prices based on active contract or standard price list.
+      </div>
+      <div class="flex items-baseline justify-between sm:justify-end sm:space-x-4">
+        <span class="text-sm font-semibold text-ink">Total Order Value:</span>
+        <span class="text-2xl font-mono font-bold text-ink">₹{{ order.total_amount }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Buttons -->
+  <div class="flex items-center justify-between pt-2">
+    <a href="{% url 'my_orders' %}"
+       class="inline-flex items-center px-4 py-2.5 rounded-lg text-xs font-semibold text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer shadow-sm">
+      &larr; Back to My Orders
+    </a>
+
+    <a href="{% url 'order_new' %}"
+       class="inline-flex items-center px-5 py-2.5 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
+      Create Another Order
+    </a>
+  </div>
+
+</div>
+{% endblock %}

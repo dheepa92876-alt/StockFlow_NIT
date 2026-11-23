@@ -312,6 +312,160 @@ def salesman_orders(user: Any) -> OrderQuerySet:
     )
 
 
+def get_salesman_customers(user: Any):
+    """
+    Return queryset of Customers assigned to salesman, or all for Admin/Owner.
+    """
+    return filter_salesman_queryset(user, Customer.objects.all(), user_field='assigned_salesman')
+
+
+def get_salesman_order_detail(user: Any, order_id: int) -> Order:
+    """
+    Retrieve Order by ID, strictly enforcing salesman scoping.
+    Raises PermissionDenied if salesman tries to view another salesman's order.
+    """
+    from django.shortcuts import get_object_or_404
+    order = get_object_or_404(
+        Order.objects.select_related('customer', 'salesman').prefetch_related('lines__item'),
+        pk=order_id
+    )
+    if is_salesman(user) and not (is_admin(user) or is_owner(user) or getattr(user, 'is_superuser', False)):
+        if order.salesman != user:
+            raise PermissionDenied("You do not have permission to view this order.")
+    return order
+
+
+def get_order_product_catalog(customer: Optional[Customer] = None) -> List[Dict[str, Any]]:
+    """
+    Return finished goods products with resolved prices for a given customer.
+    """
+    products = Item.objects.filter(type='FINISHED').select_related(
+        'base_unit', 'display_unit', 'pack_size_unit'
+    ).order_by('name')
+
+    catalog = []
+    for item in products:
+        price = get_item_price_for_customer(customer, item) if customer else quantize_money(Decimal('0.00'))
+        if not customer or price == Decimal('0.00'):
+            price_line = (
+                PriceListLine.objects.filter(item=item, price_list__is_active=True)
+                .order_by('-effective_from')
+                .first()
+            )
+            if price_line:
+                price = quantize_money(price_line.price)
+
+        pack_size_str = f"{item.pack_size_value.normalize()} {item.pack_size_unit.code}" if item.pack_size_unit else f"{item.pack_size_value.normalize()}"
+
+        catalog.append({
+            'item': item,
+            'id': item.id,
+            'code': item.code,
+            'name': item.name,
+            'pack_size': pack_size_str,
+            'unit_name': item.display_unit.name if item.display_unit else 'packet',
+            'price': price,
+        })
+    return catalog
+
+
+def get_monthly_customer_sales(user: Any, as_of: Optional[Union[date, datetime]] = None) -> Dict[str, Any]:
+    """
+    Calculate this month's totals per customer for the user's customers.
+    Returns:
+    - rows: list of dicts with:
+        - customer: Customer instance
+        - customer_name: str
+        - customer_type: str ('Retailer' / 'Distributor')
+        - order_count: int
+        - total_amount: Decimal (quantized to paise)
+        - bar_percentage: Decimal (0-100 relative to highest customer)
+        - share_percentage: Decimal (0-100 share of total sales)
+    - total_sales: Decimal
+    - total_orders: int
+    - active_customers_count: int
+    - month_name: str (e.g. "November 2026")
+    """
+    import calendar
+
+    if as_of is None:
+        target_date = timezone.now().date()
+    elif isinstance(as_of, datetime):
+        target_date = as_of.date()
+    else:
+        target_date = as_of
+
+    start_of_month = target_date.replace(day=1)
+    _, last_day = calendar.monthrange(target_date.year, target_date.month)
+    end_of_month = target_date.replace(day=last_day)
+
+    # Get customers accessible to user
+    customers_qs = get_salesman_customers(user)
+
+    # Fetch orders in this month
+    orders_qs = Order.objects.filter(
+        created_at__date__gte=start_of_month,
+        created_at__date__lte=end_of_month,
+    ).exclude(status='REJECTED').select_related('customer').prefetch_related('lines')
+
+    orders_qs = filter_salesman_queryset(user, orders_qs, user_field='salesman')
+
+    customer_data = {}
+    for c in customers_qs:
+        customer_data[c.id] = {
+            'customer': c,
+            'customer_name': c.name,
+            'customer_type': c.get_type_display(),
+            'order_count': 0,
+            'total_amount': Decimal('0.00'),
+        }
+
+    for order in orders_qs:
+        c_id = order.customer_id
+        if c_id not in customer_data:
+            customer_data[c_id] = {
+                'customer': order.customer,
+                'customer_name': order.customer.name,
+                'customer_type': order.customer.get_type_display(),
+                'order_count': 0,
+                'total_amount': Decimal('0.00'),
+            }
+        customer_data[c_id]['order_count'] += 1
+        for line in order.lines.all():
+            qty = line.approved_qty if (order.status != 'SUBMITTED' and line.approved_qty > Decimal('0.00')) else line.ordered_qty
+            customer_data[c_id]['total_amount'] += quantize_money(qty * line.price)
+
+    rows = list(customer_data.values())
+    total_sales = sum((r['total_amount'] for r in rows), Decimal('0.00'))
+    total_orders = sum(r['order_count'] for r in rows)
+    max_amount = max((r['total_amount'] for r in rows), default=Decimal('0.00'))
+
+    # Sort descending by sales amount, then customer name
+    rows.sort(key=lambda r: (-r['total_amount'], r['customer_name']))
+
+    for r in rows:
+        if max_amount > Decimal('0.00'):
+            r['bar_percentage'] = quantize_money((r['total_amount'] / max_amount) * Decimal('100.00'))
+        else:
+            r['bar_percentage'] = Decimal('0.00')
+        r['percent'] = r['bar_percentage']
+
+        if total_sales > Decimal('0.00'):
+            r['share_percentage'] = quantize_money((r['total_amount'] / total_sales) * Decimal('100.00'))
+        else:
+            r['share_percentage'] = Decimal('0.00')
+
+    active_customers = sum(1 for r in rows if r['order_count'] > 0)
+
+    return {
+        'rows': rows,
+        'total_sales': quantize_money(total_sales),
+        'total_orders': total_orders,
+        'active_customers_count': active_customers,
+        'month_name': target_date.strftime('%B %Y'),
+    }
+
+
 def customer_wise_sales(
     user: Any,
     date_from: Optional[Union[date, str]] = None,

@@ -6,6 +6,10 @@ from .orders import (
     approve_order,
     salesman_orders,
     customer_wise_sales,
+    get_salesman_customers,
+    get_salesman_order_detail,
+    get_order_product_catalog,
+    get_monthly_customer_sales,
 )
 from .invoice import (
     TaxPreviewResult,
@@ -41,6 +45,10 @@ __all__ = [
     'approve_order',
     'salesman_orders',
     'customer_wise_sales',
+    'get_salesman_customers',
+    'get_salesman_order_detail',
+    'get_order_product_catalog',
+    'get_monthly_customer_sales',
     'TaxPreviewResult',
     'amount_in_words',
     'get_financial_year',

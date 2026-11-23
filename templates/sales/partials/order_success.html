@@ -1,0 +1,89 @@
+{# Order Submission Success Card (HTMX Response) #}
+<div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-6 sm:p-8 max-w-2xl mx-auto shadow-sm my-6 text-center">
+  <!-- Sylvan Success Icon -->
+  <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#DDE6C2] text-sylvan-dark mb-4 border-[0.5px] border-[#7A8450]">
+    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+    </svg>
+  </div>
+
+  <h2 class="text-2xl font-bold font-sans text-ink">Order Placed Successfully</h2>
+  <p class="text-sm text-muted font-sans mt-1">Order has been submitted for management review and stock allocation.</p>
+
+  <!-- Key Order Summary Card -->
+  <div class="mt-6 bg-vanilla/60 rounded-card p-4 sm:p-5 border-[0.5px] border-tan text-left space-y-3">
+    <div class="flex items-center justify-between pb-3 border-b-[0.5px] border-tan">
+      <div>
+        <span class="text-xs text-muted uppercase tracking-wider block">Order Reference</span>
+        <span class="text-lg font-mono font-bold text-ink">{{ order.order_no }}</span>
+      </div>
+      <div>
+        {% include "components/status_chip.html" with status=order.status %}
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+      <div>
+        <span class="text-xs text-muted block">Customer</span>
+        <span class="font-semibold text-ink">{{ order.customer.name }}</span>
+        <span class="text-xs text-muted block">{{ order.customer.city }}, {{ order.customer.state }}</span>
+      </div>
+      <div>
+        <span class="text-xs text-muted block">Salesman</span>
+        <span class="font-mono text-ink">{{ order.salesman.get_full_name|default:order.salesman.username }}</span>
+        <span class="text-xs text-muted block">{{ order.created_at|date:"d M Y, H:i" }}</span>
+      </div>
+    </div>
+
+    <!-- Lines Summary -->
+    <div class="pt-3 border-t-[0.5px] border-tan">
+      <div class="text-xs font-medium text-muted uppercase tracking-wider mb-2">Ordered Items</div>
+      <div class="space-y-1.5">
+        {% for line in lines %}
+        <div class="flex items-center justify-between text-sm">
+          <div class="flex items-center space-x-2">
+            <span class="text-ink font-medium">{{ line.item.name }}</span>
+            <span class="text-xs font-mono text-muted">({{ line.ordered_qty|floatformat:"-2" }} pkts)</span>
+          </div>
+          <div class="font-mono font-medium text-ink">
+            ₹{{ line.line_total }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Grand Total -->
+    <div class="pt-3 border-t-[0.5px] border-tan flex items-baseline justify-between">
+      <span class="font-semibold text-ink text-sm sm:text-base">Order Total Amount</span>
+      <span class="text-2xl font-mono font-bold text-ink">₹{{ order.total_amount }}</span>
+    </div>
+
+    {% if order.remarks %}
+    <div class="pt-2 text-xs text-muted">
+      <strong>Notes:</strong> {{ order.remarks }}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Action Buttons (48px tap targets) -->
+  <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+    <a href="{% url 'order_new' %}"
+       class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-lg text-sm font-semibold text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
+      <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      Place Another Order
+    </a>
+
+    <a href="{% url 'order_detail' order.id %}"
+       class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-lg text-sm font-semibold text-ink bg-vanilla border-[0.5px] border-tan hover:bg-paper min-h-tap cursor-pointer shadow-sm">
+      View Order Details
+    </a>
+
+    <a href="{% url 'my_orders' %}"
+       class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink min-h-tap cursor-pointer">
+      My Orders List &rarr;
+    </a>
+  </div>
+</div>

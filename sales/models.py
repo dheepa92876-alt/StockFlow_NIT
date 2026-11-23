@@ -103,6 +103,16 @@ class Order(models.Model):
     def total_approved_amount(self) -> Decimal:
         return sum((line.approved_qty * line.price for line in self.lines.all()), Decimal('0.00'))
 
+    @property
+    def total_ordered_amount(self) -> Decimal:
+        return sum((line.ordered_qty * line.price for line in self.lines.all()), Decimal('0.00'))
+
+    @property
+    def total_amount(self) -> Decimal:
+        if self.status in ('APPROVED', 'PARTIALLY_APPROVED', 'INVOICED', 'DISPATCHED') and self.total_approved_amount > Decimal('0.00'):
+            return self.total_approved_amount
+        return self.total_ordered_amount
+
 
 class OrderLine(models.Model):
     """
@@ -155,6 +165,12 @@ class OrderLine(models.Model):
 
     def __str__(self):
         return f"{self.item.code}: Ordered {self.ordered_qty}, Approved {self.approved_qty} @ ₹{self.price}"
+
+    @property
+    def line_total(self) -> Decimal:
+        if self.order.status in ('APPROVED', 'PARTIALLY_APPROVED', 'INVOICED', 'DISPATCHED') and self.approved_qty > Decimal('0.00'):
+            return self.approved_qty * self.price
+        return self.ordered_qty * self.price
 
 
 class InvoiceSequence(models.Model):
