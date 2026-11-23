@@ -186,6 +186,8 @@ class InvoiceQuerySet(models.QuerySet):
     Rule 7: Posted invoices are never deleted.
     """
     def update(self, **kwargs):
+        if set(kwargs.keys()) == {'status'} and kwargs.get('status') == 'CANCELLED':
+            return super().update(**kwargs)
         raise PermissionError("Posted invoices are immutable and cannot be updated.")
 
     def delete(self):
@@ -297,8 +299,16 @@ class Invoice(models.Model):
         return f"{self.invoice_no} - {self.customer_name} (₹{self.grand_total})"
 
     def save(self, *args, **kwargs):
-        if self.pk and Invoice.objects.filter(pk=self.pk, status='POSTED').exists():
-            raise PermissionError("Posted invoices are immutable and cannot be updated.")
+        if self.pk:
+            existing = Invoice.objects.filter(pk=self.pk).values('status').first()
+            if existing:
+                if existing['status'] == 'CANCELLED':
+                    raise PermissionError("Cancelled invoices are immutable and cannot be updated.")
+                if existing['status'] == 'POSTED':
+                    if self.status == 'CANCELLED':
+                        super().save(*args, **kwargs)
+                        return
+                    raise PermissionError("Posted invoices are immutable and cannot be updated.")
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
@@ -359,3 +369,271 @@ class InvoiceLine(models.Model):
 
     def __str__(self):
         return f"{self.item.code}: {self.quantity} @ ₹{self.rate} = ₹{self.line_total}"
+
+
+class Dispatch(models.Model):
+    """
+    Dispatch document recording shipment of finished goods against a GST Invoice.
+    Rule 1: Quantities in Decimal.
+    Rule 5: Stock checks and movements lock rows.
+    Rule 8: Source document for stock ledger movements.
+    """
+    dispatch_no = models.CharField(
+        max_length=50,
+        unique=True,
+        db_index=True,
+        help_text="Dispatch reference number e.g. DSP-20261123-0001"
+    )
+    invoice = models.ForeignKey(
+        Invoice,
+        on_delete=models.PROTECT,
+        related_name='dispatches',
+        help_text="Invoice being dispatched"
+    )
+    date = models.DateField(default=timezone.now)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='dispatches'
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    remarks = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ['-date', '-id']
+        verbose_name = "Dispatch"
+        verbose_name_plural = "Dispatches"
+
+    def __str__(self):
+        return f"{self.dispatch_no} - {self.invoice.invoice_no} ({self.date})"
+
+
+class DispatchLine(models.Model):
+    """
+    Line item for goods dispatched, recording item, quantity, batch and expiry.
+    """
+    dispatch = models.ForeignKey(
+        Dispatch,
+        on_delete=models.CASCADE,
+        related_name='lines'
+    )
+    item = models.ForeignKey(
+        'masters.Item',
+        on_delete=models.PROTECT,
+        related_name='dispatch_lines'
+    )
+    quantity = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        help_text="Quantity dispatched in base units / selling units (packets)"
+    )
+    batch_no = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="Batch number picked FEFO"
+    )
+    expiry_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Expiry date of the picked batch"
+    )
+
+    class Meta:
+        ordering = ['id']
+        verbose_name = "Dispatch Line"
+        verbose_name_plural = "Dispatch Lines"
+
+    def __str__(self):
+        return f"{self.item.code}: {self.quantity} (Batch: {self.batch_no or 'N/A'})"
+
+
+class Payment(models.Model):
+    """
+    Customer payment / receipt.
+    invoice is nullable for on-account payments.
+    Rule 1: Use Decimal for ALL money.
+    """
+    PAYMENT_MODES = (
+        ('CASH', 'Cash'),
+        ('BANK_TRANSFER', 'Bank Transfer / NEFT / RTGS / IMPS'),
+        ('CHEQUE', 'Cheque / DD'),
+        ('UPI', 'UPI'),
+        ('OTHER', 'Other'),
+    )
+
+    customer = models.ForeignKey(
+        'masters.Customer',
+        on_delete=models.PROTECT,
+        related_name='payments',
+        help_text="Customer making the payment"
+    )
+    invoice = models.ForeignKey(
+        Invoice,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name='payments',
+        help_text="GST Invoice being paid (null for on-account payment)"
+    )
+    amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        help_text="Payment amount in INR"
+    )
+    mode = models.CharField(
+        max_length=30,
+        choices=PAYMENT_MODES,
+        default='BANK_TRANSFER'
+    )
+    reference = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="Cheque / UTR / Transaction reference"
+    )
+    date = models.DateField(default=timezone.now)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='recorded_payments'
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    remarks = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ['-date', '-id']
+        verbose_name = "Payment"
+        verbose_name_plural = "Payments"
+
+    def __str__(self):
+        inv_str = f" for {self.invoice.invoice_no}" if self.invoice else " (On-Account)"
+        return f"Payment #{self.pk} - {self.customer.name}: ₹{self.amount}{inv_str}"
+
+
+class CreditNoteSequence(models.Model):
+    """
+    Sequence tracking for Credit Notes per financial year (April to March).
+    Format: CN/yy-yy/0001
+    """
+    financial_year = models.CharField(max_length=10, unique=True, help_text="e.g. 26-27")
+    last_number = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "Credit Note Sequence"
+        verbose_name_plural = "Credit Note Sequences"
+
+    def __str__(self):
+        return f"FY {self.financial_year}: Last #{self.last_number}"
+
+
+class CreditNote(models.Model):
+    """
+    Credit Note issued against an invoice (full or partial).
+    Rule 7: Corrections use credit notes. Invoices are never deleted.
+    """
+    TYPE_CHOICES = (
+        ('FULL', 'Full'),
+        ('PARTIAL', 'Partial'),
+    )
+
+    credit_note_no = models.CharField(
+        max_length=50,
+        unique=True,
+        db_index=True,
+        help_text="Credit Note number e.g. CN/26-27/0001"
+    )
+    financial_year = models.CharField(
+        max_length=10,
+        db_index=True,
+        help_text="e.g. 26-27"
+    )
+    invoice = models.ForeignKey(
+        Invoice,
+        on_delete=models.PROTECT,
+        related_name='credit_notes',
+        help_text="Invoice against which this credit note is issued"
+    )
+    customer = models.ForeignKey(
+        'masters.Customer',
+        on_delete=models.PROTECT,
+        related_name='credit_notes'
+    )
+    date = models.DateField(default=timezone.now)
+    reason = models.TextField(help_text="Reason for credit note")
+    amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        help_text="Total credit note amount including tax"
+    )
+    note_type = models.CharField(
+        max_length=20,
+        choices=TYPE_CHOICES,
+        default='FULL'
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='credit_notes'
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-date', '-id']
+        verbose_name = "Credit Note"
+        verbose_name_plural = "Credit Notes"
+
+    def __str__(self):
+        return f"{self.credit_note_no} against {self.invoice.invoice_no}: ₹{self.amount} ({self.note_type})"
+
+
+class CreditNoteLine(models.Model):
+    """
+    Line item for returned/credited goods.
+    """
+    credit_note = models.ForeignKey(
+        CreditNote,
+        on_delete=models.CASCADE,
+        related_name='lines'
+    )
+    item = models.ForeignKey(
+        'masters.Item',
+        on_delete=models.PROTECT,
+        related_name='credit_note_lines'
+    )
+    quantity = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Returned quantity in base units"
+    )
+    rate = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Unit rate in INR"
+    )
+    amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        help_text="Line credit amount"
+    )
+    batch_no = models.CharField(
+        max_length=100,
+        blank=True,
+        default=""
+    )
+
+    class Meta:
+        ordering = ['id']
+        verbose_name = "Credit Note Line"
+        verbose_name_plural = "Credit Note Lines"
+
+    def __str__(self):
+        return f"{self.item.code}: {self.quantity} = ₹{self.amount}"

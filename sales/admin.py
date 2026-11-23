@@ -1,5 +1,11 @@
 from django.contrib import admin
-from .models import Order, OrderLine, Invoice, InvoiceLine, InvoiceSequence
+from .models import (
+    Order, OrderLine,
+    Invoice, InvoiceLine, InvoiceSequence,
+    Dispatch, DispatchLine,
+    Payment,
+    CreditNote, CreditNoteLine, CreditNoteSequence,
+)
 
 
 class OrderLineInline(admin.TabularInline):
@@ -66,3 +72,49 @@ class InvoiceAdmin(admin.ModelAdmin):
 @admin.register(InvoiceSequence)
 class InvoiceSequenceAdmin(admin.ModelAdmin):
     list_display = ('financial_year', 'last_number')
+
+
+class DispatchLineInline(admin.TabularInline):
+    model = DispatchLine
+    extra = 0
+    fields = ('item', 'quantity', 'batch_no', 'expiry_date')
+    readonly_fields = fields
+
+
+@admin.register(Dispatch)
+class DispatchAdmin(admin.ModelAdmin):
+    list_display = ('dispatch_no', 'invoice', 'date', 'created_by', 'created_at')
+    list_filter = ('date',)
+    search_fields = ('dispatch_no', 'invoice__invoice_no')
+    inlines = [DispatchLineInline]
+    ordering = ('-date', '-id')
+
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    list_display = ('id', 'customer', 'invoice', 'amount', 'mode', 'reference', 'date', 'created_at')
+    list_filter = ('mode', 'date')
+    search_fields = ('customer__name', 'invoice__invoice_no', 'reference')
+    ordering = ('-date', '-id')
+
+
+class CreditNoteLineInline(admin.TabularInline):
+    model = CreditNoteLine
+    extra = 0
+    fields = ('item', 'quantity', 'rate', 'amount', 'batch_no')
+    readonly_fields = fields
+
+
+@admin.register(CreditNote)
+class CreditNoteAdmin(admin.ModelAdmin):
+    list_display = ('credit_note_no', 'financial_year', 'invoice', 'customer', 'amount', 'note_type', 'date')
+    list_filter = ('financial_year', 'note_type', 'date')
+    search_fields = ('credit_note_no', 'invoice__invoice_no', 'customer__name')
+    inlines = [CreditNoteLineInline]
+    ordering = ('-date', '-id')
+
+
+@admin.register(CreditNoteSequence)
+class CreditNoteSequenceAdmin(admin.ModelAdmin):
+    list_display = ('financial_year', 'last_number')
+

@@ -15,6 +15,23 @@ from .invoice import (
     tax_preview,
     create_invoice,
 )
+from .dispatch import (
+    dispatch_invoice,
+)
+from .payment import (
+    PaymentList,
+    AgeingRow,
+    AgeingReport,
+    record_payment,
+    get_invoice_outstanding,
+    get_customer_outstanding,
+    ageing,
+)
+from .credit_note import (
+    generate_next_credit_note_no,
+    cancel_invoice,
+    return_goods,
+)
 
 __all__ = [
     'StockCheckResult',
@@ -30,4 +47,15 @@ __all__ = [
     'generate_next_invoice_no',
     'tax_preview',
     'create_invoice',
+    'dispatch_invoice',
+    'PaymentList',
+    'AgeingRow',
+    'AgeingReport',
+    'record_payment',
+    'get_invoice_outstanding',
+    'get_customer_outstanding',
+    'ageing',
+    'generate_next_credit_note_no',
+    'cancel_invoice',
+    'return_goods',
 ]
