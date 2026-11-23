@@ -4,7 +4,6 @@ from core import views
 urlpatterns = [
     path('', views.DashboardView.as_view(), name='home'),
     path('dashboard/', views.DashboardView.as_view(), name='dashboard'),
-    path('reports/', views.ReportsDashboardView.as_view(), name='reports_dashboard'),
     path('login/', views.StockFlowLoginView.as_view(), name='login'),
     path('logout/', views.StockFlowLogoutView.as_view(), name='logout'),
     path('sw.js', views.service_worker, name='service_worker'),

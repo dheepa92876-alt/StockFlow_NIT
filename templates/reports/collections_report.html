@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Collections Report · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <div class="flex items-center space-x-3">
+        <h1 class="text-2xl font-bold font-sans text-ink">Collections Register</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+          Inward Receipts
+        </span>
+      </div>
+      <p class="text-sm text-muted font-sans mt-0.5">
+        Cash, UPI, NEFT, and Cheque receipts recorded and allocated across customer invoices.
+      </p>
+    </div>
+  </div>
+
+  <!-- Sub Navigation -->
+  {% include "reports/partials/subnav.html" %}
+
+  <!-- Date Range Filter -->
+  {% include "reports/partials/date_filter.html" %}
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Total Receipts</span>
+      <div class="text-2xl font-bold font-mono text-ink">{{ payment_count }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-sylvan-dark">Total Collected</span>
+      <div class="text-2xl font-bold font-mono text-sylvan-dark">₹{{ total_amount }}</div>
+    </div>
+    {% for mode, amt in modes_summary.items %}
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">{{ mode }} Receipts</span>
+      <div class="text-xl font-bold font-mono text-ink">₹{{ amt }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Collections Table -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b-[0.5px] border-tan flex items-center justify-between bg-vanilla/20">
+      <h2 class="text-base font-bold text-ink">Receipt Entries</h2>
+      <span class="text-xs font-mono text-muted">{{ payments|length }} payment{{ payments|length|pluralize }}</span>
+    </div>
+
+    {% if payments %}
+      <!-- Desktop Table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse font-mono text-sm">
+          <thead>
+            <tr class="border-b-[0.5px] border-tan text-xs text-muted uppercase tracking-wider bg-vanilla/30">
+              <th class="py-3 px-4">Receipt ID</th>
+              <th class="py-3 px-4">Date</th>
+              <th class="py-3 px-4">Customer</th>
+              <th class="py-3 px-4">Payment Mode</th>
+              <th class="py-3 px-4">Reference / UTR</th>
+              <th class="py-3 px-4">Allocated Invoice</th>
+              <th class="py-3 px-4 text-right">Amount Received</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-[0.5px] divide-tan text-xs">
+            {% for p in payments %}
+            <tr class="hover:bg-vanilla/40 transition-colors">
+              <td class="py-3 px-4 font-bold text-ink">#{{ p.id }}</td>
+              <td class="py-3 px-4 text-muted">{{ p.date|date:"d M Y" }}</td>
+              <td class="py-3 px-4 font-sans font-medium text-ink">{{ p.customer.name }}</td>
+              <td class="py-3 px-4">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] bg-vanilla text-ink border-[0.5px] border-tan font-bold">
+                  {{ p.mode }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-muted">{{ p.reference|default:"&mdash;" }}</td>
+              <td class="py-3 px-4">
+                {% if p.invoice %}
+                  <a href="{% url 'invoice_detail' p.invoice.id %}" class="text-sylvan font-semibold hover:underline">
+                    {{ p.invoice.invoice_no }}
+                  </a>
+                {% else %}
+                  <span class="text-muted italic">On-Account</span>
+                {% endif %}
+              </td>
+              <td class="py-3 px-4 text-right font-bold text-sylvan-dark text-sm">₹{{ p.amount }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-tan bg-vanilla/40 font-bold text-xs">
+              <td colspan="6" class="py-3 px-4 text-ink font-sans uppercase">Total Collected:</td>
+              <td class="py-3 px-4 text-right text-sylvan-dark text-sm">₹{{ total_amount }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked Cards -->
+      <div class="md:hidden divide-y-[0.5px] divide-tan">
+        {% for p in payments %}
+        <div class="p-4 space-y-2 font-mono text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-ink">{{ p.customer.name }}</span>
+            <span class="font-bold text-sylvan-dark text-sm">₹{{ p.amount }}</span>
+          </div>
+          <div class="flex justify-between items-center text-muted">
+            <span>{{ p.date|date:"d M Y" }} &bull; {{ p.mode }}</span>
+            <span>{% if p.invoice %}{{ p.invoice.invoice_no }}{% else %}On-Account{% endif %}</span>
+          </div>
+          {% if p.reference %}
+          <div class="text-[11px] text-muted">Ref: {{ p.reference }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="p-8 text-center text-muted font-mono text-xs">
+        No payment collections recorded in the selected period.
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

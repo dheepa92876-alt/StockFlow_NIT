@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Customer Outstanding · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <div class="flex items-center space-x-3">
+        <h1 class="text-2xl font-bold font-sans text-ink">Customer Outstanding Report</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+          Receivables Balance
+        </span>
+      </div>
+      <p class="text-sm text-muted font-sans mt-0.5">
+        Outstanding per customer = Total Invoices &minus; Payments &minus; Credit Notes.
+      </p>
+    </div>
+  </div>
+
+  <!-- Sub Navigation -->
+  {% include "reports/partials/subnav.html" %}
+
+  <!-- As of Date Filter -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm">
+    <form method="get" class="flex flex-wrap items-end gap-3">
+      <div class="space-y-1 w-full sm:w-48">
+        <label for="as_of" class="block text-xs font-semibold text-muted uppercase font-mono">As of Date</label>
+        <input type="date"
+               id="as_of"
+               name="as_of"
+               value="{{ as_of|date:'Y-m-d' }}"
+               class="w-full min-h-tap px-3 py-2 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-mono text-sm focus:ring-2 focus:ring-sylvan">
+      </div>
+      <button type="submit"
+              class="inline-flex items-center justify-center px-5 min-h-tap rounded-lg text-xs font-semibold text-vanilla bg-sylvan hover:bg-sylvan-dark transition-colors shadow-sm cursor-pointer">
+        Update As-of Date
+      </button>
+    </form>
+  </div>
+
+  <!-- KPI Summary Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Customers</span>
+      <div class="text-2xl font-bold font-mono text-ink">{{ totals.customer_count }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Total Billed</span>
+      <div class="text-2xl font-bold font-mono text-ink">₹{{ totals.total_billed }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Total Receipts</span>
+      <div class="text-2xl font-bold font-mono text-ink">₹{{ totals.total_collected }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-sylvan-dark">Net Outstanding</span>
+      <div class="text-2xl font-bold font-mono text-sylvan-dark">₹{{ totals.total_outstanding }}</div>
+    </div>
+  </div>
+
+  <!-- Outstanding Table -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b-[0.5px] border-tan flex items-center justify-between bg-vanilla/20">
+      <h2 class="text-base font-bold text-ink">Customer Balances</h2>
+      <span class="text-xs font-mono text-muted">As of {{ as_of|date:"d M Y" }}</span>
+    </div>
+
+    {% if rows %}
+      <!-- Desktop Table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse font-mono text-sm">
+          <thead>
+            <tr class="border-b-[0.5px] border-tan text-xs text-muted uppercase tracking-wider bg-vanilla/30">
+              <th class="py-3 px-4">Customer Name</th>
+              <th class="py-3 px-4">State</th>
+              <th class="py-3 px-4 text-right">Total Invoices</th>
+              <th class="py-3 px-4 text-right">Total Payments</th>
+              <th class="py-3 px-4 text-right">Credit Notes</th>
+              <th class="py-3 px-4 text-right">Net Outstanding</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-[0.5px] divide-tan text-xs">
+            {% for r in rows %}
+            <tr class="hover:bg-vanilla/40 transition-colors">
+              <td class="py-3.5 px-4 font-sans">
+                <span class="font-bold text-ink">{{ r.name }}</span>
+                {% if r.gstin %}
+                <span class="block text-[11px] font-mono text-muted">{{ r.gstin }}</span>
+                {% endif %}
+              </td>
+              <td class="py-3.5 px-4 font-sans text-muted">{{ r.state }}</td>
+              <td class="py-3.5 px-4 text-right text-ink">₹{{ r.billed }}</td>
+              <td class="py-3.5 px-4 text-right text-muted">₹{{ r.collected }}</td>
+              <td class="py-3.5 px-4 text-right text-red-700">{% if r.credits > 0 %}-₹{{ r.credits }}{% else %}&mdash;{% endif %}</td>
+              <td class="py-3.5 px-4 text-right font-bold text-sylvan-dark text-sm">
+                {% if r.outstanding > 0 %}
+                  ₹{{ r.outstanding }}
+                {% else %}
+                  <span class="text-muted font-normal">₹0.00 (Settled)</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-tan bg-vanilla/40 font-bold text-xs">
+              <td colspan="2" class="py-3.5 px-4 text-ink font-sans uppercase">Total Portfolio:</td>
+              <td class="py-3.5 px-4 text-right text-ink">₹{{ totals.total_billed }}</td>
+              <td class="py-3.5 px-4 text-right text-muted">₹{{ totals.total_collected }}</td>
+              <td class="py-3.5 px-4 text-right text-red-700">-₹{{ totals.total_credits }}</td>
+              <td class="py-3.5 px-4 text-right text-sylvan-dark text-sm">₹{{ totals.total_outstanding }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked Cards -->
+      <div class="md:hidden divide-y-[0.5px] divide-tan">
+        {% for r in rows %}
+        <div class="p-4 space-y-2">
+          <div class="flex items-center justify-between font-mono">
+            <span class="font-bold text-ink font-sans">{{ r.name }}</span>
+            <span class="font-bold text-sylvan-dark text-sm">₹{{ r.outstanding }}</span>
+          </div>
+          <div class="flex justify-between items-center text-xs font-mono bg-vanilla/40 p-2 rounded border-[0.5px] border-tan">
+            <span>Billed: <strong>₹{{ r.billed }}</strong></span>
+            <span>Recv: <strong>₹{{ r.collected }}</strong></span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="p-8 text-center text-muted font-mono text-xs">
+        No customers found.
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

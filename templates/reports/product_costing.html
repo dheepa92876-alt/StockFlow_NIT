@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Product Costing &amp; Margins · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <div class="flex items-center space-x-3">
+        <h1 class="text-2xl font-bold font-sans text-ink">Product Costing &amp; Margins</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+          Unit Economics
+        </span>
+      </div>
+      <p class="text-sm text-muted font-sans mt-0.5">
+        Weighted average manufacturing cost per packet, overhead split, active selling price, and gross margins.
+      </p>
+    </div>
+  </div>
+
+  <!-- Sub Navigation -->
+  {% include "reports/partials/subnav.html" %}
+
+  <!-- Date Range Filter -->
+  {% include "reports/partials/date_filter.html" %}
+
+  <!-- Costing Table (Desktop) / Cards (Mobile) -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b-[0.5px] border-tan flex items-center justify-between bg-vanilla/20">
+      <h2 class="text-base font-bold text-ink">Finished Goods Unit Cost &amp; Profitability</h2>
+      <span class="text-xs font-mono text-muted">{{ products|length }} product variant{{ products|length|pluralize }}</span>
+    </div>
+
+    {% if products %}
+      <!-- Desktop Table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse font-mono text-sm">
+          <thead>
+            <tr class="border-b-[0.5px] border-tan text-xs text-muted uppercase tracking-wider bg-vanilla/30">
+              <th class="py-3 px-4">Product Code</th>
+              <th class="py-3 px-4">Product Variant</th>
+              <th class="py-3 px-4 text-right">Good Packets</th>
+              <th class="py-3 px-4 text-right">Material Cost</th>
+              <th class="py-3 px-4 text-right">Overhead Cost</th>
+              <th class="py-3 px-4 text-right">Cost / Packet</th>
+              <th class="py-3 px-4 text-right">Selling Price</th>
+              <th class="py-3 px-4 text-right">Margin / Pkt</th>
+              <th class="py-3 px-4 text-center">Gross Margin %</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-[0.5px] divide-tan text-xs">
+            {% for p in products %}
+            <tr class="hover:bg-vanilla/40 transition-colors">
+              <td class="py-3.5 px-4 font-bold text-ink">{{ p.product_code }}</td>
+              <td class="py-3.5 px-4 font-sans font-medium text-ink">{{ p.product_name }}</td>
+              <td class="py-3.5 px-4 text-right font-bold text-ink">{{ p.total_good_packets }}</td>
+              <td class="py-3.5 px-4 text-right text-muted">₹{{ p.total_material_cost }}</td>
+              <td class="py-3.5 px-4 text-right text-muted">₹{{ p.total_overhead_cost }}</td>
+              <td class="py-3.5 px-4 text-right font-bold text-ink text-sm">₹{{ p.avg_cost_per_packet }}</td>
+              <td class="py-3.5 px-4 text-right text-ink font-semibold">₹{{ p.selling_price }}</td>
+              <td class="py-3.5 px-4 text-right font-bold text-sylvan-dark text-sm">₹{{ p.margin_amount }}</td>
+              <td class="py-3.5 px-4 text-center">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+                  {{ p.margin_percent }}%
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked Cards -->
+      <div class="md:hidden divide-y-[0.5px] divide-tan">
+        {% for p in products %}
+        <div class="p-4 space-y-2.5 font-mono text-xs">
+          <div class="flex items-center justify-between font-bold">
+            <span class="text-ink text-sm">{{ p.product_name }}</span>
+            <span class="text-sylvan-dark font-bold text-sm">{{ p.margin_percent }}% margin</span>
+          </div>
+          <div class="text-muted">{{ p.product_code }} &bull; {{ p.total_good_packets }} pkts produced</div>
+          <div class="grid grid-cols-2 gap-2 bg-vanilla/40 p-2.5 rounded-lg border-[0.5px] border-tan">
+            <div>Cost/Pkt: <strong class="text-ink">₹{{ p.avg_cost_per_packet }}</strong></div>
+            <div>Price: <strong class="text-ink">₹{{ p.selling_price }}</strong></div>
+            <div>Margin: <strong class="text-sylvan-dark">₹{{ p.margin_amount }}</strong></div>
+            <div>Total Cost: <strong>₹{{ p.total_cost }}</strong></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="p-8 text-center text-muted font-mono text-xs">
+        No production costing data recorded in the selected date range.
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

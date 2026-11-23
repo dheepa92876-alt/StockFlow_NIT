@@ -1,21 +1,244 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Reports &amp; Analytics · StockFlow{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
-  <div class="flex items-center justify-between pb-4 border-b-[0.5px] border-tan">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
     <div>
-      <h1 class="text-2xl font-bold font-sans text-ink">Reports &amp; Analytics</h1>
-      <p class="text-sm text-muted font-sans mt-0.5">Financial reporting, GST registers, inventory valuation, and ageing.</p>
+      <div class="flex items-center space-x-3">
+        <h1 class="text-2xl font-bold font-sans text-ink">Reports &amp; Financial Analytics</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-amber-100 text-amber-900 border-[0.5px] border-amber-300">
+          Accountant Read-Only
+        </span>
+      </div>
+      <p class="text-sm text-muted font-sans mt-0.5">
+        Financial reporting, GST registers, real-time ledger summaries, and customer ageing.
+      </p>
     </div>
-    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-900 border-[0.5px] border-amber-300">
-      Accountant Read-Only
-    </span>
   </div>
 
-  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-6">
-    <p class="text-sm text-muted">Purchase register, GSTR-1 sales tax summary, and customer balance ageing.</p>
+  <!-- Sub Navigation -->
+  {% include "reports/partials/subnav.html" %}
+
+  <!-- KPI Overview Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <!-- Net Sales -->
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-1">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-mono uppercase text-muted">Net Sales (All Time)</span>
+        <span class="text-xs font-mono text-sylvan font-semibold">{{ sales_totals.invoices_count }} invoices</span>
+      </div>
+      <div class="text-3xl font-bold font-mono text-ink">₹{{ sales_totals.net_total }}</div>
+      <p class="text-xs text-muted">Gross: ₹{{ sales_totals.gross_total }} - Credits: ₹{{ sales_totals.total_credits }}</p>
+    </div>
+
+    <!-- Purchases -->
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-1">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-mono uppercase text-muted">Total Purchases</span>
+        <span class="text-xs font-mono text-muted">{{ purchase_totals.count }} receipts</span>
+      </div>
+      <div class="text-3xl font-bold font-mono text-ink">₹{{ purchase_totals.total_amount }}</div>
+      <p class="text-xs text-muted">Taxable: ₹{{ purchase_totals.total_taxable }} + Tax: ₹{{ purchase_totals.total_tax }}</p>
+    </div>
+
+    <!-- Customer Outstanding -->
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-1">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-mono uppercase text-muted">Net Outstanding</span>
+        <span class="text-xs font-mono text-muted">{{ outstanding_totals.customer_count }} customers</span>
+      </div>
+      <div class="text-3xl font-bold font-mono text-sylvan-dark">₹{{ outstanding_totals.total_outstanding }}</div>
+      <p class="text-xs text-muted">Billed: ₹{{ outstanding_totals.total_billed }} - Recv: ₹{{ outstanding_totals.total_collected }}</p>
+    </div>
   </div>
+
+  <!-- Reports Grid Directory -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    <!-- Sales Register -->
+    <a href="{% url 'report_sales_register' %}" class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm hover:border-sylvan hover:shadow-md transition-all group flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-matcha-light/60 flex items-center justify-center text-matcha-dark group-hover:bg-sylvan group-hover:text-vanilla transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <h2 class="text-base font-bold text-ink">Sales Register</h2>
+        </div>
+        <p class="text-xs text-muted">Detailed chronological tax invoice list with GST breakdown, round-off, and credit note deductions.</p>
+      </div>
+      <div class="pt-4 flex items-center text-xs font-semibold text-sylvan group-hover:translate-x-1 transition-transform">
+        <span>View Register &rarr;</span>
+      </div>
+    </a>
+
+    <!-- Customer-wise Sales -->
+    <a href="{% url 'report_customer_sales' %}" class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm hover:border-sylvan hover:shadow-md transition-all group flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-matcha-light/60 flex items-center justify-center text-matcha-dark group-hover:bg-sylvan group-hover:text-vanilla transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+          </div>
+          <h2 class="text-base font-bold text-ink">Customer-wise Sales</h2>
+        </div>
+        <p class="text-xs text-muted">Cumulative sales totals, GST analysis, and credit deductions summarized by retailer and distributor.</p>
+      </div>
+      <div class="pt-4 flex items-center text-xs font-semibold text-sylvan group-hover:translate-x-1 transition-transform">
+        <span>View Customer Sales &rarr;</span>
+      </div>
+    </a>
+
+    <!-- Product-wise Sales -->
+    <a href="{% url 'report_product_sales' %}" class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm hover:border-sylvan hover:shadow-md transition-all group flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-matcha-light/60 flex items-center justify-center text-matcha-dark group-hover:bg-sylvan group-hover:text-vanilla transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+          </div>
+          <h2 class="text-base font-bold text-ink">Product-wise Sales</h2>
+        </div>
+        <p class="text-xs text-muted">Quantity and revenue breakdown by finished product variant, including average selling rates.</p>
+      </div>
+      <div class="pt-4 flex items-center text-xs font-semibold text-sylvan group-hover:translate-x-1 transition-transform">
+        <span>View Product Sales &rarr;</span>
+      </div>
+    </a>
+
+    <!-- Purchase Register -->
+    <a href="{% url 'report_purchase_register' %}" class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm hover:border-sylvan hover:shadow-md transition-all group flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-matcha-light/60 flex items-center justify-center text-matcha-dark group-hover:bg-sylvan group-hover:text-vanilla transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-2m-4-1v8m0 0l3-3m-3 3L9 8m-5 5h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293h3.172a1 1 0 00.707-.293l2.414-2.414A1 1 0 0117.414 13H20" />
+            </svg>
+          </div>
+          <h2 class="text-base font-bold text-ink">Purchase Register</h2>
+        </div>
+        <p class="text-xs text-muted">Inward procurement entries for raw materials and packaging, input tax credit totals, and vendor details.</p>
+      </div>
+      <div class="pt-4 flex items-center text-xs font-semibold text-sylvan group-hover:translate-x-1 transition-transform">
+        <span>View Purchases &rarr;</span>
+      </div>
+    </a>
+
+    <!-- Stock Summary -->
+    <a href="{% url 'report_stock_summary' %}" class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm hover:border-sylvan hover:shadow-md transition-all group flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-matcha-light/60 flex items-center justify-center text-matcha-dark group-hover:bg-sylvan group-hover:text-vanilla transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <h2 class="text-base font-bold text-ink">Stock Summary</h2>
+        </div>
+        <p class="text-xs text-muted">Material balances across raw, packaging, and finished goods: Opening, Receipts, Issues, Adjustments, Closing.</p>
+      </div>
+      <div class="pt-4 flex items-center text-xs font-semibold text-sylvan group-hover:translate-x-1 transition-transform">
+        <span>View Stock Summary &rarr;</span>
+      </div>
+    </a>
+
+    <!-- Stock Ledger per Item -->
+    <a href="{% url 'report_stock_ledger' %}" class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm hover:border-sylvan hover:shadow-md transition-all group flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-matcha-light/60 flex items-center justify-center text-matcha-dark group-hover:bg-sylvan group-hover:text-vanilla transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <h2 class="text-base font-bold text-ink">Stock Ledger per Item</h2>
+        </div>
+        <p class="text-xs text-muted">Chronological audit ledger per SKU with source documents, batch/lot tracking, and running balances.</p>
+      </div>
+      <div class="pt-4 flex items-center text-xs font-semibold text-sylvan group-hover:translate-x-1 transition-transform">
+        <span>View Stock Ledger &rarr;</span>
+      </div>
+    </a>
+
+    <!-- Production Report -->
+    <a href="{% url 'report_production' %}" class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm hover:border-sylvan hover:shadow-md transition-all group flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-matcha-light/60 flex items-center justify-center text-matcha-dark group-hover:bg-sylvan group-hover:text-vanilla transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+            </svg>
+          </div>
+          <h2 class="text-base font-bold text-ink">Production Report</h2>
+        </div>
+        <p class="text-xs text-muted">Recipe adherence, planned vs actual material usage, batch output yield %, and floor wastage analysis.</p>
+      </div>
+      <div class="pt-4 flex items-center text-xs font-semibold text-sylvan group-hover:translate-x-1 transition-transform">
+        <span>View Production Report &rarr;</span>
+      </div>
+    </a>
+
+    <!-- Collections -->
+    <a href="{% url 'report_collections' %}" class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm hover:border-sylvan hover:shadow-md transition-all group flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-matcha-light/60 flex items-center justify-center text-matcha-dark group-hover:bg-sylvan group-hover:text-vanilla transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+          </div>
+          <h2 class="text-base font-bold text-ink">Collections Register</h2>
+        </div>
+        <p class="text-xs text-muted">Cash, UPI, NEFT, and Cheque payment entries received and allocated to customer invoices.</p>
+      </div>
+      <div class="pt-4 flex items-center text-xs font-semibold text-sylvan group-hover:translate-x-1 transition-transform">
+        <span>View Collections &rarr;</span>
+      </div>
+    </a>
+
+    <!-- Customer Ageing -->
+    <a href="{% url 'report_ageing' %}" class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm hover:border-sylvan hover:shadow-md transition-all group flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-matcha-light/60 flex items-center justify-center text-matcha-dark group-hover:bg-sylvan group-hover:text-vanilla transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h2 class="text-base font-bold text-ink">Ageing &amp; Outstanding</h2>
+        </div>
+        <p class="text-xs text-muted">Accounts receivable ageing buckets (0-30, 31-60, 61-90, 90+ days) per customer based on invoice dates.</p>
+      </div>
+      <div class="pt-4 flex items-center text-xs font-semibold text-sylvan group-hover:translate-x-1 transition-transform">
+        <span>View Ageing &rarr;</span>
+      </div>
+    </a>
+
+    <!-- Product Costing & Margins -->
+    <a href="{% url 'report_product_costing' %}" class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm hover:border-sylvan hover:shadow-md transition-all group flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-matcha-light/60 flex items-center justify-center text-matcha-dark group-hover:bg-sylvan group-hover:text-vanilla transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+          </div>
+          <h2 class="text-base font-bold text-ink">Costing &amp; Margins</h2>
+        </div>
+        <p class="text-xs text-muted">Manufacturing cost per packet, material and overhead breakdown, active selling price, and gross margin %.</p>
+      </div>
+      <div class="pt-4 flex items-center text-xs font-semibold text-sylvan group-hover:translate-x-1 transition-transform">
+        <span>View Costing &rarr;</span>
+      </div>
+    </a>
+  </div>
+
 </div>
 {% endblock %}

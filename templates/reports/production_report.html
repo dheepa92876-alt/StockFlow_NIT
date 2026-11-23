@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Production Report · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <div class="flex items-center space-x-3">
+        <h1 class="text-2xl font-bold font-sans text-ink">Production Execution Report</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+          BOM Adherence &bull; Yield &bull; Variances
+        </span>
+      </div>
+      <p class="text-sm text-muted font-sans mt-0.5">
+        Planned vs actual consumption, manufacturing yield, packaging wastage, and tolerance variance flags.
+      </p>
+    </div>
+  </div>
+
+  <!-- Sub Navigation -->
+  {% include "reports/partials/subnav.html" %}
+
+  <!-- Date Range Filter -->
+  {% include "reports/partials/date_filter.html" %}
+
+  <!-- KPI Summary Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Total Batches Produced</span>
+      <div class="text-2xl font-bold font-mono text-ink">{{ totals.total_batches }}</div>
+      <p class="text-[11px] text-muted">{{ totals.total_runs }} run(s) executed</p>
+    </div>
+
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Good Finished Output</span>
+      <div class="text-2xl font-bold font-mono text-ink">{{ totals.total_good_output }}</div>
+      <p class="text-[11px] text-muted">Expected: {{ totals.total_expected_output }} pkts</p>
+    </div>
+
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Overall Yield Variance</span>
+      <div class="text-2xl font-bold font-mono {% if totals.overall_yield_variance < -3 or totals.overall_yield_variance > 3 %}text-red-700{% else %}text-sylvan-dark{% endif %}">
+        {% if totals.overall_yield_variance >= 0 %}+{% endif %}{{ totals.overall_yield_variance }}%
+      </div>
+      <p class="text-[11px] text-muted">{{ totals.flagged_runs_count }} flagged run(s)</p>
+    </div>
+
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Total Overheads</span>
+      <div class="text-2xl font-bold font-mono text-ink">₹{{ totals.total_overheads }}</div>
+      <p class="text-[11px] text-muted">Labour + Power/Gas</p>
+    </div>
+  </div>
+
+  <!-- 1. Planned vs Actual Material Consumption Table -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden space-y-0">
+    <div class="px-5 py-3.5 border-b-[0.5px] border-tan flex items-center justify-between bg-vanilla/20">
+      <div>
+        <h2 class="text-base font-bold text-ink">Material &amp; Packaging Consumption (Planned vs Actual)</h2>
+        <p class="text-xs text-muted">Cumulative BOM standard requirements versus actual floor issues across all runs.</p>
+      </div>
+      <span class="text-xs font-mono text-muted">{{ materials_summary|length }} component SKU(s)</span>
+    </div>
+
+    {% if materials_summary %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse font-mono text-sm">
+          <thead>
+            <tr class="border-b-[0.5px] border-tan text-xs text-muted uppercase tracking-wider bg-vanilla/30">
+              <th class="py-3 px-4">Item Component</th>
+              <th class="py-3 px-4 text-right">Planned Total</th>
+              <th class="py-3 px-4 text-right">Actual Issued Total</th>
+              <th class="py-3 px-4 text-center">Variance %</th>
+              <th class="py-3 px-4 text-center">Flagged Runs</th>
+              <th class="py-3 px-4 text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-[0.5px] divide-tan text-xs">
+            {% for m in materials_summary %}
+            <tr class="hover:bg-vanilla/40 transition-colors">
+              <td class="py-3.5 px-4 font-sans">
+                <span class="font-bold text-ink">{{ m.name }}</span>
+                <span class="block text-[11px] font-mono text-muted">{{ m.code }}</span>
+              </td>
+              <td class="py-3.5 px-4 text-right text-muted">
+                {{ m.planned_qty|floatformat:2 }} {{ m.unit }}
+              </td>
+              <td class="py-3.5 px-4 text-right font-bold text-ink">
+                {{ m.issued_qty|floatformat:2 }} {{ m.unit }}
+              </td>
+              <td class="py-3.5 px-4 text-center font-bold">
+                <span class="{% if m.variance_percent > 3 or m.variance_percent < -3 %}text-red-700{% elif m.variance_percent != 0 %}text-amber-800{% else %}text-muted{% endif %}">
+                  {% if m.variance_percent >= 0 %}+{% endif %}{{ m.variance_percent }}%
+                </span>
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                {% if m.flagged_count > 0 %}
+                  <span class="px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-900 border-[0.5px] border-red-300">
+                    {{ m.flagged_count }} run(s)
+                  </span>
+                {% else %}
+                  <span class="text-muted">&mdash;</span>
+                {% endif %}
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                {% if m.flagged_count > 0 %}
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-bold bg-red-100 text-red-900 border-[0.5px] border-red-300">
+                    Variance Alert
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+                    OK
+                  </span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="p-8 text-center text-muted font-mono text-xs">
+        No material consumption recorded in the selected period.
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- 2. Individual Runs Breakdown Table -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden space-y-0">
+    <div class="px-5 py-3.5 border-b-[0.5px] border-tan flex items-center justify-between bg-vanilla/20">
+      <h2 class="text-base font-bold text-ink">Production Runs &amp; Yield Variances</h2>
+      <span class="text-xs font-mono text-muted">{{ runs|length }} run{{ runs|length|pluralize }}</span>
+    </div>
+
+    {% if runs %}
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse font-mono text-sm">
+          <thead>
+            <tr class="border-b-[0.5px] border-tan text-xs text-muted uppercase tracking-wider bg-vanilla/30">
+              <th class="py-3 px-4">Run No.</th>
+              <th class="py-3 px-4">Date</th>
+              <th class="py-3 px-4">Product</th>
+              <th class="py-3 px-4 text-center">Batches</th>
+              <th class="py-3 px-4 text-right">Good Output</th>
+              <th class="py-3 px-4 text-right">Expected</th>
+              <th class="py-3 px-4 text-center">Yield Variance</th>
+              <th class="py-3 px-4 text-right">Labour (₹)</th>
+              <th class="py-3 px-4 text-right">Power/Gas (₹)</th>
+              <th class="py-3 px-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-[0.5px] divide-tan text-xs">
+            {% for r in runs %}
+            <tr class="hover:bg-vanilla/40 transition-colors">
+              <td class="py-3 px-4 font-bold text-ink">
+                <a href="{% url 'production_run_detail' r.id %}" class="hover:text-sylvan">{{ r.run_no }}</a>
+              </td>
+              <td class="py-3 px-4 text-muted">{{ r.run_date|date:"d M Y" }}</td>
+              <td class="py-3 px-4 font-sans font-medium text-ink">{{ r.product.name }}</td>
+              <td class="py-3 px-4 text-center font-bold">{{ r.batches }}</td>
+              <td class="py-3 px-4 text-right font-bold text-ink">{{ r.actual_good_output }} pkts</td>
+              <td class="py-3 px-4 text-right text-muted">{{ r.expected_output }} pkts</td>
+              <td class="py-3 px-4 text-center">
+                {% if r.yield_flagged %}
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-900 border-[0.5px] border-red-300">
+                    {{ r.yield_variance_percent }}%
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+                    {{ r.yield_variance_percent }}%
+                  </span>
+                {% endif %}
+              </td>
+              <td class="py-3 px-4 text-right text-muted">₹{{ r.labour_cost }}</td>
+              <td class="py-3 px-4 text-right text-muted">₹{{ r.power_gas_cost }}</td>
+              <td class="py-3 px-4 text-right font-sans">
+                <a href="{% url 'production_run_detail' r.id %}" class="text-xs text-sylvan font-semibold hover:underline min-h-tap inline-flex items-center">
+                  Detail &rarr;
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked Cards -->
+      <div class="md:hidden divide-y-[0.5px] divide-tan">
+        {% for r in runs %}
+        <div class="p-4 space-y-2 font-mono text-xs">
+          <div class="flex items-center justify-between font-bold">
+            <a href="{% url 'production_run_detail' r.id %}" class="text-ink hover:text-sylvan">{{ r.run_no }}</a>
+            <span class="{% if r.yield_flagged %}text-red-700{% else %}text-sylvan-dark{% endif %}">{{ r.yield_variance_percent }}%</span>
+          </div>
+          <div class="text-sm font-sans font-medium text-ink">{{ r.product.name }} &bull; {{ r.batches }} batch(es)</div>
+          <div class="flex justify-between items-center bg-vanilla/40 p-2 rounded border-[0.5px] border-tan">
+            <span>Good: <strong>{{ r.actual_good_output }} pkts</strong></span>
+            <span>Labour: <strong>₹{{ r.labour_cost }}</strong></span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- 3. Wastage Notes & Floor Observations -->
+  {% if wastage_entries %}
+  <div class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-3">
+    <h2 class="text-base font-bold text-ink flex items-center">
+      <span class="w-2.5 h-2.5 rounded-full bg-amber-500 mr-2"></span>
+      Packaging Wastage &amp; Floor Notes
+    </h2>
+    <div class="space-y-2.5">
+      {% for w in wastage_entries %}
+      <div class="p-3 rounded-lg bg-vanilla/40 border-[0.5px] border-tan text-xs space-y-1">
+        <div class="flex items-center justify-between font-mono font-semibold text-ink">
+          <span>Run #{{ w.run_no }} &bull; {{ w.product_name }}</span>
+          <span class="text-muted">{{ w.run_date|date:"d M Y" }}</span>
+        </div>
+        <p class="text-muted font-sans">{{ w.notes }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

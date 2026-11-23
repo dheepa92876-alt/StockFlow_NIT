@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Stock Summary · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <div class="flex items-center space-x-3">
+        <h1 class="text-2xl font-bold font-sans text-ink">Inventory Stock Summary</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+          Raw &bull; Packaging &bull; Finished
+        </span>
+      </div>
+      <p class="text-sm text-muted font-sans mt-0.5">
+        Rule 3 &amp; 4: Balance is derived strictly from the StockMovement ledger. Opening, Receipts, Issues, Adjustments, and Closing.
+      </p>
+    </div>
+  </div>
+
+  <!-- Sub Navigation -->
+  {% include "reports/partials/subnav.html" %}
+
+  <!-- Category & Date Range Filter -->
+  <div class="space-y-3">
+    <!-- Category Filter Pills -->
+    <div class="flex items-center space-x-2 text-xs font-medium">
+      <span class="text-muted font-mono uppercase text-[11px] mr-1">Category:</span>
+      <a href="?{% if date_from %}date_from={{ date_from }}&amp;{% endif %}{% if date_to %}date_to={{ date_to }}&amp;{% endif %}"
+         class="px-3 py-1.5 rounded-lg border-[0.5px] border-tan min-h-tap inline-flex items-center {% if not selected_type %}bg-sylvan text-vanilla font-bold{% else %}bg-paper text-ink hover:bg-vanilla{% endif %}">
+        All Items
+      </a>
+      <a href="?type=RAW{% if date_from %}&amp;date_from={{ date_from }}{% endif %}{% if date_to %}&amp;date_to={{ date_to }}{% endif %}"
+         class="px-3 py-1.5 rounded-lg border-[0.5px] border-tan min-h-tap inline-flex items-center {% if selected_type == 'RAW' %}bg-sylvan text-vanilla font-bold{% else %}bg-paper text-ink hover:bg-vanilla{% endif %}">
+        Raw Materials
+      </a>
+      <a href="?type=PACKAGING{% if date_from %}&amp;date_from={{ date_from }}{% endif %}{% if date_to %}&amp;date_to={{ date_to }}{% endif %}"
+         class="px-3 py-1.5 rounded-lg border-[0.5px] border-tan min-h-tap inline-flex items-center {% if selected_type == 'PACKAGING' %}bg-sylvan text-vanilla font-bold{% else %}bg-paper text-ink hover:bg-vanilla{% endif %}">
+        Packaging
+      </a>
+      <a href="?type=FINISHED{% if date_from %}&amp;date_from={{ date_from }}{% endif %}{% if date_to %}&amp;date_to={{ date_to }}{% endif %}"
+         class="px-3 py-1.5 rounded-lg border-[0.5px] border-tan min-h-tap inline-flex items-center {% if selected_type == 'FINISHED' %}bg-sylvan text-vanilla font-bold{% else %}bg-paper text-ink hover:bg-vanilla{% endif %}">
+        Finished Goods
+      </a>
+    </div>
+
+    <!-- Date Range Filter -->
+    {% include "reports/partials/date_filter.html" %}
+  </div>
+
+  <!-- Stock Summary Table (Desktop) / Cards (Mobile) -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b-[0.5px] border-tan flex items-center justify-between bg-vanilla/20">
+      <h2 class="text-base font-bold text-ink">Material &amp; Product Stock Balances</h2>
+      <span class="text-xs font-mono text-muted">{{ rows|length }} SKU{{ rows|length|pluralize }}</span>
+    </div>
+
+    {% if rows %}
+      <!-- Desktop Table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse font-mono text-sm">
+          <thead>
+            <tr class="border-b-[0.5px] border-tan text-xs text-muted uppercase tracking-wider bg-vanilla/30">
+              <th class="py-3 px-3">SKU Code</th>
+              <th class="py-3 px-3">Item Name</th>
+              <th class="py-3 px-3">Type</th>
+              <th class="py-3 px-3 text-right">Opening</th>
+              <th class="py-3 px-3 text-right text-sylvan-dark">+ Receipts</th>
+              <th class="py-3 px-3 text-right text-red-700">&minus; Issues</th>
+              <th class="py-3 px-3 text-right">&plusmn; Adjust</th>
+              <th class="py-3 px-3 text-right">Closing (Display)</th>
+              <th class="py-3 px-3 text-right">Base Balance</th>
+              <th class="py-3 px-3 text-right">Ledger</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-[0.5px] divide-tan text-xs">
+            {% for r in rows %}
+            <tr class="hover:bg-vanilla/40 transition-colors">
+              <td class="py-3 px-3 font-bold text-ink">
+                <a href="{% url 'report_stock_ledger' %}?item={{ r.item.id }}" class="hover:text-sylvan">
+                  {{ r.code }}
+                </a>
+              </td>
+              <td class="py-3 px-3 font-sans font-medium text-ink">{{ r.name }}</td>
+              <td class="py-3 px-3 font-sans text-muted">
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] bg-vanilla text-ink border-[0.5px] border-tan">
+                  {{ r.type_display }}
+                </span>
+              </td>
+              <td class="py-3 px-3 text-right text-muted">{{ r.opening_display|floatformat:2 }} {{ r.display_unit }}</td>
+              <td class="py-3 px-3 text-right text-sylvan-dark font-medium">+{{ r.receipts_display|floatformat:2 }}</td>
+              <td class="py-3 px-3 text-right text-red-700 font-medium">{% if r.issues > 0 %}-{{ r.issues_display|floatformat:2 }}{% else %}0.00{% endif %}</td>
+              <td class="py-3 px-3 text-right text-muted">{% if r.adjustments != 0 %}{{ r.adjustments_display|floatformat:2 }}{% else %}0.00{% endif %}</td>
+              <td class="py-3 px-3 text-right font-bold text-ink text-sm">
+                {{ r.closing_display|floatformat:2 }} <span class="text-xs font-normal text-muted">{{ r.display_unit }}</span>
+              </td>
+              <td class="py-3 px-3 text-right text-muted text-[11px]">
+                {{ r.closing_balance|floatformat:2 }} {{ r.base_unit }}
+              </td>
+              <td class="py-3 px-3 text-right">
+                <a href="{% url 'report_stock_ledger' %}?item={{ r.item.id }}"
+                   class="inline-flex items-center px-2 py-1 rounded text-[11px] font-sans font-medium text-ink bg-vanilla hover:bg-tan border-[0.5px] border-tan min-h-tap">
+                  Audit &rarr;
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked Cards -->
+      <div class="md:hidden divide-y-[0.5px] divide-tan">
+        {% for r in rows %}
+        <div class="p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono font-bold text-ink">{{ r.code }}</span>
+            <span class="font-mono font-bold text-sylvan-dark text-base">{{ r.closing_display|floatformat:2 }} {{ r.display_unit }}</span>
+          </div>
+          <div class="text-sm font-sans font-medium text-ink">{{ r.name }}</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono bg-vanilla/40 p-2.5 rounded-lg border-[0.5px] border-tan">
+            <div>Opening: <strong>{{ r.opening_display|floatformat:2 }}</strong></div>
+            <div>Inward: <strong class="text-sylvan-dark">+{{ r.receipts_display|floatformat:2 }}</strong></div>
+            <div>Issues: <strong class="text-red-700">-{{ r.issues_display|floatformat:2 }}</strong></div>
+            <div>Base: <strong>{{ r.closing_balance|floatformat:2 }} {{ r.base_unit }}</strong></div>
+          </div>
+          <div class="pt-1">
+            <a href="{% url 'report_stock_ledger' %}?item={{ r.item.id }}"
+               class="inline-flex items-center justify-center w-full min-h-tap px-3 py-1.5 rounded-lg text-xs font-medium text-ink bg-vanilla hover:bg-tan border-[0.5px] border-tan">
+              View Detailed Ledger &rarr;
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="p-8 text-center text-muted font-mono text-xs">
+        No stock items found matching the selected filter.
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

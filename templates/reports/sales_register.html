@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sales Register · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <div class="flex items-center space-x-3">
+        <h1 class="text-2xl font-bold font-sans text-ink">GST Sales Register</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+          Outward Supplies
+        </span>
+      </div>
+      <p class="text-sm text-muted font-sans mt-0.5">
+        Chronological record of posted tax invoices and credit notes. All math derived strictly from invoices and credit notes.
+      </p>
+    </div>
+  </div>
+
+  <!-- Sub Navigation -->
+  {% include "reports/partials/subnav.html" %}
+
+  <!-- Date Range Filter -->
+  {% include "reports/partials/date_filter.html" %}
+
+  <!-- KPI Summary Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Taxable Value</span>
+      <div class="text-2xl font-bold font-mono text-ink">₹{{ totals.gross_taxable }}</div>
+      <p class="text-[11px] text-muted">{{ totals.invoices_count }} invoice(s)</p>
+    </div>
+
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Total Tax (GST)</span>
+      <div class="text-2xl font-bold font-mono text-ink">₹{{ totals.gross_tax }}</div>
+      <p class="text-[11px] text-muted">CGST + SGST + IGST</p>
+    </div>
+
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Credit Notes</span>
+      <div class="text-2xl font-bold font-mono text-red-700">₹{{ totals.total_credits }}</div>
+      <p class="text-[11px] text-muted">{{ totals.credit_notes_count }} credit note(s)</p>
+    </div>
+
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-sylvan-dark">Net Sales Total</span>
+      <div class="text-2xl font-bold font-mono text-sylvan-dark">₹{{ totals.net_total }}</div>
+      <p class="text-[11px] text-muted">Invoices - Credit Notes</p>
+    </div>
+  </div>
+
+  <!-- Invoices Table (Desktop md+) / Cards (Mobile) -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden space-y-0">
+    <div class="px-5 py-3.5 border-b-[0.5px] border-tan flex items-center justify-between bg-vanilla/20">
+      <h2 class="text-base font-bold text-ink">Tax Invoices</h2>
+      <span class="text-xs font-mono text-muted">{{ invoices|length }} invoice{{ invoices|length|pluralize }}</span>
+    </div>
+
+    {% if invoices %}
+      <!-- Desktop Table (md+) -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse font-mono text-sm">
+          <thead>
+            <tr class="border-b-[0.5px] border-tan text-xs text-muted uppercase tracking-wider bg-vanilla/30">
+              <th class="py-3 px-3">Invoice No</th>
+              <th class="py-3 px-3">Date</th>
+              <th class="py-3 px-3">Customer</th>
+              <th class="py-3 px-3">State / POS</th>
+              <th class="py-3 px-3 text-right">Taxable</th>
+              <th class="py-3 px-3 text-right">CGST</th>
+              <th class="py-3 px-3 text-right">SGST</th>
+              <th class="py-3 px-3 text-right">IGST</th>
+              <th class="py-3 px-3 text-right">R.Off</th>
+              <th class="py-3 px-3 text-right">Grand Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-[0.5px] divide-tan text-xs">
+            {% for inv in invoices %}
+            <tr class="hover:bg-vanilla/40 transition-colors">
+              <td class="py-3 px-3 font-semibold text-ink">
+                <a href="{% url 'invoice_detail' inv.id %}" class="hover:text-sylvan">{{ inv.invoice_no }}</a>
+              </td>
+              <td class="py-3 px-3 text-muted">{{ inv.invoice_date|date:"d M Y" }}</td>
+              <td class="py-3 px-3 font-sans">
+                <span class="font-medium text-ink">{{ inv.customer_name_snapshot|default:inv.customer.name }}</span>
+                {% if inv.gstin_snapshot %}
+                <span class="block text-[11px] font-mono text-muted">{{ inv.gstin_snapshot }}</span>
+                {% endif %}
+              </td>
+              <td class="py-3 px-3 font-sans text-muted">
+                {{ inv.place_of_supply|default:inv.customer_state }}
+              </td>
+              <td class="py-3 px-3 text-right text-ink">₹{{ inv.taxable_total }}</td>
+              <td class="py-3 px-3 text-right text-muted">₹{{ inv.cgst_total }}</td>
+              <td class="py-3 px-3 text-right text-muted">₹{{ inv.sgst_total }}</td>
+              <td class="py-3 px-3 text-right text-muted">₹{{ inv.igst_total }}</td>
+              <td class="py-3 px-3 text-right text-muted">{{ inv.round_off }}</td>
+              <td class="py-3 px-3 text-right font-bold text-ink">₹{{ inv.grand_total }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-tan bg-vanilla/40 font-bold text-xs">
+              <td colspan="4" class="py-3 px-3 text-ink font-sans uppercase">Total Invoices Billed:</td>
+              <td class="py-3 px-3 text-right text-ink">₹{{ totals.gross_taxable }}</td>
+              <td class="py-3 px-3 text-right text-ink">₹{{ totals.gross_cgst }}</td>
+              <td class="py-3 px-3 text-right text-ink">₹{{ totals.gross_sgst }}</td>
+              <td class="py-3 px-3 text-right text-ink">₹{{ totals.gross_igst }}</td>
+              <td class="py-3 px-3 text-right text-muted">{{ totals.gross_round_off }}</td>
+              <td class="py-3 px-3 text-right text-sylvan-dark font-bold text-sm">₹{{ totals.gross_total }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked Cards -->
+      <div class="md:hidden divide-y-[0.5px] divide-tan">
+        {% for inv in invoices %}
+        <div class="p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <a href="{% url 'invoice_detail' inv.id %}" class="font-mono font-bold text-ink hover:text-sylvan">
+              {{ inv.invoice_no }}
+            </a>
+            <span class="font-mono font-bold text-ink">₹{{ inv.grand_total }}</span>
+          </div>
+          <div class="text-sm">
+            <div class="font-medium text-ink">{{ inv.customer_name_snapshot|default:inv.customer.name }}</div>
+            <div class="text-xs font-mono text-muted">{{ inv.invoice_date|date:"d M Y" }} &bull; {{ inv.place_of_supply|default:inv.customer_state }}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono bg-vanilla/40 p-2.5 rounded-lg border-[0.5px] border-tan">
+            <div>Taxable: <strong>₹{{ inv.taxable_total }}</strong></div>
+            <div class="text-right">Tax: <strong>₹{{ inv.cgst_total|add:inv.sgst_total|add:inv.igst_total }}</strong></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="p-8 text-center text-muted font-mono text-xs">
+        No posted invoices found in the selected date range.
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Credit Notes Section (Deductions) -->
+  {% if credit_notes %}
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden space-y-0">
+    <div class="px-5 py-3.5 border-b-[0.5px] border-tan flex items-center justify-between bg-red-50/40">
+      <h2 class="text-base font-bold text-red-900">Credit Notes (Sales Returns / Adjustments)</h2>
+      <span class="text-xs font-mono text-red-700">Total Deductions: ₹{{ totals.total_credits }}</span>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full text-left border-collapse font-mono text-xs">
+        <thead>
+          <tr class="border-b-[0.5px] border-tan text-muted uppercase tracking-wider bg-vanilla/30">
+            <th class="py-2.5 px-3">CN Number</th>
+            <th class="py-2.5 px-3">Date</th>
+            <th class="py-2.5 px-3">Against Invoice</th>
+            <th class="py-2.5 px-3">Customer</th>
+            <th class="py-2.5 px-3">Reason</th>
+            <th class="py-2.5 px-3 text-right">Credit Amount</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan">
+          {% for cn in credit_notes %}
+          <tr class="hover:bg-vanilla/40">
+            <td class="py-2.5 px-3 font-semibold text-red-800">{{ cn.credit_note_no }}</td>
+            <td class="py-2.5 px-3 text-muted">{{ cn.date|date:"d M Y" }}</td>
+            <td class="py-2.5 px-3 font-semibold text-ink">{{ cn.invoice.invoice_no }}</td>
+            <td class="py-2.5 px-3 font-sans text-ink">{{ cn.customer.name }}</td>
+            <td class="py-2.5 px-3 font-sans text-muted text-xs">{{ cn.reason|truncatewords:6 }}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-red-700">-₹{{ cn.amount }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div class="md:hidden divide-y-[0.5px] divide-tan">
+      {% for cn in credit_notes %}
+      <div class="p-3 text-xs font-mono space-y-1">
+        <div class="flex justify-between font-bold">
+          <span class="text-red-800">{{ cn.credit_note_no }}</span>
+          <span class="text-red-700">-₹{{ cn.amount }}</span>
+        </div>
+        <div class="text-muted font-sans">{{ cn.customer.name }} &bull; Against {{ cn.invoice.invoice_no }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Reconciliation Summary Card (Rule: Sales register total = Invoices - Credit Notes) -->
+  <div class="p-5 rounded-xl bg-vanilla/60 border-[1px] border-tan flex flex-col sm:flex-row sm:items-center justify-between gap-4 font-mono text-sm">
+    <div class="space-y-0.5">
+      <span class="text-xs uppercase text-muted font-semibold">Sales Register Reconciliation</span>
+      <p class="text-xs text-muted font-sans">
+        Gross Posted Invoices (₹{{ totals.gross_total }}) &minus; Credit Notes (₹{{ totals.total_credits }})
+      </p>
+    </div>
+    <div class="text-right">
+      <span class="text-xs text-muted block">Net Audited Sales:</span>
+      <span class="text-2xl font-bold text-sylvan-dark">₹{{ totals.net_total }}</span>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

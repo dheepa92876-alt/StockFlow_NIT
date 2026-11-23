@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Product-wise Sales · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <div class="flex items-center space-x-3">
+        <h1 class="text-2xl font-bold font-sans text-ink">Product-wise Sales Report</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+          SKU Performance
+        </span>
+      </div>
+      <p class="text-sm text-muted font-sans mt-0.5">
+        Sales quantities, average realization rates, and revenue per finished product variant.
+      </p>
+    </div>
+  </div>
+
+  <!-- Sub Navigation -->
+  {% include "reports/partials/subnav.html" %}
+
+  <!-- Date Range Filter -->
+  {% include "reports/partials/date_filter.html" %}
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">SKUs Sold</span>
+      <div class="text-2xl font-bold font-mono text-ink">{{ totals.product_count }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Total Units Sold</span>
+      <div class="text-2xl font-bold font-mono text-ink">{{ totals.total_quantity }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Taxable Turnover</span>
+      <div class="text-2xl font-bold font-mono text-ink">₹{{ totals.total_taxable }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-sylvan-dark">Total Revenue</span>
+      <div class="text-2xl font-bold font-mono text-sylvan-dark">₹{{ totals.total_sales }}</div>
+    </div>
+  </div>
+
+  <!-- Product Sales Table (Desktop) / Cards (Mobile) -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden">
+    {% if rows %}
+      <!-- Desktop Table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse font-mono text-sm">
+          <thead>
+            <tr class="border-b-[0.5px] border-tan text-xs text-muted uppercase tracking-wider bg-vanilla/30">
+              <th class="py-3 px-4">Product Code</th>
+              <th class="py-3 px-4">Product Name</th>
+              <th class="py-3 px-4 text-right">Quantity Sold</th>
+              <th class="py-3 px-4 text-right">Avg Rate (₹)</th>
+              <th class="py-3 px-4 text-right">Taxable Value</th>
+              <th class="py-3 px-4 text-right">GST Tax</th>
+              <th class="py-3 px-4 text-right">Total Revenue</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-[0.5px] divide-tan text-xs">
+            {% for r in rows %}
+            <tr class="hover:bg-vanilla/40 transition-colors">
+              <td class="py-3.5 px-4 font-bold text-ink">{{ r.code }}</td>
+              <td class="py-3.5 px-4 font-sans font-medium text-ink">{{ r.name }}</td>
+              <td class="py-3.5 px-4 text-right font-bold text-ink">{{ r.quantity_sold }} {{ r.unit }}</td>
+              <td class="py-3.5 px-4 text-right text-muted">₹{{ r.avg_rate }}</td>
+              <td class="py-3.5 px-4 text-right text-ink">₹{{ r.taxable_value }}</td>
+              <td class="py-3.5 px-4 text-right text-muted">₹{{ r.tax_amount }}</td>
+              <td class="py-3.5 px-4 text-right font-bold text-sylvan-dark text-sm">₹{{ r.line_total }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-tan bg-vanilla/40 font-bold text-xs">
+              <td colspan="2" class="py-3.5 px-4 text-ink font-sans uppercase">Total:</td>
+              <td class="py-3.5 px-4 text-right text-ink">{{ totals.total_quantity }}</td>
+              <td class="py-3.5 px-4 text-right text-muted">&mdash;</td>
+              <td class="py-3.5 px-4 text-right text-ink">₹{{ totals.total_taxable }}</td>
+              <td class="py-3.5 px-4 text-right text-muted">₹{{ totals.total_tax }}</td>
+              <td class="py-3.5 px-4 text-right text-sylvan-dark text-sm">₹{{ totals.total_sales }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked Cards -->
+      <div class="md:hidden divide-y-[0.5px] divide-tan">
+        {% for r in rows %}
+        <div class="p-4 space-y-2">
+          <div class="flex items-center justify-between font-mono">
+            <span class="font-bold text-ink">{{ r.code }}</span>
+            <span class="font-bold text-sylvan-dark">₹{{ r.line_total }}</span>
+          </div>
+          <div class="text-sm font-sans font-medium text-ink">{{ r.name }}</div>
+          <div class="flex justify-between items-center text-xs font-mono bg-vanilla/40 p-2 rounded border-[0.5px] border-tan">
+            <span>Qty: <strong>{{ r.quantity_sold }} {{ r.unit }}</strong></span>
+            <span>Avg: <strong>₹{{ r.avg_rate }}</strong></span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="p-8 text-center text-muted font-mono text-xs">
+        No product sales recorded in the selected date range.
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

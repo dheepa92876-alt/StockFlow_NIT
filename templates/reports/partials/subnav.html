@@ -1,0 +1,53 @@
+<!-- Reports Navigation Pills -->
+<div class="overflow-x-auto pb-2 border-b-[0.5px] border-tan">
+  <nav class="flex space-x-2 min-w-max text-xs font-medium">
+    <a href="{% url 'reports_dashboard' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'reports_dashboard' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      Overview
+    </a>
+    <a href="{% url 'report_sales_register' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_sales_register' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      Sales Register
+    </a>
+    <a href="{% url 'report_customer_sales' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_customer_sales' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      Customer Sales
+    </a>
+    <a href="{% url 'report_product_sales' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_product_sales' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      Product Sales
+    </a>
+    <a href="{% url 'report_purchase_register' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_purchase_register' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      Purchase Register
+    </a>
+    <a href="{% url 'report_stock_summary' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_stock_summary' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      Stock Summary
+    </a>
+    <a href="{% url 'report_stock_ledger' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_stock_ledger' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      Stock Ledger
+    </a>
+    <a href="{% url 'report_production' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_production' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      Production
+    </a>
+    <a href="{% url 'report_collections' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_collections' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      Collections
+    </a>
+    <a href="{% url 'report_outstanding' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_outstanding' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      Outstanding
+    </a>
+    <a href="{% url 'report_ageing' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_ageing' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      Ageing
+    </a>
+    <a href="{% url 'report_product_costing' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_product_costing' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      Product Costing
+    </a>
+  </nav>
+</div>

@@ -17,9 +17,10 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/orders/sync/', sales_views.OrderSyncAPIView.as_view(), name='api_order_sync'),
     path('api/salesman/bootstrap/', sales_views.SalesmanBootstrapAPIView.as_view(), name='api_salesman_bootstrap'),
-    path('', include('core.urls')),
     path('sales/', include('sales.urls')),
     path('production/', include('production.urls')),
+    path('reports/', include('reports.urls')),
+    path('', include('core.urls')),
 ]
 
 if settings.DEBUG and settings.STATICFILES_DIRS:

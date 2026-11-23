@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Customer-wise Sales · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <div class="flex items-center space-x-3">
+        <h1 class="text-2xl font-bold font-sans text-ink">Customer-wise Sales Report</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+          Debtor Analysis
+        </span>
+      </div>
+      <p class="text-sm text-muted font-sans mt-0.5">
+        Aggregated sales turnover, tax liability, and returns summarized by customer.
+      </p>
+    </div>
+  </div>
+
+  <!-- Sub Navigation -->
+  {% include "reports/partials/subnav.html" %}
+
+  <!-- Date Range Filter -->
+  {% include "reports/partials/date_filter.html" %}
+
+  <!-- KPI Summary Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Total Customers</span>
+      <div class="text-2xl font-bold font-mono text-ink">{{ totals.customer_count }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Gross Billed</span>
+      <div class="text-2xl font-bold font-mono text-ink">₹{{ totals.total_gross }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Returns / Credits</span>
+      <div class="text-2xl font-bold font-mono text-red-700">₹{{ totals.total_credits }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-sylvan-dark">Net Sales</span>
+      <div class="text-2xl font-bold font-mono text-sylvan-dark">₹{{ totals.total_net_sales }}</div>
+    </div>
+  </div>
+
+  <!-- Customer Sales Table (Desktop) / Cards (Mobile) -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden">
+    {% if rows %}
+      <!-- Desktop Table (md+) -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse font-mono text-sm">
+          <thead>
+            <tr class="border-b-[0.5px] border-tan text-xs text-muted uppercase tracking-wider bg-vanilla/30">
+              <th class="py-3 px-4">Customer Name</th>
+              <th class="py-3 px-4">State</th>
+              <th class="py-3 px-4 text-center">Invoices</th>
+              <th class="py-3 px-4 text-right">Taxable</th>
+              <th class="py-3 px-4 text-right">Tax (GST)</th>
+              <th class="py-3 px-4 text-right">Gross Total</th>
+              <th class="py-3 px-4 text-right">Credits</th>
+              <th class="py-3 px-4 text-right">Net Sales</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-[0.5px] divide-tan text-xs">
+            {% for r in rows %}
+            <tr class="hover:bg-vanilla/40 transition-colors">
+              <td class="py-3.5 px-4 font-sans">
+                <span class="font-bold text-ink">{{ r.name }}</span>
+                {% if r.gstin %}
+                <span class="block text-[11px] font-mono text-muted">{{ r.gstin }}</span>
+                {% endif %}
+              </td>
+              <td class="py-3.5 px-4 font-sans text-muted">{{ r.state }}</td>
+              <td class="py-3.5 px-4 text-center font-bold text-ink">{{ r.invoice_count }}</td>
+              <td class="py-3.5 px-4 text-right text-ink">₹{{ r.taxable_total }}</td>
+              <td class="py-3.5 px-4 text-right text-muted">₹{{ r.total_tax }}</td>
+              <td class="py-3.5 px-4 text-right text-ink">₹{{ r.gross_total }}</td>
+              <td class="py-3.5 px-4 text-right text-red-700">{% if r.credits_total > 0 %}-₹{{ r.credits_total }}{% else %}&mdash;{% endif %}</td>
+              <td class="py-3.5 px-4 text-right font-bold text-sylvan-dark text-sm">₹{{ r.net_sales }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-tan bg-vanilla/40 font-bold text-xs">
+              <td colspan="3" class="py-3.5 px-4 text-ink font-sans uppercase">Total:</td>
+              <td class="py-3.5 px-4 text-right text-ink">₹{{ totals.total_taxable }}</td>
+              <td class="py-3.5 px-4 text-right text-muted">&mdash;</td>
+              <td class="py-3.5 px-4 text-right text-ink">₹{{ totals.total_gross }}</td>
+              <td class="py-3.5 px-4 text-right text-red-700">-₹{{ totals.total_credits }}</td>
+              <td class="py-3.5 px-4 text-right text-sylvan-dark text-sm">₹{{ totals.total_net_sales }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked Cards (below md) -->
+      <div class="md:hidden divide-y-[0.5px] divide-tan">
+        {% for r in rows %}
+        <div class="p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-ink">{{ r.name }}</span>
+            <span class="font-mono font-bold text-sylvan-dark">₹{{ r.net_sales }}</span>
+          </div>
+          <div class="text-xs text-muted font-sans">
+            {{ r.state }} &bull; {{ r.invoice_count }} invoice(s)
+          </div>
+          <div class="flex justify-between items-center text-xs font-mono bg-vanilla/40 p-2.5 rounded-lg border-[0.5px] border-tan">
+            <div>Gross: <strong>₹{{ r.gross_total }}</strong></div>
+            <div class="text-right text-red-700">Credits: <strong>-₹{{ r.credits_total }}</strong></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="p-8 text-center text-muted font-mono text-xs">
+        No customer sales found in the selected date range.
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

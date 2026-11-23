@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Purchase Register · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <div class="flex items-center space-x-3">
+        <h1 class="text-2xl font-bold font-sans text-ink">GST Purchase Register</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+          Inward Supplies (ITC)
+        </span>
+      </div>
+      <p class="text-sm text-muted font-sans mt-0.5">
+        Record of inward procurement for raw materials and packaging. Derived from posted purchases.
+      </p>
+    </div>
+  </div>
+
+  <!-- Sub Navigation -->
+  {% include "reports/partials/subnav.html" %}
+
+  <!-- Date Range Filter -->
+  {% include "reports/partials/date_filter.html" %}
+
+  <!-- KPI Summary Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Total Receipts</span>
+      <div class="text-2xl font-bold font-mono text-ink">{{ totals.count }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Taxable Procurement</span>
+      <div class="text-2xl font-bold font-mono text-ink">₹{{ totals.total_taxable }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-muted">Total Input Tax (ITC)</span>
+      <div class="text-2xl font-bold font-mono text-ink">₹{{ totals.total_tax }}</div>
+    </div>
+    <div class="bg-paper border-[0.5px] border-tan rounded-card p-4 shadow-sm space-y-1">
+      <span class="text-xs font-mono uppercase text-sylvan-dark">Total Purchases</span>
+      <div class="text-2xl font-bold font-mono text-sylvan-dark">₹{{ totals.total_amount }}</div>
+    </div>
+  </div>
+
+  <!-- Purchase Register Table (Desktop) / Cards (Mobile) -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden">
+    {% if rows %}
+      <!-- Desktop Table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse font-mono text-sm">
+          <thead>
+            <tr class="border-b-[0.5px] border-tan text-xs text-muted uppercase tracking-wider bg-vanilla/30">
+              <th class="py-3 px-3">Date</th>
+              <th class="py-3 px-3">Invoice No</th>
+              <th class="py-3 px-3">Supplier Name</th>
+              <th class="py-3 px-3">State</th>
+              <th class="py-3 px-3 text-right">Taxable</th>
+              <th class="py-3 px-3 text-right">CGST</th>
+              <th class="py-3 px-3 text-right">SGST</th>
+              <th class="py-3 px-3 text-right">IGST</th>
+              <th class="py-3 px-3 text-right">Total ITC</th>
+              <th class="py-3 px-3 text-right">Grand Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-[0.5px] divide-tan text-xs">
+            {% for p in rows %}
+            <tr class="hover:bg-vanilla/40 transition-colors">
+              <td class="py-3 px-3 text-muted">{{ p.date|date:"d M Y" }}</td>
+              <td class="py-3 px-3 font-bold text-ink">
+                <a href="{% url 'purchase_receipt_detail' p.id %}" class="hover:text-sylvan">{{ p.supplier_invoice_no }}</a>
+              </td>
+              <td class="py-3 px-3 font-sans">
+                <span class="font-medium text-ink">{{ p.supplier.name }}</span>
+                {% if p.supplier.gstin %}
+                <span class="block text-[11px] font-mono text-muted">{{ p.supplier.gstin }}</span>
+                {% endif %}
+              </td>
+              <td class="py-3 px-3 font-sans text-muted">{{ p.supplier.state }}</td>
+              <td class="py-3 px-3 text-right text-ink">₹{{ p.taxable_amount }}</td>
+              <td class="py-3 px-3 text-right text-muted">₹{{ p.cgst_amount }}</td>
+              <td class="py-3 px-3 text-right text-muted">₹{{ p.sgst_amount }}</td>
+              <td class="py-3 px-3 text-right text-muted">₹{{ p.igst_amount }}</td>
+              <td class="py-3 px-3 text-right text-muted">₹{{ p.total_tax }}</td>
+              <td class="py-3 px-3 text-right font-bold text-sylvan-dark">₹{{ p.total_amount }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-tan bg-vanilla/40 font-bold text-xs">
+              <td colspan="4" class="py-3 px-3 text-ink font-sans uppercase">Total Purchases:</td>
+              <td class="py-3 px-3 text-right text-ink">₹{{ totals.total_taxable }}</td>
+              <td class="py-3 px-3 text-right text-muted">₹{{ totals.total_cgst }}</td>
+              <td class="py-3 px-3 text-right text-muted">₹{{ totals.total_sgst }}</td>
+              <td class="py-3 px-3 text-right text-muted">₹{{ totals.total_igst }}</td>
+              <td class="py-3 px-3 text-right text-ink">₹{{ totals.total_tax }}</td>
+              <td class="py-3 px-3 text-right text-sylvan-dark text-sm">₹{{ totals.total_amount }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked Cards -->
+      <div class="md:hidden divide-y-[0.5px] divide-tan">
+        {% for p in rows %}
+        <div class="p-4 space-y-2">
+          <div class="flex items-center justify-between font-mono">
+            <a href="{% url 'purchase_receipt_detail' p.id %}" class="font-bold text-ink hover:text-sylvan">
+              #{{ p.supplier_invoice_no }}
+            </a>
+            <span class="font-bold text-sylvan-dark">₹{{ p.total_amount }}</span>
+          </div>
+          <div class="text-sm font-sans">
+            <span class="font-medium text-ink">{{ p.supplier.name }}</span>
+            <span class="text-xs text-muted block font-mono">{{ p.date|date:"d M Y" }} &bull; {{ p.supplier.state }}</span>
+          </div>
+          <div class="flex justify-between items-center text-xs font-mono bg-vanilla/40 p-2 rounded border-[0.5px] border-tan">
+            <span>Taxable: <strong>₹{{ p.taxable_amount }}</strong></span>
+            <span>Tax: <strong>₹{{ p.total_tax }}</strong></span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="p-8 text-center text-muted font-mono text-xs">
+        No purchase records found in the selected date range.
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
