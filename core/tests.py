@@ -15,13 +15,25 @@ def test_trivial_sanity():
 
 @pytest.mark.django_db
 def test_home_page_renders_successfully(client):
-    """Verify that home page returns 200 and loads base and home templates."""
+    """Verify that home page redirects anonymous users to login, and renders for authenticated users."""
     url = reverse("home")
+    # Anonymous user is redirected to login
     response = client.get(url)
-    assert response.status_code == 200
-    assert "DakshinBites ERP" in response.content.decode("utf-8")
-    assert "Order-to-Audit" in response.content.decode("utf-8")
-    assert "Finished Goods" in response.content.decode("utf-8")
+    assert response.status_code == 302
+    assert response.url.startswith(reverse("login"))
+
+    # Authenticated user can view dashboard
+    from django.core.management import call_command
+    from django.contrib.auth import get_user_model
+    call_command("create_demo_users")
+    User = get_user_model()
+    admin_user = User.objects.get(username="admin")
+    client.force_login(admin_user)
+    authed_resp = client.get(url)
+    assert authed_resp.status_code == 200
+    assert "StockFlow" in authed_resp.content.decode("utf-8")
+    assert "Order-to-Audit" in authed_resp.content.decode("utf-8")
+    assert "Finished Goods" in authed_resp.content.decode("utf-8")
 
 
 def test_rule_1_decimal_rounding_half_up():

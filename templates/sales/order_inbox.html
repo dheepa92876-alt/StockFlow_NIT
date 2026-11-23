@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Order Inbox · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex items-center justify-between pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <h1 class="text-2xl font-bold font-sans text-ink">Order Inbox</h1>
+      <p class="text-sm text-muted font-sans mt-0.5">Review, approve, and invoice orders submitted by sales representatives.</p>
+    </div>
+    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-matcha-dark text-vanilla">
+      Admin &amp; Management
+    </span>
+  </div>
+
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-6">
+    <p class="text-sm text-muted">Stock-locked approval pipeline with automated GST tax split calculation.</p>
+  </div>
+</div>
+{% endblock %}

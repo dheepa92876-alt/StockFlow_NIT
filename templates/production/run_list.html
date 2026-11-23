@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Production Runs · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex items-center justify-between pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <h1 class="text-2xl font-bold font-sans text-ink">Production Runs</h1>
+      <p class="text-sm text-muted font-sans mt-0.5">Manufacturing execution, BOM recipe scaling, and variance tracking.</p>
+    </div>
+    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-matcha-light text-ink border-[0.5px] border-matcha">
+      Production Operations
+    </span>
+  </div>
+
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-6">
+    <p class="text-sm text-muted">Real-time raw material issue and finished output batch ledger tracking.</p>
+  </div>
+</div>
+{% endblock %}

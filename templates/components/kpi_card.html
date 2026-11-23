@@ -1,0 +1,30 @@
+{# Reusable KPI Card Component #}
+{# Usage: {% include "components/kpi_card.html" with title="Today's Orders" value="₹7,875.00" subtext="+12% from yesterday" %} #}
+<div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-4 sm:p-5 shadow-sm hover:border-matcha transition-colors">
+  <div class="flex items-center justify-between text-xs text-muted font-medium mb-1.5 uppercase tracking-wider">
+    <span>{{ title }}</span>
+    {% if icon %}
+      <span class="text-matcha">{{ icon|safe }}</span>
+    {% endif %}
+  </div>
+
+  <div class="flex items-baseline space-x-2">
+    <div class="text-2xl sm:text-3xl font-mono font-semibold text-ink tracking-tight">
+      {{ value }}
+    </div>
+    {% if unit %}
+      <span class="text-xs font-mono text-muted">{{ unit }}</span>
+    {% endif %}
+  </div>
+
+  {% if subtext %}
+  <div class="mt-2 text-xs font-sans text-muted flex items-center space-x-1.5">
+    {% if trend_up %}
+      <span class="text-sylvan font-medium inline-flex items-center">&uarr;</span>
+    {% elif trend_down %}
+      <span class="text-red-700 font-medium inline-flex items-center">&darr;</span>
+    {% endif %}
+    <span>{{ subtext }}</span>
+  </div>
+  {% endif %}
+</div>

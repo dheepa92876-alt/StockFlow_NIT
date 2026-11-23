@@ -52,6 +52,34 @@ def is_owner(user) -> bool:
     return has_role(user, ROLE_OWNER)
 
 
+def get_role_redirect_url(user) -> str:
+    """
+    Role-based redirect after login:
+    - Salesman -> New order
+    - Admin -> Order inbox
+    - Production -> Production runs
+    - Accountant -> Reports
+    - Owner -> Dashboard
+    """
+    from django.urls import reverse
+    if not user or not user.is_authenticated:
+        return reverse('login')
+
+    user_roles = get_user_roles(user)
+    if ROLE_OWNER in user_roles or user.is_superuser:
+        return reverse('dashboard')
+    if ROLE_SALESMAN in user_roles:
+        return reverse('order_new')
+    if ROLE_ADMIN in user_roles:
+        return reverse('order_inbox')
+    if ROLE_PRODUCTION in user_roles:
+        return reverse('production_runs')
+    if ROLE_ACCOUNTANT in user_roles:
+        return reverse('reports_dashboard')
+
+    return reverse('dashboard')
+
+
 def filter_salesman_queryset(user, queryset, user_field='assigned_salesman'):
     """
     Filter queryset so that Salesmen only see their own assigned customers/orders.

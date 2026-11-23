@@ -1,0 +1,32 @@
+{# Reusable Flash Messages Component #}
+{% if messages %}
+<div class="space-y-3 mb-6" x-data="{ show: true }" x-show="show">
+  {% for message in messages %}
+  <div class="flex items-center justify-between p-4 rounded-card border-[0.5px] text-sm font-sans shadow-sm
+              {% if message.tags == 'error' or message.tags == 'danger' %}
+                bg-red-100 text-red-900 border-red-300
+              {% elif message.tags == 'warning' %}
+                bg-amber-100 text-amber-900 border-amber-300
+              {% elif message.tags == 'success' %}
+                bg-[#DDE6C2] text-[#2E3A10] border-[#7A8450]
+              {% else %}
+                bg-vanilla text-ink border-tan
+              {% endif %}"
+       role="alert">
+    <div class="flex items-center space-x-2.5">
+      {% if message.tags == 'success' %}
+      <span class="inline-block w-2 h-2 rounded-full bg-sylvan"></span>
+      {% elif message.tags == 'error' or message.tags == 'danger' %}
+      <span class="inline-block w-2 h-2 rounded-full bg-red-600"></span>
+      {% else %}
+      <span class="inline-block w-2 h-2 rounded-full bg-matcha"></span>
+      {% endif %}
+      <span>{{ message }}</span>
+    </div>
+    <button type="button" @click="show = false" class="text-current opacity-70 hover:opacity-100 p-1 min-h-[32px] min-w-[32px] inline-flex items-center justify-center cursor-pointer" aria-label="Dismiss alert">
+      &times;
+    </button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

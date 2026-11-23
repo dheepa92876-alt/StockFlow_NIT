@@ -1,0 +1,28 @@
+{# Reusable Quantity Stepper Component #}
+{# Usage: {% include "components/quantity_stepper.html" with name="ordered_qty" value=10 min=1 step=1 %} #}
+<div x-data="{ qty: {{ value|default:1 }}, step: {{ step|default:1 }}, min: {{ min|default:0 }} }" class="inline-flex items-center rounded-lg border-[0.5px] border-tan bg-paper p-0.5 shadow-sm">
+  <!-- Decrement Button (48px tap target) -->
+  <button type="button"
+          @click="qty = Math.max(min, qty - step)"
+          class="flex items-center justify-center w-12 h-12 rounded-md bg-vanilla text-ink hover:bg-matcha-light active:bg-matcha text-lg font-bold select-none cursor-pointer min-h-tap min-w-tap transition-colors focus:outline-none"
+          aria-label="Decrease quantity">
+    &minus;
+  </button>
+
+  <!-- Number Input with JetBrains Mono font -->
+  <input type="number"
+         :name="'{{ name|default:'quantity' }}'"
+         x-model.number="qty"
+         :min="min"
+         :step="step"
+         class="w-20 sm:w-24 h-12 text-center bg-transparent border-0 font-mono font-semibold text-ink text-base focus:ring-0 focus:outline-none"
+         aria-label="{{ label|default:'Quantity' }}">
+
+  <!-- Increment Button (48px tap target) -->
+  <button type="button"
+          @click="qty = qty + step"
+          class="flex items-center justify-center w-12 h-12 rounded-md bg-vanilla text-ink hover:bg-matcha-light active:bg-matcha text-lg font-bold select-none cursor-pointer min-h-tap min-w-tap transition-colors focus:outline-none"
+          aria-label="Increase quantity">
+    &#43;
+  </button>
+</div>

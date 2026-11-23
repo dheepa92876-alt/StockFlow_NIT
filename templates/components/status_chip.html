@@ -1,0 +1,45 @@
+{# Reusable Status Chip Component #}
+{# Usage: {% include "components/status_chip.html" with status=order.status %} #}
+{% with s=status|upper %}
+  {% if s == 'SUBMITTED' or s == 'PENDING' or s == 'DRAFT' %}
+    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-900 border-[0.5px] border-amber-300">
+      <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>
+      Submitted
+    </span>
+  {% elif s == 'APPROVED' or s == 'POSTED' %}
+    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+      <span class="w-1.5 h-1.5 rounded-full bg-sylvan mr-1.5"></span>
+      Approved
+    </span>
+  {% elif s == 'PARTIALLY_APPROVED' %}
+    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-teal-100 text-teal-900 border-[0.5px] border-teal-300">
+      <span class="w-1.5 h-1.5 rounded-full bg-teal-600 mr-1.5"></span>
+      Partially Approved
+    </span>
+  {% elif s == 'INVOICED' %}
+    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-900 border-[0.5px] border-purple-300">
+      <span class="w-1.5 h-1.5 rounded-full bg-purple-600 mr-1.5"></span>
+      Invoiced
+    </span>
+  {% elif s == 'DISPATCHED' %}
+    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#5C6638] text-[#F8EFDA] border-[0.5px] border-[#3F5A12]">
+      <span class="w-1.5 h-1.5 rounded-full bg-sylvan mr-1.5"></span>
+      Dispatched
+    </span>
+  {% elif s == 'REJECTED' or s == 'CANCELLED' %}
+    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-900 border-[0.5px] border-red-300">
+      <span class="w-1.5 h-1.5 rounded-full bg-red-600 mr-1.5"></span>
+      {{ status|default:"Rejected"|title }}
+    </span>
+  {% elif s == 'ON_HOLD' or s == 'HOLD' %}
+    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-900 border-[0.5px] border-orange-300">
+      <span class="w-1.5 h-1.5 rounded-full bg-orange-500 mr-1.5"></span>
+      On Hold
+    </span>
+  {% else %}
+    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 border-[0.5px] border-gray-300">
+      <span class="w-1.5 h-1.5 rounded-full bg-gray-400 mr-1.5"></span>
+      {{ status|default:"Unknown"|title }}
+    </span>
+  {% endif %}
+{% endwith %}

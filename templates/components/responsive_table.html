@@ -1,0 +1,20 @@
+{# Reusable Responsive Table Component Container #}
+{# Renders standard tabular table on md+ and card view on mobile #}
+<div class="w-full">
+  <!-- Desktop / Tablet Table (md and above) -->
+  <div class="hidden md:block overflow-x-auto rounded-card border-[0.5px] border-tan bg-paper shadow-sm">
+    <table class="min-w-full divide-y-[0.5px] divide-tan text-left text-sm">
+      <thead class="bg-vanilla text-xs text-muted font-medium uppercase tracking-wider">
+        {% block table_head %}{% endblock %}
+      </thead>
+      <tbody class="divide-y-[0.5px] divide-tan bg-paper text-ink">
+        {% block table_body %}{% endblock %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Mobile Card List (below md) -->
+  <div class="md:hidden space-y-3">
+    {% block mobile_cards %}{% endblock %}
+  </div>
+</div>

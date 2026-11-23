@@ -1,0 +1,18 @@
+{# Reusable Empty State Component #}
+{# Usage: {% include "components/empty_state.html" with title="No Orders Found" message="You have no pending orders right now." action_url=url action_label="Create Order" %} #}
+<div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-8 sm:p-12 text-center max-w-md mx-auto my-6 shadow-sm">
+  <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-vanilla text-matcha mb-4">
+    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+    </svg>
+  </div>
+  <h3 class="text-base font-semibold text-ink font-sans mb-1">{{ title|default:"No items available" }}</h3>
+  <p class="text-xs text-muted font-sans max-w-xs mx-auto mb-5">{{ message|default:"There is no data to display for this view at this time." }}</p>
+
+  {% if action_url and action_label %}
+  <a href="{{ action_url }}"
+     class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-xs font-medium text-vanilla bg-matcha-dark hover:opacity-95 min-h-tap cursor-pointer shadow-sm">
+    {{ action_label }}
+  </a>
+  {% endif %}
+</div>
