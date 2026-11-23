@@ -1,5 +1,20 @@
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any, Optional, Dict
 from core.models import AuditLog
+
+
+def _sanitize_for_json(val: Any) -> Any:
+    """Recursively convert Decimals, dates, and non-primitives to JSON-safe representations."""
+    if isinstance(val, Decimal):
+        return str(val)
+    if isinstance(val, (date, datetime)):
+        return val.isoformat()
+    if isinstance(val, dict):
+        return {str(k): _sanitize_for_json(v) for k, v in val.items()}
+    if isinstance(val, (list, tuple)):
+        return [_sanitize_for_json(v) for v in val]
+    return val
 
 
 def log(user: Any, action: str, obj: Any, changes: Optional[Dict[str, Any]] = None) -> AuditLog:
@@ -28,6 +43,8 @@ def log(user: Any, action: str, obj: Any, changes: Optional[Dict[str, Any]] = No
 
     if changes is None:
         changes = {}
+    else:
+        changes = _sanitize_for_json(changes)
 
     return AuditLog.objects.create(
         user=user if getattr(user, 'is_authenticated', False) else None,

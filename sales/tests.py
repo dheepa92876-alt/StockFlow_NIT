@@ -1,3 +1,344 @@
-from django.test import TestCase
+from datetime import date
+from decimal import Decimal
+import pytest
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 
-# Create your tests here.
+from core.models import AuditLog
+from core.permissions import ROLE_SALESMAN, ROLE_ADMIN
+from inventory.models import StockMovement
+from inventory.services.ledger import post_movement, get_balance, InsufficientStockError
+from masters.models import Unit, Item, Customer, CustomerPrice, PriceList, PriceListLine
+from sales.models import Order, OrderLine
+from sales.services.orders import (
+    create_order,
+    check_stock,
+    approve_order,
+    salesman_orders,
+    customer_wise_sales,
+)
+
+
+@pytest.fixture
+def units(db):
+    """Fixture providing base and display units."""
+    u_pkt, _ = Unit.objects.get_or_create(code='packet', defaults={'name': 'Packet', 'unit_type': 'COUNT', 'is_base_unit': True})
+    u_g, _ = Unit.objects.get_or_create(code='g', defaults={'name': 'Gram', 'unit_type': 'MASS', 'is_base_unit': True})
+    return {'packet': u_pkt, 'g': u_g}
+
+
+@pytest.fixture
+def finished_product(db, units):
+    """Finished snack item."""
+    return Item.objects.create(
+        name="Butter Murukku 200g",
+        code="FG-MURUKKU-200",
+        type="FINISHED",
+        base_unit=units['packet'],
+        display_unit=units['packet'],
+        pack_size_value=Decimal('200.0000'),
+        pack_size_unit=units['g'],
+    )
+
+
+@pytest.fixture
+def users(db):
+    """Create test users and groups."""
+    User = get_user_model()
+    g_salesman, _ = Group.objects.get_or_create(name=ROLE_SALESMAN)
+    g_admin, _ = Group.objects.get_or_create(name=ROLE_ADMIN)
+
+    salesman_a, _ = User.objects.get_or_create(username="salesman_a", defaults={"email": "sa@example.com"})
+    salesman_a.groups.add(g_salesman)
+
+    salesman_b, _ = User.objects.get_or_create(username="salesman_b", defaults={"email": "sb@example.com"})
+    salesman_b.groups.add(g_salesman)
+
+    admin_user, _ = User.objects.get_or_create(username="admin_boss", defaults={"email": "admin@example.com"})
+    admin_user.groups.add(g_admin)
+
+    return {
+        'salesman_a': salesman_a,
+        'salesman_b': salesman_b,
+        'admin': admin_user,
+    }
+
+
+@pytest.fixture
+def customers(db, users):
+    """Create customers assigned to specific salesmen."""
+    c_a = Customer.objects.create(
+        name="Madurai Krishna Sweets",
+        type="RETAILER",
+        state="Tamil Nadu",
+        assigned_salesman=users['salesman_a'],
+    )
+    c_b = Customer.objects.create(
+        name="Coimbatore Anandha Stores",
+        type="DISTRIBUTOR",
+        state="Tamil Nadu",
+        assigned_salesman=users['salesman_b'],
+    )
+    return {'cust_a': c_a, 'cust_b': c_b}
+
+
+@pytest.mark.django_db
+def test_stock_check_shortage(finished_product, customers, users):
+    """
+    Test: finished stock 88 and an order of 120 returns shortage 32.
+    """
+    item = finished_product
+    cust = customers['cust_a']
+    salesman = users['salesman_a']
+
+    # 1. Provide initial finished goods stock in ledger: 88 packets
+    post_movement(
+        item=item,
+        qty=Decimal('88.0000'),
+        movement_type='PRODUCTION_OUTPUT',
+        source=('INIT', '1'),
+        batch_no='LOT-001',
+    )
+    assert get_balance(item) == Decimal('88.0000')
+
+    # 2. Create Order of 120 packets
+    order = create_order(
+        salesman=salesman,
+        customer=cust,
+        lines=[{'item': item, 'ordered_qty': Decimal('120.00'), 'price': Decimal('50.00')}],
+    )
+    assert order.status == 'SUBMITTED'
+
+    # 3. Check stock
+    check_results = check_stock(order)
+    assert len(check_results) == 1
+
+    line_result = check_results[0]
+    assert line_result['ordered'] == Decimal('120.00')
+    assert line_result['available'] == Decimal('88.00')
+    assert line_result['shortage'] == Decimal('32.00')
+    assert line_result['has_shortage'] is True
+
+
+@pytest.mark.django_db
+def test_partial_approval_of_88_works(finished_product, customers, users):
+    """
+    Test: partial approval of 88 works.
+    """
+    item = finished_product
+    cust = customers['cust_a']
+    salesman = users['salesman_a']
+    admin = users['admin']
+
+    # Finished stock = 88 packets
+    post_movement(
+        item=item,
+        qty=Decimal('88.0000'),
+        movement_type='PRODUCTION_OUTPUT',
+        source=('INIT', '1'),
+    )
+
+    # Order = 120 packets
+    order = create_order(
+        salesman=salesman,
+        customer=cust,
+        lines=[{'item': item, 'ordered_qty': Decimal('120.00'), 'price': Decimal('50.00')}],
+    )
+
+    # Partial approval
+    approved_order = approve_order(order, admin=admin, mode='partial')
+
+    assert approved_order.status == 'PARTIALLY_APPROVED'
+    line = approved_order.lines.first()
+    assert line.ordered_qty == Decimal('120.00')
+    assert line.approved_qty == Decimal('88.00')
+
+    # AuditLog entry verified
+    assert AuditLog.objects.filter(model_name='Order', object_id=str(order.pk), action='APPROVE').exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_sequential_approvals_cannot_exceed_stock(finished_product, customers, users):
+    """
+    Test: two sequential approvals cannot exceed stock.
+    Row-level locking with select_for_update inside transaction.atomic ensures committed stock is protected.
+    """
+    item = finished_product
+    cust_a = customers['cust_a']
+    cust_b = customers['cust_b']
+    admin = users['admin']
+
+    # Initial stock: 100 packets
+    post_movement(
+        item=item,
+        qty=Decimal('100.0000'),
+        movement_type='PRODUCTION_OUTPUT',
+        source=('INIT', '1'),
+    )
+    assert get_balance(item) == Decimal('100.0000')
+
+    # Order 1: wants 70 packets
+    order1 = create_order(
+        salesman=users['salesman_a'],
+        customer=cust_a,
+        lines=[{'item': item, 'ordered_qty': Decimal('70.00'), 'price': Decimal('50.00')}],
+    )
+
+    # Order 2: wants 50 packets
+    order2 = create_order(
+        salesman=users['salesman_b'],
+        customer=cust_b,
+        lines=[{'item': item, 'ordered_qty': Decimal('50.00'), 'price': Decimal('50.00')}],
+    )
+
+    # Approval 1: Admin fully approves Order 1 for 70 packets
+    approve_order(order1, admin=admin, mode='full')
+    order1.refresh_from_db()
+    assert order1.status == 'APPROVED'
+    assert order1.lines.first().approved_qty == Decimal('70.00')
+
+    # Approval 2: Admin attempts full approval on Order 2 for 50 packets.
+    # Since only 30 packets remain uncommitted (100 - 70 = 30), full approval must fail!
+    with pytest.raises(InsufficientStockError):
+        approve_order(order2, admin=admin, mode='full')
+
+    # Approval 2 retry with partial mode: Approves up to the remaining 30 packets
+    approve_order(order2, admin=admin, mode='partial')
+    order2.refresh_from_db()
+    assert order2.status == 'PARTIALLY_APPROVED'
+    assert order2.lines.first().approved_qty == Decimal('30.00')
+
+    # Total approved across both orders = 70 + 30 = 100 packets (never exceeds stock)
+    total_approved = sum(OrderLine.objects.filter(item=item).values_list('approved_qty', flat=True))
+    assert total_approved == Decimal('100.00')
+
+
+@pytest.mark.django_db
+def test_repeated_client_uuid_idempotent(finished_product, customers, users):
+    """
+    Test: a repeated client_uuid does not create a duplicate (offline idempotency).
+    """
+    item = finished_product
+    cust = customers['cust_a']
+    salesman = users['salesman_a']
+    client_uuid = "client-uuid-999-sync"
+
+    # First submission
+    order1 = create_order(
+        salesman=salesman,
+        customer=cust,
+        lines=[{'item': item, 'ordered_qty': Decimal('50.00'), 'price': Decimal('50.00')}],
+        client_uuid=client_uuid,
+    )
+    assert order1.pk is not None
+    assert Order.objects.filter(client_uuid=client_uuid).count() == 1
+
+    # Second submission with same client_uuid
+    order2 = create_order(
+        salesman=salesman,
+        customer=cust,
+        lines=[{'item': item, 'ordered_qty': Decimal('50.00'), 'price': Decimal('50.00')}],
+        client_uuid=client_uuid,
+    )
+
+    # Returns same order instance without creating a duplicate
+    assert order2.pk == order1.pk
+    assert Order.objects.filter(client_uuid=client_uuid).count() == 1
+
+
+@pytest.mark.django_db
+def test_salesman_scoping_and_selectors(finished_product, customers, users):
+    """
+    Test:
+    - a salesman cannot see another salesman's orders
+    - a salesman cannot order for an unassigned customer
+    - customer_wise_sales selector
+    """
+    item = finished_product
+    cust_a = customers['cust_a']
+    cust_b = customers['cust_b']
+    sa = users['salesman_a']
+    sb = users['salesman_b']
+    admin = users['admin']
+
+    # 1. Salesman A orders for Cust A
+    order_a = create_order(
+        salesman=sa,
+        customer=cust_a,
+        lines=[{'item': item, 'ordered_qty': Decimal('40.00'), 'price': Decimal('50.00')}],
+    )
+
+    # 2. Salesman B orders for Cust B
+    order_b = create_order(
+        salesman=sb,
+        customer=cust_b,
+        lines=[{'item': item, 'ordered_qty': Decimal('60.00'), 'price': Decimal('50.00')}],
+    )
+
+    # 3. Check salesman_orders selector scoping
+    orders_sa = list(salesman_orders(sa))
+    assert order_a in orders_sa
+    assert order_b not in orders_sa  # Salesman A cannot see Salesman B's order
+
+    orders_sb = list(salesman_orders(sb))
+    assert order_b in orders_sb
+    assert order_a not in orders_sb  # Salesman B cannot see Salesman A's order
+
+    orders_admin = list(salesman_orders(admin))
+    assert order_a in orders_admin
+    assert order_b in orders_admin   # Admin sees all orders
+
+    # 4. Salesman cannot order for another salesman's customer
+    with pytest.raises(PermissionDenied):
+        create_order(
+            salesman=sa,
+            customer=cust_b,  # assigned to sb
+            lines=[{'item': item, 'ordered_qty': Decimal('10.00'), 'price': Decimal('50.00')}],
+        )
+
+    # 5. Customer-wise sales selector after approval
+    post_movement(item, Decimal('150.0000'), 'PRODUCTION_OUTPUT', ('INIT', '1'))
+    approve_order(order_a, admin=admin, line_overrides={order_a.lines.first().id: {'approved_qty': Decimal('40.00')}}, mode='full')
+    approve_order(order_b, admin=admin, line_overrides={order_b.lines.first().id: {'approved_qty': Decimal('60.00')}}, mode='full')
+
+    sales_summary_admin = customer_wise_sales(admin)
+    assert len(sales_summary_admin) == 2
+
+    sales_summary_sa = customer_wise_sales(sa)
+    assert len(sales_summary_sa) == 1
+    assert sales_summary_sa[0]['customer'] == cust_a
+
+
+@pytest.mark.django_db
+def test_price_resolution_customer_price_then_pricelist(finished_product, customers, users):
+    """
+    Test: create_order takes price from CustomerPrice, else PriceList.
+    """
+    item = finished_product
+    cust_a = customers['cust_a']
+    cust_b = customers['cust_b']
+
+    # 1. Setup global active price list: price = 50.00
+    plist = PriceList.objects.create(name="Standard Retail", is_active=True)
+    PriceListLine.objects.create(price_list=plist, item=item, price=Decimal('50.00'))
+
+    # 2. Setup CustomerPrice override for Customer B: price = 44.00
+    CustomerPrice.objects.create(customer=cust_b, item=item, price=Decimal('44.00'))
+
+    # Order for Customer A (no override) -> gets 50.00 from PriceList
+    ord_a = create_order(
+        salesman=users['salesman_a'],
+        customer=cust_a,
+        lines=[{'item': item, 'ordered_qty': Decimal('10.00')}],
+    )
+    assert ord_a.lines.first().price == Decimal('50.00')
+
+    # Order for Customer B (has override) -> gets 44.00 from CustomerPrice
+    ord_b = create_order(
+        salesman=users['salesman_b'],
+        customer=cust_b,
+        lines=[{'item': item, 'ordered_qty': Decimal('10.00')}],
+    )
+    assert ord_b.lines.first().price == Decimal('44.00')
