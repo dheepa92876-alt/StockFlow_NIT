@@ -52,7 +52,7 @@
       customerPrices: config.customerPrices || {},
       defaultPrices: config.defaultPrices || {},
       prices: Object.assign({}, config.defaultPrices || {}),
-      quantities: {},
+      quantities: Object.assign({}, config.initialQuantities || {}),
       customerSearch: '',
       selectedCustomerId: config.initialCustomerId || '',
       selectedCustomerName: config.initialCustomerName || '',

@@ -388,7 +388,12 @@ def get_order_product_catalog(customer: Optional[Customer] = None) -> List[Dict[
             if price_line:
                 price = quantize_money(price_line.price)
 
-        pack_size_str = f"{item.pack_size_value.normalize()} {item.pack_size_unit.code}" if item.pack_size_unit else f"{item.pack_size_value.normalize()}"
+        if item.pack_size_value is not None:
+            val_int = int(item.pack_size_value) if item.pack_size_value == int(item.pack_size_value) else item.pack_size_value.normalize()
+            unit_code = item.pack_size_unit.code if item.pack_size_unit else ""
+            pack_size_str = f"{val_int} {unit_code}".strip()
+        else:
+            pack_size_str = ""
 
         catalog.append({
             'item': item,

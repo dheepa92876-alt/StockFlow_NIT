@@ -199,7 +199,7 @@ def get_owner_dashboard_data() -> Dict[str, Any]:
             'type': 'RECEIPT',
             'type_badge': 'Purchase',
             'badge_class': 'bg-amber-100 text-amber-800',
-            'title': f"Goods Receipt #{purch.purchase_no}",
+            'title': f"Goods Receipt #{purch.supplier_invoice_no}",
             'subtitle': f"Supplier: {purch.supplier.name} (₹{purch.total_amount})",
             'url': reverse('purchase_receipt_detail', args=[purch.id]),
         })
@@ -260,10 +260,17 @@ def get_owner_dashboard_data() -> Dict[str, Any]:
 
     for p in costing_data['products']:
         cost_labels.append(p['product_name'])
-        mat_costs.append(p['material_cost_per_pkt'])
-        ovh_costs.append(p['overhead_cost_per_pkt'])
-        margins.append(p['margin_amount'])
-        selling_prices.append(p['selling_price'])
+        good_pkts = p.get('total_good_packets') or Decimal('1.00')
+        if good_pkts > Decimal('0'):
+            mat_pkt = ((p.get('total_material_cost') or Decimal('0.00')) / good_pkts).quantize(Decimal('0.01'))
+            ovh_pkt = ((p.get('total_overhead_cost') or Decimal('0.00')) / good_pkts).quantize(Decimal('0.01'))
+        else:
+            mat_pkt = Decimal('0.00')
+            ovh_pkt = Decimal('0.00')
+        mat_costs.append(mat_pkt)
+        ovh_costs.append(ovh_pkt)
+        margins.append(p.get('margin_amount') or Decimal('0.00'))
+        selling_prices.append(p.get('selling_price') or Decimal('0.00'))
 
     return {
         'today_orders_count': today_orders_count,

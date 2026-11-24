@@ -7,6 +7,7 @@
           {{ item.id }}: {{ item.price }},
           {% endfor %}
         },
+        initialQuantities: {{ submitted_quantities_json|default:'{}'|safe }},
         initialCustomerId: '{% if selected_customer %}{{ selected_customer.id }}{% endif %}',
         initialCustomerName: '{% if selected_customer %}{{ selected_customer.name|escapejs }}{% endif %}',
         initialCustomerCity: '{% if selected_customer %}{{ selected_customer.city|escapejs }}{% endif %}',
@@ -213,7 +214,7 @@
                   {% endif %}
                 </div>
               </div>
-              <span class="text-xs font-semibold text-matcha-dark opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-vanilla text-ink border-[0.5px] border-tan group-hover:bg-matcha-dark group-hover:text-vanilla transition-all shrink-0">
                 Select &rarr;
               </span>
             </div>
@@ -267,8 +268,14 @@
             </div>
           </div>
 
-          <!-- Submit Button (48px tap target) -->
-          <div class="flex items-center space-x-2">
+          <!-- Submit Button (48px tap target) with Guidance -->
+          <div class="flex items-center space-x-3">
+            <span x-show="!selectedCustomerId" class="text-xs text-amber-200 bg-amber-900/60 px-2.5 py-1.5 rounded border border-amber-600/50 hidden sm:inline">
+              ⚠️ Select customer above
+            </span>
+            <span x-show="selectedCustomerId && totalPackets() === 0" class="text-xs text-matcha-light hidden sm:inline">
+              Enter quantity above
+            </span>
             <button type="submit"
                     id="submit-order-btn"
                     :disabled="!canSubmit()"

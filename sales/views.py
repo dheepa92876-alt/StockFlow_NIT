@@ -78,7 +78,7 @@ class OrderCreateView(RoleRequiredMixin, View):
     allowed_roles = [ROLE_SALESMAN, ROLE_ADMIN, ROLE_OWNER]
     template_name = 'sales/order_form.html'
 
-    def get_context_data(self, customer_id=None):
+    def get_context_data(self, customer_id=None, submitted_quantities=None):
         customers = get_salesman_customers(self.request.user)
         selected_customer = None
         if customer_id:
@@ -86,6 +86,8 @@ class OrderCreateView(RoleRequiredMixin, View):
                 selected_customer = customers.filter(pk=customer_id).first()
             except (ValueError, TypeError):
                 selected_customer = None
+        elif customers.count() == 1:
+            selected_customer = customers.first()
 
         catalog = get_order_product_catalog(selected_customer)
 
@@ -97,12 +99,16 @@ class OrderCreateView(RoleRequiredMixin, View):
                 for item_data in catalog
             }
 
+        sq = submitted_quantities or {}
+
         return {
             'page_title': "New Sales Order",
             'customers': customers,
             'selected_customer': selected_customer,
             'catalog': catalog,
             'customer_prices_json': json.dumps(customer_prices),
+            'submitted_quantities': sq,
+            'submitted_quantities_json': json.dumps(sq),
         }
 
     def get(self, request, *args, **kwargs):
@@ -130,6 +136,8 @@ class OrderCreateView(RoleRequiredMixin, View):
 
         catalog = get_order_product_catalog(customer)
         lines = []
+        submitted_quantities = {}
+
         for item_data in catalog:
             item_id = item_data['id']
             qty_raw = request.POST.get(f'qty_{item_id}') or request.POST.get(f'item_{item_id}') or '0'
@@ -139,6 +147,7 @@ class OrderCreateView(RoleRequiredMixin, View):
                 qty_dec = Decimal('0')
 
             if qty_dec > Decimal('0'):
+                submitted_quantities[item_id] = int(qty_dec) if qty_dec == int(qty_dec) else float(qty_dec)
                 lines.append({
                     'item': item_data['item'],
                     'ordered_qty': qty_dec,
@@ -151,7 +160,8 @@ class OrderCreateView(RoleRequiredMixin, View):
         is_htmx = request.headers.get('HX-Request') == 'true'
 
         if errors:
-            context = self.get_context_data(customer_id=customer_id)
+            selected_id = customer.id if customer else customer_id
+            context = self.get_context_data(customer_id=selected_id, submitted_quantities=submitted_quantities)
             context['errors'] = errors
             context['submitted_remarks'] = remarks
             if is_htmx:
