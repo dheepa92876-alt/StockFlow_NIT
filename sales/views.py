@@ -551,12 +551,13 @@ class InvoiceDetailView(RoleRequiredMixin, TemplateView):
                 'batches': batches,
             })
 
-        # WhatsApp share link
+        # WhatsApp & Email share links
         phone = ''.join(c for c in (invoice.customer.phone or '') if c.isdigit())
         if phone and len(phone) == 10:
             phone = f"91{phone}"
         inv_url = self.request.build_absolute_uri(reverse('invoice_detail', kwargs={'invoice_id': invoice.id}))
-        share_text = f"Tax Invoice {invoice.invoice_no} dated {invoice.invoice_date} from {company.company_name if company else 'StockFlow'} for Rs. {invoice.grand_total}. Customer: {invoice.customer_name}. View invoice: {inv_url}"
+        download_url = self.request.build_absolute_uri(reverse('invoice_pdf', kwargs={'invoice_id': invoice.id}) + '?download=1')
+        share_text = f"Tax Invoice {invoice.invoice_no} dated {invoice.invoice_date} from {company.company_name if company else 'StockFlow'} for Rs. {invoice.grand_total}. Customer: {invoice.customer_name}. View: {inv_url} | Download PDF: {download_url}"
         whatsapp_share_url = f"https://wa.me/{phone}?text={urllib.parse.quote(share_text)}" if phone else f"https://wa.me/?text={urllib.parse.quote(share_text)}"
         email_share_url = f"mailto:?subject={urllib.parse.quote(f'Tax Invoice {invoice.invoice_no} - StockFlow')}&body={urllib.parse.quote(share_text)}"
 
@@ -600,19 +601,50 @@ class InvoicePDFView(RoleRequiredMixin, View):
     allowed_roles = [ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT, ROLE_SALESMAN]
 
     def get(self, request, invoice_id, *args, **kwargs):
-        invoice = get_object_or_404(Invoice.objects.select_related('order', 'customer').prefetch_related('lines__item'), pk=invoice_id)
+        invoice = get_object_or_404(
+            Invoice.objects.select_related('order', 'customer')
+            .prefetch_related('lines__item', 'lines__unit', 'lines__item__pack_size_unit'),
+            pk=invoice_id
+        )
         if is_salesman(request.user) and not (request.user.is_superuser or request.user.groups.filter(name__in=[ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT]).exists()):
             if invoice.order and invoice.order.salesman != request.user:
                 raise PermissionDenied("You do not have permission to download this invoice.")
 
         company = CompanySettings.objects.first()
         in_words = amount_in_words(invoice.grand_total)
+        total_quantity = sum((line.quantity for line in invoice.lines.all()), Decimal('0.00'))
+
+        tax_summary = []
+        hsn_groups = {}
+        for line in invoice.lines.all():
+            hsn = line.hsn_code or getattr(line.item, 'hsn_code', '') or "1905"
+            if hsn not in hsn_groups:
+                hsn_groups[hsn] = {
+                    'hsn': hsn,
+                    'taxable': Decimal('0.00'),
+                    'cgst_rate': line.cgst_rate,
+                    'cgst_amt': Decimal('0.00'),
+                    'sgst_rate': line.sgst_rate,
+                    'sgst_amt': Decimal('0.00'),
+                    'igst_rate': line.igst_rate,
+                    'igst_amt': Decimal('0.00'),
+                    'total_tax': Decimal('0.00'),
+                }
+            grp = hsn_groups[hsn]
+            grp['taxable'] += line.taxable_value
+            grp['cgst_amt'] += line.cgst_amount
+            grp['sgst_amt'] += line.sgst_amount
+            grp['igst_amt'] += line.igst_amount
+            grp['total_tax'] += (line.cgst_amount + line.sgst_amount + line.igst_amount)
+        tax_summary = list(hsn_groups.values())
 
         context = {
             'invoice': invoice,
             'lines': invoice.lines.all(),
             'company': company,
             'amount_in_words': in_words,
+            'total_quantity': total_quantity,
+            'tax_summary': tax_summary,
         }
 
         # If user requests HTML print preview
@@ -628,6 +660,49 @@ class InvoicePDFView(RoleRequiredMixin, View):
 
         response = HttpResponse(pdf_buffer.getvalue(), content_type='application/pdf')
         filename = f"{invoice.invoice_no.replace('/', '_')}.pdf"
+        disposition = 'attachment' if request.GET.get('download') else 'inline'
+        response['Content-Disposition'] = f'{disposition}; filename="{filename}"'
+        return response
+
+
+class CreditNotePDFView(RoleRequiredMixin, View):
+    """
+    Renders/downloads a PDF of a Credit Note using xhtml2pdf.
+    """
+    allowed_roles = [ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT, ROLE_SALESMAN]
+
+    def get(self, request, credit_note_id, *args, **kwargs):
+        credit_note = get_object_or_404(
+            CreditNote.objects.select_related('invoice', 'customer', 'created_by')
+            .prefetch_related('lines__item', 'lines__item__pack_size_unit'),
+            pk=credit_note_id
+        )
+        if is_salesman(request.user) and not (request.user.is_superuser or request.user.groups.filter(name__in=[ROLE_ADMIN, ROLE_OWNER, ROLE_ACCOUNTANT]).exists()):
+            if credit_note.invoice.order and credit_note.invoice.order.salesman != request.user:
+                raise PermissionDenied("You do not have permission to view this credit note.")
+
+        company = CompanySettings.objects.first()
+        in_words = amount_in_words(credit_note.amount)
+
+        context = {
+            'credit_note': credit_note,
+            'lines': credit_note.lines.all(),
+            'company': company,
+            'amount_in_words': in_words,
+        }
+
+        if request.GET.get('html'):
+            return render(request, 'sales/credit_note_pdf.html', context)
+
+        html_string = render_to_string('sales/credit_note_pdf.html', context)
+        pdf_buffer = io.BytesIO()
+        pisa_status = pisa.CreatePDF(html_string, dest=pdf_buffer)
+
+        if pisa_status.err:
+            return HttpResponse("Error generating PDF credit note", status=500)
+
+        response = HttpResponse(pdf_buffer.getvalue(), content_type='application/pdf')
+        filename = f"{credit_note.credit_note_no.replace('/', '_')}.pdf"
         disposition = 'attachment' if request.GET.get('download') else 'inline'
         response['Content-Disposition'] = f'{disposition}; filename="{filename}"'
         return response

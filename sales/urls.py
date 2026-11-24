@@ -14,6 +14,7 @@ urlpatterns = [
     path('invoices/', views.InvoiceListView.as_view(), name='invoice_list'),
     path('invoices/<int:invoice_id>/', views.InvoiceDetailView.as_view(), name='invoice_detail'),
     path('invoices/<int:invoice_id>/pdf/', views.InvoicePDFView.as_view(), name='invoice_pdf'),
+    path('credit-notes/<int:credit_note_id>/pdf/', views.CreditNotePDFView.as_view(), name='credit_note_pdf'),
     path('invoices/<int:invoice_id>/dispatch/', views.DispatchInvoiceView.as_view(), name='invoice_dispatch'),
     path('invoices/<int:invoice_id>/cancel/', views.CancelInvoiceView.as_view(), name='invoice_cancel'),
 
