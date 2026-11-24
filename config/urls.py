@@ -13,6 +13,10 @@ admin.site.site_header = "StockFlow"
 admin.site.site_title = "StockFlow"
 admin.site.index_title = "StockFlow"
 
+handler403 = 'core.views.error_403'
+handler404 = 'core.views.error_404'
+handler500 = 'core.views.error_500'
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/orders/sync/', sales_views.OrderSyncAPIView.as_view(), name='api_order_sync'),

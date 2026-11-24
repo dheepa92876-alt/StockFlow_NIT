@@ -79,7 +79,12 @@
 
   {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-vanilla text-ink font-sans antialiased h-full flex flex-col" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body class="bg-vanilla text-ink font-sans antialiased h-full flex flex-col" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-indicator="#global-htmx-indicator">
+
+  <!-- Global Subtle HTMX Loading Indicator -->
+  <div id="global-htmx-indicator" class="htmx-indicator fixed top-0 left-0 right-0 h-1 bg-sylvan z-50 transition-opacity">
+    <div class="h-full bg-sylvan-dark animate-pulse"></div>
+  </div>
 
   <!-- Top Bar (Visible across all breakpoints) -->
   {% block topbar %}
@@ -93,16 +98,16 @@
             <span class="font-sans font-medium text-lg tracking-tight">StockFlow</span>
           </a>
           {% if user.is_authenticated and user_role_name %}
-          <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-matcha text-vanilla border-[0.5px] border-matcha-light/40">
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-matcha-dark text-vanilla border-[0.5px] border-tan/40">
             {{ user_role_name }}
           </span>
           {% endif %}
 
           {% if user.is_authenticated and low_stock_count and low_stock_count > 0 %}
           <a href="{% url 'low_stock_list' %}"
-             class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white hover:bg-red-700 shadow-sm animate-pulse"
+             class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-[#FEE2E2] text-[#7F1D1D] border-[0.5px] border-red-300 hover:bg-red-200 shadow-sm animate-pulse"
              title="{{ low_stock_count }} item(s) at or below reorder level">
-            <span class="w-1.5 h-1.5 rounded-full bg-white mr-1.5"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#7F1D1D] mr-1.5"></span>
             <span>{{ low_stock_count }} Low Stock</span>
           </a>
           {% endif %}
@@ -183,13 +188,13 @@
     {% if user.is_authenticated %}
     <!-- Left Sidebar: Hidden below lg, visible from lg upward in matcha-dark with vanilla text -->
     <aside class="hidden lg:flex flex-col w-64 shrink-0 bg-matcha-dark text-vanilla rounded-card border-[0.5px] border-tan shadow-sm overflow-hidden p-4 self-start">
-      <!-- Sidebar Header -->
+      <!-- Sidebar Header with Logo Lockup -->
       <div class="pb-3 mb-3 border-b-[0.5px] border-matcha flex items-center justify-between">
         <div class="flex items-center space-x-2">
           <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
-          <span class="font-medium text-sm text-vanilla">{{ user_role_name }} Portal</span>
+          <span class="font-sans font-medium text-base text-vanilla tracking-tight">StockFlow</span>
         </div>
-        <span class="text-[10px] font-mono text-matcha-light uppercase tracking-wider">v1.0</span>
+        <span class="text-[10px] font-mono text-matcha-light uppercase tracking-wider">{{ user_role_name }}</span>
       </div>
 
       <!-- Role-Driven Sidebar Navigation Links -->
@@ -283,6 +288,16 @@
           </svg>
           <span>Price Lists &amp; Rates</span>
         </a>
+
+        {% if is_admin %}
+        <a href="{% url 'styleguide' %}"
+           class="flex items-center px-3 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'styleguide' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+          </svg>
+          <span>UI Styleguide</span>
+        </a>
+        {% endif %}
 
         <div class="px-2 pt-1 pb-2">
           <a href="/admin/"

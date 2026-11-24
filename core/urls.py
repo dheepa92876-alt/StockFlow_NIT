@@ -10,4 +10,5 @@ urlpatterns = [
     path('logout/', views.StockFlowLogoutView.as_view(), name='logout'),
     path('sw.js', views.service_worker, name='service_worker'),
     path('manifest.json', views.web_manifest, name='web_manifest'),
+    path('styleguide/', views.StyleguideView.as_view(), name='styleguide'),
 ]
