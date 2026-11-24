@@ -235,21 +235,6 @@ def web_manifest(request):
     return HttpResponse(content, content_type='application/manifest+json')
 
 
-class StyleguideView(RoleRequiredMixin, TemplateView):
-    """
-    Design system styleguide showcasing buttons, chips, badges, KPI cards,
-    quantity steppers, responsive tables, and forms in the final StockFlow theme.
-    Admin-only access per Part A specifications.
-    """
-    template_name = 'core/styleguide.html'
-    allowed_roles = [ROLE_ADMIN]
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['page_title'] = "Styleguide"
-        return context
-
-
 def error_403(request, exception=None):
     return render(request, '403.html', {'page_title': '403 Access Denied'}, status=403)
 

@@ -150,15 +150,3 @@ class TestStockFlowLogoAssets:
         ), f"Expected application/pdf, got {response['Content-Type']}"
         assert len(response.content) > 1000, "PDF content is too small"
         assert response.content.startswith(b"%PDF"), "Response does not start with PDF magic bytes"
-
-    def test_styleguide_contains_logo_section(self, client: Client, admin_user):
-        """
-        Check that /styleguide/ includes the Brand Logo & Shield Mark section.
-        """
-        client.force_login(admin_user)
-        response = client.get(reverse("styleguide"))
-        assert response.status_code == 200
-        content = response.content.decode("utf-8")
-
-        assert "stockflow_logo_badge.png" in content
-        assert "stockflow_mark.png" in content

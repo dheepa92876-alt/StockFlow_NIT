@@ -380,3 +380,23 @@ def test_customers_and_price_lists_views(client, admin_user):
     assert 'Manage Master Data in Django Admin' in content_prices
     assert '/admin/' in content_prices
     assert 'FG-MURUKKU-200' in content_prices
+
+
+def test_admin_user_has_full_django_admin_access(client, admin_user):
+    """
+    Verify factory admin user can access Django admin and view/edit master data
+    without getting 'unauthorized' or 'You don't have permission to view or edit anything'.
+    """
+    client.force_login(admin_user)
+    resp = client.get('/admin/')
+    assert resp.status_code == 200
+    content = resp.content.decode()
+
+    assert "You don’t have permission to view or edit anything" not in content
+    assert "You don't have permission to view or edit anything" not in content
+    assert "Masters" in content
+
+    # Test changelist views for key master models
+    for app_model in ['masters/item', 'masters/unit', 'masters/bom', 'masters/customer', 'masters/supplier']:
+        r = client.get(f'/admin/{app_model}/')
+        assert r.status_code == 200, f"Admin could not access /admin/{app_model}/ (status {r.status_code})"

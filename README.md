@@ -177,7 +177,6 @@ The automated benchmark test ([`tests/test_benchmark.py`](tests/test_benchmark.p
 - [x] Multi-format report exports: CSV (UTF-8 BOM), Excel (openpyxl), PDF, and Tally XML.
 - [x] Production demand planning exploding pending orders against finished stock and BOMs.
 - [x] Low stock reorder alert badges in top navigation bar updating in real time.
-- [x] Design system styleguide (`/styleguide/`) restricted to Administrator role.
 
 ---
 

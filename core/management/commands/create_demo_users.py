@@ -95,4 +95,17 @@ class Command(BaseCommand):
                 self.style.SUCCESS(f"{action} demo user '{username}' (Group: {group_name}, Staff: {is_staff})")
             )
 
+        # Grant full model permissions to Admin group & user for Django Admin Master Data access
+        from django.contrib.auth.models import Permission
+        admin_group = group_objs.get('Admin')
+        all_perms = Permission.objects.all()
+        if admin_group:
+            admin_group.permissions.set(all_perms)
+            self.stdout.write(self.style.SUCCESS(f"Assigned {all_perms.count()} permissions to 'Admin' group."))
+
+        admin_user = User.objects.filter(username='admin').first()
+        if admin_user:
+            admin_user.user_permissions.set(all_perms)
+            self.stdout.write(self.style.SUCCESS("Granted model permissions to 'admin' user."))
+
         self.stdout.write(self.style.SUCCESS("All demo users configured successfully with password 'demo1234'."))
