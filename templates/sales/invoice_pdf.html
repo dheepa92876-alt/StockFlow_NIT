@@ -41,14 +41,13 @@
     /* Header Band */
     table.header-band {
       width: 100%;
-      border-collapse: collapse;
       background-color: #273958;
       margin-bottom: 8px;
     }
     table.header-band td {
       vertical-align: middle;
       color: #F8F9F2;
-      padding: 7px 8px;
+      padding: 6px 8px;
     }
     .company-title {
       font-size: 13.5pt;
@@ -202,10 +201,10 @@
   {% endif %}
 
   <!-- Header Band in blue-granite (#273958) -->
-  <table class="header-band">
+  <table class="header-band" cellpadding="0" cellspacing="0" border="0">
     <tr>
       <td style="width: 14mm; vertical-align: middle; padding: 6px 4px 6px 8px;">
-        <img src="/static/img/logo/stockflow_mark.png" width="44" height="44" style="width: 12mm; height: 12mm; object-fit: contain;" alt="StockFlow">
+        <img src="/static/img/logo/stockflow_mark.png" width="44" height="44" style="width: 12mm; height: 12mm;" alt="StockFlow">
       </td>
       <td style="vertical-align: middle; padding: 6px 6px;">
         <div class="company-title">{{ company.company_name|default:"StockFlow Foods" }}</div>
@@ -222,7 +221,7 @@
   </table>
 
   <!-- Meta & Bill-To Info Table -->
-  <table class="info-table">
+  <table class="info-table" cellpadding="0" cellspacing="0" border="0">
     <tr>
       <!-- Invoice Details (Left) -->
       <td style="width: 50%;">

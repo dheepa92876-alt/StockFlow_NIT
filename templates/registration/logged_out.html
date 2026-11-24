@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Logged Out · StockFlow{% endblock %}
 
 {% block navigation %}
 <!-- Minimal navigation for logged out screen -->
 <header class="bg-matcha-dark text-vanilla shadow-none border-b-[0.5px] border-tan sticky top-0 z-40">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  <div class="w-full px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
-      <a href="{% url 'login' %}" class="flex items-center space-x-2 min-h-tap text-vanilla hover:opacity-95 transition-opacity">
-        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+      <a href="{% url 'login' %}" class="flex items-center space-x-2.5 min-h-tap text-vanilla hover:opacity-95 transition-opacity" aria-label="StockFlow Home">
+        <img src="{% static 'img/logo/stockflow_mark.png' %}?v=2" alt="StockFlow logo" width="32" height="32" class="w-8 h-8 object-contain">
         <span class="font-sans font-medium text-lg tracking-tight">StockFlow</span>
       </a>
       <span class="text-xs font-mono text-matcha-light">Order-to-Audit</span>
@@ -18,19 +19,120 @@
 {% endblock %}
 
 {% block content %}
-<div class="min-h-[60vh] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
-  <div class="w-full max-w-md text-center space-y-6">
-    <div class="inline-flex items-center justify-center space-x-2">
-      <span class="inline-block w-3 h-3 rounded-full bg-sylvan"></span>
-      <span class="font-sans font-medium text-2xl text-ink tracking-tight">You have been logged out</span>
-    </div>
-    <p class="text-sm text-muted font-sans">Thank you for working with StockFlow. Your session has ended securely.</p>
+<div class="w-full min-h-[calc(100vh-4rem)] flex flex-col justify-center bg-no-repeat bg-cover bg-center lg:bg-left-top relative py-6 sm:py-10 px-4 sm:px-8 lg:px-12 xl:px-20"
+     style="background-image: url('{% static 'img/login_bg.jpg' %}');">
 
-    <div class="pt-2">
-      <a href="{% url 'login' %}"
-         class="inline-flex items-center justify-center w-full min-h-tap px-4 py-2.5 rounded-lg text-sm font-medium text-vanilla bg-matcha-dark hover:opacity-95 cursor-pointer">
-        Sign Back In
-      </a>
+  <!-- Subtle overlay on mobile only to keep form fields 100% legible, transparent on desktop -->
+  <div class="absolute inset-0 bg-vanilla/75 lg:hidden pointer-events-none"></div>
+
+  <!-- Responsive Flex Container: Spreads factory illustration on left, aligns card into right curve -->
+  <div class="relative z-10 w-full flex flex-col lg:flex-row items-center justify-between gap-6 lg:gap-12">
+
+    <!-- Left side on desktop: lets the rich isometric factory & StockFlow logo illustration shine through -->
+    <div class="hidden lg:block lg:flex-1">
+      <img src="{% static 'img/logo/stockflow_logo_badge.png' %}?v=2"
+           alt="StockFlow logo"
+           class="sr-only">
+    </div>
+
+    <!-- Right Column (Desktop) / Main Stack (Mobile): Logged out Card positioned over the right curve -->
+    <div class="w-full max-w-sm sm:max-w-md lg:w-[420px] xl:w-[450px] shrink-0">
+
+      <!-- Mobile Badge: Centered above card on mobile -->
+      <div class="lg:hidden flex justify-center mb-3">
+        <img src="{% static 'img/logo/stockflow_badge_160.png' %}?v=2"
+             alt="StockFlow logo"
+             width="100"
+             height="100"
+             class="w-24 h-24 object-contain drop-shadow-md select-none">
+      </div>
+
+      <!-- Card: Floating glass-flat card with crisp shadow, 16px radius, subtle border -->
+      <div class="card-flat bg-white/95 backdrop-blur-md border-[0.5px] border-tan/80 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
+        
+        <!-- Header inside card -->
+        <div class="flex items-center space-x-3 pb-3 border-b-[0.5px] border-tan/50">
+          <img src="{% static 'img/logo/stockflow_mark.png' %}?v=2" alt="StockFlow logo" width="36" height="36" class="w-9 h-9 object-contain shrink-0">
+          <div>
+            <h1 class="font-bold text-lg text-ink leading-tight">StockFlow Session</h1>
+            <p class="text-xs text-muted">Order-to-Audit Factory ERP</p>
+          </div>
+        </div>
+
+        <!-- Logged out message -->
+        <div class="space-y-2 text-center py-2">
+          <div class="inline-flex items-center justify-center space-x-2 text-ink">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+            <span class="font-sans font-semibold text-lg text-ink">You have been logged out</span>
+          </div>
+          <p class="text-xs text-muted font-sans leading-relaxed">
+            Thank you for working with StockFlow. Your session has ended securely.
+          </p>
+        </div>
+
+        <!-- Primary Action: Sign Back In -->
+        <div>
+          <a href="{% url 'login' %}"
+             class="btn-primary flex items-center justify-center w-full min-h-tap text-sm font-semibold rounded-lg text-vanilla bg-matcha-dark hover:opacity-95 cursor-pointer shadow-md">
+            Sign Back In
+          </a>
+        </div>
+
+        <!-- Quick 1-Click Role Switcher for Demo Testing -->
+        <div class="pt-3 border-t-[0.5px] border-tan/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-muted uppercase tracking-wider">Switch User (Demo Roles)</span>
+            <span class="text-[11px] font-mono text-muted">Password: demo1234</span>
+          </div>
+          
+          <form id="quick-login-form" method="post" action="{% url 'login' %}">
+            {% csrf_token %}
+            <input type="hidden" name="username" id="quick_username" value="">
+            <input type="hidden" name="password" id="quick_password" value="">
+            
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <button type="button" onclick="submitQuickLogin('salesmanA', 'demo1234')"
+                      class="px-2.5 py-2 rounded-lg bg-vanilla hover:bg-matcha-light text-ink border-[0.5px] border-tan font-medium text-left flex flex-col min-h-tap justify-center transition-colors cursor-pointer">
+                <span class="font-bold text-matcha-dark">Salesman A</span>
+                <span class="text-[10px] text-muted">Retailer A orders</span>
+              </button>
+              <button type="button" onclick="submitQuickLogin('admin', 'demo1234')"
+                      class="px-2.5 py-2 rounded-lg bg-vanilla hover:bg-matcha-light text-ink border-[0.5px] border-tan font-medium text-left flex flex-col min-h-tap justify-center transition-colors cursor-pointer">
+                <span class="font-bold text-matcha-dark">Admin</span>
+                <span class="text-[10px] text-muted">Inbox &amp; Invoices</span>
+              </button>
+              <button type="button" onclick="submitQuickLogin('production', 'demo1234')"
+                      class="px-2.5 py-2 rounded-lg bg-vanilla hover:bg-matcha-light text-ink border-[0.5px] border-tan font-medium text-left flex flex-col min-h-tap justify-center transition-colors cursor-pointer">
+                <span class="font-bold text-matcha-dark">Production</span>
+                <span class="text-[10px] text-muted">Runs &amp; Receipts</span>
+              </button>
+              <button type="button" onclick="submitQuickLogin('accountant', 'demo1234')"
+                      class="px-2.5 py-2 rounded-lg bg-vanilla hover:bg-matcha-light text-ink border-[0.5px] border-tan font-medium text-left flex flex-col min-h-tap justify-center transition-colors cursor-pointer">
+                <span class="font-bold text-matcha-dark">Accountant</span>
+                <span class="text-[10px] text-muted">Reports &amp; GST</span>
+              </button>
+              <button type="button" onclick="submitQuickLogin('owner', 'demo1234')"
+                      class="col-span-2 px-2.5 py-2 rounded-lg bg-vanilla hover:bg-matcha-light text-ink border-[0.5px] border-tan font-medium text-left flex items-center justify-between min-h-tap transition-colors cursor-pointer">
+                <div>
+                  <span class="font-bold text-matcha-dark">Owner (Operations Console)</span>
+                  <div class="text-[10px] text-muted">Live factory KPIs &amp; Audit Trail</div>
+                </div>
+                <span class="text-xs font-semibold text-matcha-dark">&rarr;</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+
+      <script>
+      function submitQuickLogin(username, password) {
+        document.getElementById('quick_username').value = username;
+        document.getElementById('quick_password').value = password;
+        document.getElementById('quick-login-form').submit();
+      }
+      </script>
+
     </div>
   </div>
 </div>
