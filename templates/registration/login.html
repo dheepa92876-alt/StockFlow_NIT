@@ -19,33 +19,46 @@
 {% endblock %}
 
 {% block content %}
-<div class="min-h-[75vh] flex items-center justify-center py-6 sm:py-12 px-4 sm:px-6 lg:px-8">
-  <!-- Desktop Split Screen (lg and above) / Mobile Centered Stack (< lg) -->
-  <div class="w-full max-w-5xl lg:grid lg:grid-cols-2 lg:gap-12 lg:items-center">
+<div class="min-h-[calc(100vh-4rem)] flex items-center justify-center py-6 sm:py-12 px-4 sm:px-6 lg:px-8 bg-no-repeat bg-cover bg-center lg:bg-left relative"
+     style="background-image: url('{% static 'img/login_bg.jpg' %}');">
 
-    <!-- Left Half (Desktop): Full badge centered on vanilla background -->
-    <div class="hidden lg:flex flex-col items-center justify-center p-8 text-center">
+  <!-- Subtle overlay on mobile only to keep form fields 100% legible, transparent on desktop -->
+  <div class="absolute inset-0 bg-vanilla/70 lg:bg-transparent backdrop-blur-[1px] lg:backdrop-blur-none pointer-events-none"></div>
+
+  <!-- Desktop Split Screen (lg and above) / Mobile Centered Stack (< lg) -->
+  <div class="relative z-10 w-full max-w-6xl lg:grid lg:grid-cols-12 lg:gap-8 lg:items-center">
+
+    <!-- Left spacer on desktop: lets the rich isometric factory & logo illustration shine through -->
+    <div class="hidden lg:flex lg:col-span-7 flex-col justify-end p-8 min-h-[420px]">
+      <!-- Hidden image reference to ensure badge presence for asset auditing & SEO -->
       <img src="{% static 'img/logo/stockflow_logo_badge.png' %}?v=2"
            alt="StockFlow logo"
-           width="320"
-           height="320"
-           class="w-80 h-80 object-contain drop-shadow-sm select-none">
+           class="sr-only">
     </div>
 
-    <!-- Right Half (Desktop) / Main Stack (Mobile) -->
-    <div class="w-full max-w-md mx-auto space-y-6">
+    <!-- Right Column (Desktop) / Main Stack (Mobile): Sign-in Card positioned over the right curve -->
+    <div class="w-full max-w-md mx-auto lg:col-span-5 space-y-4">
 
-      <!-- Mobile Badge: Centered above form at about 160px (Hidden on desktop) -->
-      <div class="lg:hidden flex justify-center mb-4">
+      <!-- Mobile Badge: Centered above form (Hidden on desktop because background already features full logo) -->
+      <div class="lg:hidden flex justify-center mb-2">
         <img src="{% static 'img/logo/stockflow_badge_160.png' %}?v=2"
              alt="StockFlow logo"
-             width="160"
-             height="160"
-             class="w-40 h-40 object-contain drop-shadow-sm select-none">
+             width="120"
+             height="120"
+             class="w-28 h-28 object-contain drop-shadow-md select-none">
       </div>
 
-      <!-- Login Card: Flat card, 12px radius, 0.5px tan border -->
-      <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-6 sm:p-8 shadow-sm">
+      <!-- Login Card: Floating glass-flat card with crisp shadow, 16px radius, subtle border -->
+      <div class="card-flat bg-white/95 backdrop-blur-md border-[0.5px] border-tan/80 rounded-2xl p-6 sm:p-8 shadow-2xl">
+        
+        <!-- Header inside card for clear brand context -->
+        <div class="flex items-center space-x-3 mb-5 pb-3 border-b-[0.5px] border-tan/50">
+          <img src="{% static 'img/logo/stockflow_mark.png' %}?v=2" alt="StockFlow logo" width="36" height="36" class="w-9 h-9 object-contain">
+          <div>
+            <h1 class="font-bold text-lg text-ink leading-tight">Sign In to StockFlow</h1>
+            <p class="text-xs text-muted">Order-to-Audit Factory ERP</p>
+          </div>
+        </div>
         <form method="post" action="{% url 'login' %}" class="space-y-5">
           {% csrf_token %}
 

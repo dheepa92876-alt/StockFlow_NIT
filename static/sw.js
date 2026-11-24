@@ -9,6 +9,7 @@ const APP_SHELL_ASSETS = [
   '/static/manifest.json',
   '/static/css/theme.css',
   '/static/js/offline-store.js',
+  '/static/img/login_bg.jpg',
   '/static/img/logo/stockflow_logo_badge.png',
   '/static/img/logo/stockflow_mark.png',
   '/static/img/logo/stockflow_badge_300.png',
