@@ -183,7 +183,7 @@
   {% endblock topbar %}
 
   <!-- Main Shell Container (Desktop Left Sidebar + Content Area) -->
-  <div class="flex-grow flex w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 gap-6 min-h-0">
+  <div class="flex-grow flex w-full {% if user.is_authenticated %}max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 gap-6{% else %}max-w-none p-0 m-0{% endif %} min-h-0">
 
     {% block sidebar %}
     {% if user.is_authenticated %}
@@ -405,7 +405,7 @@
     {% endblock sidebar %}
 
     <!-- Main Content Area -->
-    <main class="flex-grow min-w-0 pb-24 lg:pb-6">
+    <main class="flex-grow min-w-0 {% if user.is_authenticated %}pb-24 lg:pb-6{% else %}p-0 m-0{% endif %}">
       {% include "components/flash_messages.html" %}
       {% block content %}{% endblock %}
     </main>

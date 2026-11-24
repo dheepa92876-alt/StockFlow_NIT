@@ -39,39 +39,41 @@
     }
     
     /* Header Band in blue-granite (#273958) */
-    .header-band {
+    table.header-band {
       width: 100%;
+      border-collapse: collapse;
       background-color: #273958;
-      color: #F8F9F2;
-      padding: 8px 10px;
       margin-bottom: 8px;
     }
-    .header-band td {
+    table.header-band td {
       vertical-align: middle;
       color: #F8F9F2;
+      padding: 7px 8px;
     }
     .company-title {
-      font-size: 14pt;
+      font-size: 13.5pt;
       font-weight: bold;
       color: #FFFFFF;
       letter-spacing: 0.5px;
     }
     .company-sub {
-      font-size: 7.5pt;
+      font-size: 7pt;
       color: #DBD7D5;
-      line-height: 1.2;
+      line-height: 1.25;
     }
     .doc-title {
-      font-size: 15pt;
+      font-size: 14pt;
       font-weight: bold;
       color: #FFFFFF;
       text-align: right;
-      letter-spacing: 1px;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
     }
     .doc-subtitle {
-      font-size: 7.5pt;
+      font-size: 7pt;
       color: #BAC8DA;
       text-align: right;
+      white-space: nowrap;
     }
 
     /* Meta Details & Bill To */
@@ -159,17 +161,17 @@
   <!-- Header Band in blue-granite (#273958) -->
   <table class="header-band">
     <tr>
-      <td style="width: 16mm; vertical-align: middle; padding-right: 6px;">
-        <img src="/static/img/logo/stockflow_mark.png" width="48" height="48" style="width: 14mm; height: 14mm;" alt="StockFlow">
+      <td style="width: 14mm; vertical-align: middle; padding: 6px 4px 6px 8px;">
+        <img src="/static/img/logo/stockflow_mark.png" width="44" height="44" style="width: 12mm; height: 12mm; object-fit: contain;" alt="StockFlow">
       </td>
-      <td style="width: 55%; vertical-align: middle;">
+      <td style="vertical-align: middle; padding: 6px 6px;">
         <div class="company-title">{{ company.company_name|default:"StockFlow Foods" }}</div>
         <div class="company-sub">
           {{ company.address|default:"12/4 Industrial Estate, Guindy, Chennai, Tamil Nadu 600032" }}<br>
           GSTIN: <span class="font-mono bold">{{ company.gstin|default:"33AABCS1429B1Z8" }}</span> | Phone: {{ company.phone|default:"+91 98765 43210" }}
         </div>
       </td>
-      <td style="width: 35%; text-align: right; vertical-align: middle;">
+      <td style="width: 70mm; text-align: right; vertical-align: middle; padding: 6px 8px 6px 4px;">
         <div class="doc-title">CREDIT NOTE</div>
         <div class="doc-subtitle">Statutory Adjustment &bull; GST Section 34</div>
       </td>

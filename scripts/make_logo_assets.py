@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
 Generate derived StockFlow logo assets from the master source image (stockflow_master_source.jpg).
-Preserves transparency, color fidelity, and aspect ratio.
+Preserves transparency, color fidelity, zero clipping, and aspect ratio.
 
 Derived assets generated:
-  - static/img/logo/stockflow_logo_badge.png (1024x1024 circular badge, transparent outside)
+  - static/img/logo/stockflow_logo_badge.png (1024x1024 transparent badge)
   - static/img/logo/stockflow_badge_300.png (300x300 transparent)
   - static/img/logo/stockflow_badge_160.png (160x160 transparent)
-  - static/img/logo/stockflow_mark.png (512x512 circular mark, transparent outside)
+  - static/img/logo/stockflow_mark.png (512x512 transparent mark with subtle white contour for dark navbars)
   - static/img/logo/favicon.ico (16, 32, 48 px sizes)
   - static/img/logo/favicon-32x32.png (32x32 transparent)
   - static/img/logo/favicon-16x16.png (16x16 transparent)
@@ -19,7 +19,8 @@ Derived assets generated:
 
 import os
 from pathlib import Path
-from PIL import Image, ImageDraw
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_LOGO_DIR = BASE_DIR / 'static' / 'img' / 'logo'
@@ -30,38 +31,32 @@ COLOR_VANILLA = (219, 215, 213, 255)      # #DBD7D5 (Frosted Stone)
 COLOR_MATCHA_DARK = (39, 57, 88, 255)     # #273958 (Blue Granite)
 
 
-def create_anti_aliased_circle_mask(size, padding=20):
-    """Generate smooth anti-aliased circular alpha mask via 4x supersampling."""
-    w, h = size
-    scale = 4
-    super_size = (w * scale, h * scale)
-    super_mask = Image.new('L', super_size, 0)
-    draw = ImageDraw.Draw(super_mask)
-    draw.ellipse(
-        (padding * scale, padding * scale, (w - padding) * scale, (h - padding) * scale),
-        fill=255
-    )
-    return super_mask.resize((w, h), Image.Resampling.LANCZOS)
-
-
 def make_assets():
     source_img_path = STATIC_LOGO_DIR / 'stockflow_master_source.jpg'
     if not source_img_path.exists():
-        # Fallback to existing stockflow_logo_badge.png
-        source_img_path = STATIC_LOGO_DIR / 'stockflow_logo_badge.png'
+        raise FileNotFoundError(f"Master source image not found at {source_img_path}")
 
     print(f"Loading master source logo from {source_img_path}...")
     master = Image.open(source_img_path).convert('RGBA')
+    w, h = master.size
 
-    # 1. stockflow_logo_badge.png: 1024x1024 circular badge
-    badge_mask = create_anti_aliased_circle_mask((1024, 1024), padding=18)
-    badge = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0))
-    badge.paste(master.resize((1024, 1024), Image.Resampling.LANCZOS), (0, 0), badge_mask)
+    # 1. stockflow_logo_badge.png: Full transparent badge with zero clipping
+    # Remove outer background (241, 244, 249) using smooth floodfill & alpha
+    badge_arr = np.array(master)
+    bg = np.array([241, 244, 249, 255])
+    diff_badge = np.max(np.abs(badge_arr.astype(int) - bg), axis=2)
+    badge_content = (diff_badge > 14).astype(np.uint8) * 255
+    pil_badge_content = Image.fromarray(badge_content, mode='L')
+    dilated_badge = pil_badge_content.filter(ImageFilter.MaxFilter(3))
+    smooth_badge_alpha = dilated_badge.filter(ImageFilter.GaussianBlur(0.8))
+
+    badge = master.copy()
+    badge.putalpha(smooth_badge_alpha)
     badge_path = STATIC_LOGO_DIR / 'stockflow_logo_badge.png'
     badge.save(badge_path, format='PNG', optimize=True)
-    print(f"Saved: {badge_path} (1024x1024 circular badge)")
+    print(f"Saved: {badge_path} (1024x1024 transparent badge)")
 
-    # 2. stockflow_badge_300.png and stockflow_badge_160.png
+    # 2. Scaled badges: 300x300 and 160x160
     badge_300 = badge.resize((300, 300), Image.Resampling.LANCZOS)
     badge_300_path = STATIC_LOGO_DIR / 'stockflow_badge_300.png'
     badge_300.save(badge_300_path, format='PNG', optimize=True)
@@ -72,20 +67,37 @@ def make_assets():
     badge_160.save(badge_160_path, format='PNG', optimize=True)
     print(f"Saved: {badge_160_path} (160x160)")
 
-    # 3. stockflow_mark.png: Center icon crop (gear + chart + shield)
-    # Mark bounds in 1024 coordinate space: center is approx (520, 534), radius ~295
+    # 3. stockflow_mark.png: Exact crop of gear + chart + sparkles + shield (zero clipping)
+    # Mark content is x: 238..802, y: 256..811
+    # Crop a 600x600 square centered at (520, 534)
     cx, cy = 520, 534
-    half = 295
-    crop_box = (cx - half, cy - half, cx + half, cy + half)
+    size = 600
+    half = size // 2
+    crop_box = (cx - half, cy - half, cx + half, cy + half)  # (220, 234, 820, 834)
     mark_crop = master.crop(crop_box)
-    mark_mask = create_anti_aliased_circle_mask(mark_crop.size, padding=12)
-    mark_circular = Image.new('RGBA', mark_crop.size, (0, 0, 0, 0))
-    mark_circular.paste(mark_crop, (0, 0), mark_mask)
 
-    mark_512 = mark_circular.resize((512, 512), Image.Resampling.LANCZOS)
+    arr = np.array(mark_crop)
+    diff = np.max(np.abs(arr.astype(int) - bg), axis=2)
+    content_mask = (diff > 14).astype(np.uint8) * 255
+    pil_content = Image.fromarray(content_mask, mode='L')
+
+    # Anti-aliased alpha
+    dilated = pil_content.filter(ImageFilter.MaxFilter(3))
+    smooth_alpha = dilated.filter(ImageFilter.GaussianBlur(0.8))
+    mark_clean = mark_crop.copy()
+    mark_clean.putalpha(smooth_alpha)
+
+    # Add crisp white contour/halo so the dark gear teeth pop on dark navy headers
+    halo_mask = pil_content.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1.0))
+    white_halo = Image.new('RGBA', mark_crop.size, (255, 255, 255, 255))
+    final_mark = Image.new('RGBA', mark_crop.size, (0, 0, 0, 0))
+    final_mark.paste(white_halo, (0, 0), halo_mask)
+    final_mark.paste(mark_clean, (0, 0), mark_clean)
+
+    mark_512 = final_mark.resize((512, 512), Image.Resampling.LANCZOS)
     mark_path = STATIC_LOGO_DIR / 'stockflow_mark.png'
     mark_512.save(mark_path, format='PNG', optimize=True)
-    print(f"Saved: {mark_path} (512x512 circular mark)")
+    print(f"Saved: {mark_path} (512x512 unclipped mark with white contour)")
 
     # 4. Favicons (16, 32, 48 px sizes)
     ico_path = STATIC_LOGO_DIR / 'favicon.ico'
@@ -136,7 +148,7 @@ def make_assets():
     maskable_canvas.save(maskable_path, format='PNG', optimize=True)
     print(f"Saved: {maskable_path}")
 
-    print("\nAll brand logo assets regenerated successfully from the new logo!")
+    print("\nAll brand logo assets regenerated successfully with zero clipping!")
 
 
 if __name__ == '__main__':
