@@ -29,7 +29,7 @@ class StockFlowLoginView(auth_views.LoginView):
     - Owner -> Dashboard
     """
     template_name = 'registration/login.html'
-    redirect_authenticated_user = False
+    redirect_authenticated_user = True
 
     def get_default_redirect_url(self):
         return get_role_redirect_url(self.request.user)
