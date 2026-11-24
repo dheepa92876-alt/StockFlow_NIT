@@ -13,6 +13,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from xhtml2pdf import pisa
 
+from core.services.pdf import link_callback
 from sales.models import Invoice
 
 
@@ -294,8 +295,17 @@ def build_pdf_response(
       </style>
     </head>
     <body>
-      <div class="header-title">{escape(title)}</div>
-      <div class="header-subtitle">{escape(subtitle)} &bull; Generated on {datetime.now().strftime('%d-%m-%Y %H:%M')}</div>
+      <table style="width: 100%; border: none; margin-bottom: 4px;">
+        <tr>
+          <td style="width: 16mm; vertical-align: middle; border: none; padding: 0 8px 0 0;">
+            <img src="/static/img/logo/stockflow_mark.png" width="44" height="44" style="width: 14mm; height: 14mm;" alt="StockFlow">
+          </td>
+          <td style="vertical-align: middle; border: none; padding: 0;">
+            <div class="header-title">{escape(title)}</div>
+            <div class="header-subtitle">{escape(subtitle)} &bull; Generated on {datetime.now().strftime('%d-%m-%Y %H:%M')}</div>
+          </td>
+        </tr>
+      </table>
       <div class="divider"></div>
 
       {extra_sections_html}
@@ -314,7 +324,7 @@ def build_pdf_response(
     """
 
     output = io.BytesIO()
-    pdf = pisa.pisaDocument(io.BytesIO(html.encode("utf-8")), output)
+    pdf = pisa.pisaDocument(io.BytesIO(html.encode("utf-8")), output, link_callback=link_callback)
     if pdf.err:
         raise ValueError(f"PDF generation failed with errors: {pdf.err}")
 

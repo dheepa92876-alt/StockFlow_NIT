@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Design System Styleguide · StockFlow{% endblock %}
 
@@ -13,6 +14,52 @@
     <p class="text-sm text-muted font-sans max-w-2xl">
       Living reference for the matcha/vanilla palette, flat cards (12px radius, 0.5px tan borders), Inter interface typography, JetBrains Mono tabular numbers, and accessible 48px touch targets.
     </p>
+  </div>
+
+  <!-- 0. Brand Logo & Mark -->
+  <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-6">
+    <h2 class="text-xs font-semibold text-muted uppercase tracking-wider mb-2">Brand Logo &amp; Shield Mark</h2>
+    <p class="text-xs text-muted mb-6 font-sans">
+      Official StockFlow badge and derived shield mark. The circular badge is used for splash/login and documentation; the shield mark is used for navigation, mobile headers, favicons, app icons, and document letterheads.
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Full Badge -->
+      <div class="space-y-3">
+        <h3 class="text-xs font-semibold text-ink uppercase tracking-wider">Official Circular Badge</h3>
+        <div class="p-6 rounded-card bg-vanilla border-[0.5px] border-tan flex flex-col items-center justify-center text-center">
+          <img src="{% static 'img/logo/stockflow_logo_badge.png' %}" alt="StockFlow Full Badge" class="w-40 h-40 object-contain drop-shadow-sm">
+          <span class="text-xs font-mono text-muted mt-3">stockflow_logo_badge.png (1024&times;1024)</span>
+        </div>
+      </div>
+
+      <!-- Shield Mark on 3 Backgrounds -->
+      <div class="space-y-3">
+        <h3 class="text-xs font-semibold text-ink uppercase tracking-wider">Shield Mark on System Backgrounds</h3>
+        <div class="grid grid-cols-3 gap-3">
+          <!-- Vanilla BG -->
+          <div class="p-4 rounded-card bg-vanilla border-[0.5px] border-tan flex flex-col items-center justify-center text-center">
+            <img src="{% static 'img/logo/stockflow_mark.png' %}" alt="Mark on Vanilla" class="w-16 h-16 object-contain">
+            <span class="text-[11px] font-medium text-ink mt-2">Vanilla</span>
+            <span class="text-[9px] font-mono text-muted">#F8EFDA</span>
+          </div>
+
+          <!-- Paper BG -->
+          <div class="p-4 rounded-card bg-paper border-[0.5px] border-tan flex flex-col items-center justify-center text-center">
+            <img src="{% static 'img/logo/stockflow_mark.png' %}" alt="Mark on Paper" class="w-16 h-16 object-contain">
+            <span class="text-[11px] font-medium text-ink mt-2">Paper</span>
+            <span class="text-[9px] font-mono text-muted">#FFFDF6</span>
+          </div>
+
+          <!-- Matcha-Dark BG -->
+          <div class="p-4 rounded-card bg-matcha-dark border-[0.5px] border-tan flex flex-col items-center justify-center text-center">
+            <img src="{% static 'img/logo/stockflow_mark.png' %}" alt="Mark on Matcha-Dark" class="w-16 h-16 object-contain">
+            <span class="text-[11px] font-medium text-vanilla mt-2">Matcha Dark</span>
+            <span class="text-[9px] font-mono text-vanilla/70">#5C6638</span>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- 1. Color Tokens Palette -->

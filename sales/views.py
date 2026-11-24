@@ -24,6 +24,7 @@ from core.permissions import (
     is_salesman,
 )
 from core.services.money import quantize_money
+from core.services.pdf import link_callback
 from inventory.services.ledger import (
     InsufficientStockError,
     get_batch_balances,
@@ -653,7 +654,7 @@ class InvoicePDFView(RoleRequiredMixin, View):
 
         html_string = render_to_string('sales/invoice_pdf.html', context)
         pdf_buffer = io.BytesIO()
-        pisa_status = pisa.CreatePDF(html_string, dest=pdf_buffer)
+        pisa_status = pisa.CreatePDF(html_string, dest=pdf_buffer, link_callback=link_callback)
 
         if pisa_status.err:
             return HttpResponse("Error generating PDF invoice", status=500)
@@ -696,7 +697,7 @@ class CreditNotePDFView(RoleRequiredMixin, View):
 
         html_string = render_to_string('sales/credit_note_pdf.html', context)
         pdf_buffer = io.BytesIO()
-        pisa_status = pisa.CreatePDF(html_string, dest=pdf_buffer)
+        pisa_status = pisa.CreatePDF(html_string, dest=pdf_buffer, link_callback=link_callback)
 
         if pisa_status.err:
             return HttpResponse("Error generating PDF credit note", status=500)

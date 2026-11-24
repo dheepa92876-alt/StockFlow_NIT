@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="static/img/logo/stockflow_logo_badge.png" alt="StockFlow Logo" width="220">
+</p>
+
 # StockFlow
 
 > **From order to audit, in one flow.** An immutable, event-driven Order-to-Audit ERP engineered for South Indian snack manufacturers with strict Decimal precision, real-time ledger accounting, and sub-millisecond stock consistency.

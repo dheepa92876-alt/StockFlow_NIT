@@ -202,14 +202,17 @@
   <!-- Header Band in matcha-dark (#5C6638) -->
   <table class="header-band">
     <tr>
-      <td style="width: 60%;">
+      <td style="width: 16mm; vertical-align: middle; padding-right: 6px;">
+        <img src="/static/img/logo/stockflow_mark.png" width="48" height="48" style="width: 14mm; height: 14mm;" alt="StockFlow">
+      </td>
+      <td style="width: 55%; vertical-align: middle;">
         <div class="company-title">{{ company.company_name|default:"StockFlow Foods" }}</div>
         <div class="company-sub">
           {{ company.address|default:"12/4 Industrial Estate, Guindy, Chennai, Tamil Nadu 600032" }}<br>
           GSTIN: <span class="font-mono bold">{{ company.gstin|default:"33AABCS1429B1Z8" }}</span> | Phone: {{ company.phone|default:"+91 98765 43210" }}
         </div>
       </td>
-      <td style="width: 40%; text-align: right;">
+      <td style="width: 35%; text-align: right; vertical-align: middle;">
         <div class="doc-title">TAX INVOICE</div>
         <div class="doc-subtitle">Original for Recipient &bull; Outward Supply</div>
       </td>

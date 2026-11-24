@@ -6,8 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#5C6638">
   <link rel="manifest" href="{% static 'manifest.json' %}">
-  <link rel="icon" type="image/svg+xml" href="{% static 'icons/icon.svg' %}">
-  <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
+  <link rel="icon" type="image/x-icon" href="{% static 'img/logo/favicon.ico' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/logo/favicon-32x32.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/logo/apple-touch-icon.png' %}">
 
   <title>{% block title %}{% if page_title %}{{ page_title }} · StockFlow{% else %}StockFlow · Order to Audit{% endif %}{% endblock %}</title>
 
@@ -91,10 +92,10 @@
   <header class="bg-matcha-dark text-vanilla border-b-[0.5px] border-tan sticky top-0 z-40 shrink-0">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16">
-        <!-- Logo Lockup: Sylvan dot (#6F9129) + "StockFlow" in Inter medium -->
+        <!-- Logo Lockup: StockFlow Mark (32px) + "StockFlow" in Inter medium -->
         <div class="flex items-center space-x-3">
           <a href="{% url 'home' %}" class="flex items-center space-x-2.5 min-h-tap text-vanilla hover:opacity-95 transition-opacity" aria-label="StockFlow Home">
-            <span class="inline-block w-3 h-3 rounded-full bg-sylvan shadow-sm"></span>
+            <img src="{% static 'img/logo/stockflow_mark.png' %}" alt="StockFlow logo" width="32" height="32" class="w-8 h-8 object-contain">
             <span class="font-sans font-medium text-lg tracking-tight">StockFlow</span>
           </a>
           {% if user.is_authenticated and user_role_name %}
@@ -188,10 +189,10 @@
     {% if user.is_authenticated %}
     <!-- Left Sidebar: Hidden below lg, visible from lg upward in matcha-dark with vanilla text -->
     <aside class="hidden lg:flex flex-col w-64 shrink-0 bg-matcha-dark text-vanilla rounded-card border-[0.5px] border-tan shadow-sm overflow-hidden p-4 self-start">
-      <!-- Sidebar Header with Logo Lockup -->
+      <!-- Sidebar Header with Logo Lockup: Mark (36px) + StockFlow in Inter medium vanilla -->
       <div class="pb-3 mb-3 border-b-[0.5px] border-matcha flex items-center justify-between">
-        <div class="flex items-center space-x-2">
-          <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
+        <div class="flex items-center space-x-2.5">
+          <img src="{% static 'img/logo/stockflow_mark.png' %}" alt="StockFlow logo" width="36" height="36" class="w-9 h-9 object-contain">
           <span class="font-sans font-medium text-base text-vanilla tracking-tight">StockFlow</span>
         </div>
         <span class="text-[10px] font-mono text-matcha-light uppercase tracking-wider">{{ user_role_name }}</span>
