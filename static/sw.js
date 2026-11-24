@@ -1,5 +1,5 @@
 // StockFlow Service Worker - App Shell & Offline Order Cache
-const CACHE_NAME = 'stockflow-shell-v1';
+const CACHE_NAME = 'stockflow-shell-v2';
 
 const APP_SHELL_ASSETS = [
   '/',

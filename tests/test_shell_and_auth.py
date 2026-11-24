@@ -171,7 +171,7 @@ def test_service_worker_root_endpoint(client):
     assert resp.status_code == 200
     assert 'application/javascript' in resp['Content-Type']
     content = resp.content.decode()
-    assert 'stockflow-shell-v1' in content
+    assert 'stockflow-shell-v2' in content
     assert 'CACHE_NAME' in content
 
 

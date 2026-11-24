@@ -6,9 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#273958">
   <link rel="manifest" href="{% static 'manifest.json' %}">
-  <link rel="icon" type="image/x-icon" href="{% static 'img/logo/favicon.ico' %}">
-  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/logo/favicon-32x32.png' %}">
-  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/logo/apple-touch-icon.png' %}">
+  <link rel="icon" type="image/x-icon" href="{% static 'img/logo/favicon.ico' %}?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/logo/favicon-32x32.png' %}?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/logo/apple-touch-icon.png' %}?v=2">
 
   <title>{% block title %}{% if page_title %}{{ page_title }} · StockFlow{% else %}StockFlow · Order to Audit{% endif %}{% endblock %}</title>
 
@@ -95,7 +95,7 @@
         <!-- Logo Lockup: StockFlow Mark (32px) + "StockFlow" in Inter medium -->
         <div class="flex items-center space-x-3">
           <a href="{% url 'home' %}" class="flex items-center space-x-2.5 min-h-tap text-vanilla hover:opacity-95 transition-opacity" aria-label="StockFlow Home">
-            <img src="{% static 'img/logo/stockflow_mark.png' %}" alt="StockFlow logo" width="32" height="32" class="w-8 h-8 object-contain">
+            <img src="{% static 'img/logo/stockflow_mark.png' %}?v=2" alt="StockFlow logo" width="32" height="32" class="w-8 h-8 object-contain">
             <span class="font-sans font-medium text-lg tracking-tight">StockFlow</span>
           </a>
           {% if user.is_authenticated and user_role_name %}
