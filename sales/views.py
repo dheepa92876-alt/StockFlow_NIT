@@ -741,8 +741,15 @@ class DispatchInvoiceView(RoleRequiredMixin, View):
 
     def post(self, request, invoice_id, *args, **kwargs):
         invoice = get_object_or_404(Invoice, pk=invoice_id)
+        override_expired = request.POST.get('override_expired') in ('1', 'true', 'True') or 'override_expired' in request.POST
+        override_reason = request.POST.get('override_reason', '').strip()
         try:
-            dispatch = dispatch_invoice(invoice, user=request.user)
+            dispatch = dispatch_invoice(
+                invoice,
+                user=request.user,
+                override_expired=override_expired,
+                override_reason=override_reason,
+            )
             messages.success(request, f"Dispatch {dispatch.dispatch_no} successfully recorded. Stock allocated via FEFO.")
         except Exception as e:
             messages.error(request, f"Dispatch failed: {str(e)}")

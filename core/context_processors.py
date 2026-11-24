@@ -33,6 +33,16 @@ def user_roles(request):
     elif is_salesman(request.user):
         role_name = "Salesman"
 
+    low_stock_count = 0
+    try:
+        from masters.models import Item
+        from inventory.services import get_balance
+        for item in Item.objects.filter(type__in=['RAW', 'PACKAGING']):
+            if get_balance(item) <= item.reorder_level:
+                low_stock_count += 1
+    except Exception:
+        low_stock_count = 0
+
     return {
         'is_salesman': is_salesman(request.user),
         'is_admin': is_admin(request.user),
@@ -40,4 +50,5 @@ def user_roles(request):
         'is_accountant': is_accountant(request.user),
         'is_owner': is_owner(request.user),
         'user_role_name': role_name,
+        'low_stock_count': low_stock_count,
     }

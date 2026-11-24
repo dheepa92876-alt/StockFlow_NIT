@@ -2,10 +2,12 @@ from datetime import date
 from decimal import Decimal
 from typing import Optional, List, Dict, Any
 
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from core.permissions import is_admin, is_owner
 from core.services import audit
 from masters.models import Item
 from inventory.models import StockMovement
@@ -24,6 +26,8 @@ def dispatch_invoice(
     lines: Optional[List[Dict[str, Any]]] = None,
     dispatch_date: Optional[date] = None,
     remarks: str = "",
+    override_expired: bool = False,
+    override_reason: str = "",
 ) -> Dispatch:
     """
     Dispatches goods against a GST Invoice.
@@ -153,9 +157,35 @@ def dispatch_invoice(
                 if batch_balance <= Decimal('0.00'):
                     continue
 
-                take_qty = min(remaining_to_pick, batch_balance)
                 batch_no = b['batch_no']
                 expiry = b['expiry_date']
+
+                # Block dispatch of expired batches unless Admin/Owner overrides with recorded reason
+                if expiry and expiry < actual_date:
+                    if not override_expired:
+                        raise ValueError(
+                            f"Batch {batch_no} of {locked_item.name} expired on {expiry}. Dispatch of expired batches is blocked."
+                        )
+                    if not (getattr(user, 'is_superuser', False) or is_admin(user) or is_owner(user)):
+                        raise PermissionDenied("Only an Administrator or Owner can override expired batch dispatch.")
+                    if not override_reason.strip():
+                        raise ValueError("A recorded reason is strictly required to override expired batch dispatch.")
+
+                    # Log override to AuditLog
+                    audit.log(
+                        user,
+                        'OVERRIDE_EXPIRED_DISPATCH',
+                        dispatch,
+                        changes={
+                            'item': locked_item.code,
+                            'batch_no': batch_no,
+                            'expiry_date': expiry.isoformat(),
+                            'reason': override_reason.strip(),
+                            'invoice_no': locked_invoice.invoice_no,
+                        }
+                    )
+
+                take_qty = min(remaining_to_pick, batch_balance)
 
                 # Post negative DISPATCH movement
                 post_movement(

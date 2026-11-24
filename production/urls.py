@@ -17,6 +17,11 @@ urlpatterns = [
     path('receipts/new/', views.PurchaseReceiptCreateView.as_view(), name='purchase_receipt_new'),
     path('receipts/<int:pk>/', views.PurchaseReceiptDetailView.as_view(), name='purchase_receipt_detail'),
 
+    # Production Planning & Alerts
+    path('planning/', views.ProductionPlanningView.as_view(), name='production_planning'),
+    path('low-stock/', views.LowStockView.as_view(), name='low_stock_list'),
+    path('batches/', views.BatchExpiryView.as_view(), name='batch_expiry_list'),
+
     # Suppliers Master
     path('suppliers/', views.SupplierListView.as_view(), name='production_suppliers'),
     path('suppliers/new/', views.SupplierCreateView.as_view(), name='supplier_new'),

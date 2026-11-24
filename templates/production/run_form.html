@@ -4,7 +4,7 @@
 {% block title %}New Production Run · StockFlow{% endblock %}
 
 {% block content %}
-<div class="max-w-5xl mx-auto space-y-6" x-data="productionRunForm({{ products_data_json|safe }})">
+<div class="max-w-5xl mx-auto space-y-6" x-data="productionRunForm({{ products_data_json|safe }}, '{{ initial_product_id|default:'' }}', '{{ initial_batches|default:'1.0' }}')">
 
   <!-- Header & Back Navigation -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
@@ -425,11 +425,11 @@
 
 {% block extra_scripts %}
 <script>
-function productionRunForm(productsData) {
+function productionRunForm(productsData, initProdId, initBatches) {
   return {
     products: productsData || [],
-    selectedProductId: productsData.length > 0 ? productsData[0].id : null,
-    batchCount: 1.0,
+    selectedProductId: initProdId ? (parseInt(initProdId) || initProdId) : (productsData && productsData.length > 0 ? productsData[0].id : null),
+    batchCount: initBatches ? (parseFloat(initBatches) || 1.0) : 1.0,
     actualGoodOutput: 0,
     damagedPouches: 0,
     cartonsUsed: 0,

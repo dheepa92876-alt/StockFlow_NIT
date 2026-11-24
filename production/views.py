@@ -45,6 +45,11 @@ from masters.models import (
 )
 from production.models import ProductionRun, ProductionRunLine
 from production.services.costing import run_cost
+from production.services.planning import (
+    get_production_plan,
+    get_low_stock_report,
+    get_batch_expiry_report,
+)
 from production.services.run import (
     create_production_run,
     edit_posted_run,
@@ -169,10 +174,14 @@ class ProductionRunCreateView(ProductionBaseMixin, View):
 
     def get(self, request: HttpRequest) -> HttpResponse:
         products_data = self._get_products_data()
+        initial_product = request.GET.get('product', '')
+        initial_batches = request.GET.get('batches', '1.0')
         context = {
             'page_title': "New Production Run",
             'products_data_json': json.dumps(products_data),
             'products_data': products_data,
+            'initial_product_id': initial_product,
+            'initial_batches': initial_batches,
             'today': timezone.now().date().isoformat(),
         }
         return render(request, self.template_name, context)
@@ -633,3 +642,43 @@ class SupplierCreateView(ProductionBaseMixin, View):
         )
         messages.success(request, f"Supplier '{supplier.name}' added successfully.")
         return redirect('production_suppliers')
+
+
+class ProductionPlanningView(ProductionBaseMixin, View):
+    """
+    MRP production planning view from unfulfilled sales orders.
+    Calculates finished goods shortage, batches required (rounded up),
+    and exploded BOM material requirements with shortage flags.
+    """
+    template_name = 'production/planning.html'
+
+    def get(self, request: HttpRequest) -> HttpResponse:
+        data = get_production_plan()
+        data['page_title'] = "Production Planning from Orders"
+        return render(request, self.template_name, data)
+
+
+class LowStockView(ProductionBaseMixin, View):
+    """
+    Low-stock alert view showing RAW and PACKAGING items at or below reorder level.
+    """
+    template_name = 'production/low_stock.html'
+
+    def get(self, request: HttpRequest) -> HttpResponse:
+        data = get_low_stock_report()
+        data['page_title'] = "Low Stock Alerts"
+        return render(request, self.template_name, data)
+
+
+class BatchExpiryView(ProductionBaseMixin, View):
+    """
+    FEFO Batch tracking and expiry control view.
+    Categorizes batches into Expired, Expiring in 30 Days, and Active Healthy.
+    """
+    template_name = 'production/batch_expiry.html'
+
+    def get(self, request: HttpRequest) -> HttpResponse:
+        data = get_batch_expiry_report()
+        data['page_title'] = "Batch Tracking & Expiry"
+        return render(request, self.template_name, data)
+

@@ -97,6 +97,15 @@
             {{ user_role_name }}
           </span>
           {% endif %}
+
+          {% if user.is_authenticated and low_stock_count and low_stock_count > 0 %}
+          <a href="{% url 'low_stock_list' %}"
+             class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white hover:bg-red-700 shadow-sm animate-pulse"
+             title="{{ low_stock_count }} item(s) at or below reorder level">
+            <span class="w-1.5 h-1.5 rounded-full bg-white mr-1.5"></span>
+            <span>{{ low_stock_count }} Low Stock</span>
+          </a>
+          {% endif %}
         </div>
 
         <!-- Top Right Actions: User info and Logout -->
@@ -321,6 +330,22 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
           </svg>
           <span>Raw &amp; Packaging Stock</span>
+        </a>
+
+        <a href="{% url 'production_planning' %}"
+           class="flex items-center px-3 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'production_planning' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+          </svg>
+          <span>Production Planning</span>
+        </a>
+
+        <a href="{% url 'batch_expiry_list' %}"
+           class="flex items-center px-3 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'batch_expiry_list' %}border-l-4 border-sylvan bg-black/20 text-vanilla font-semibold pl-2.5{% else %}text-matcha-light hover:text-vanilla hover:bg-matcha{% endif %}">
+          <svg class="w-4 h-4 mr-2.5 text-sylvan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>Batch &amp; Expiry FEFO</span>
         </a>
 
         <a href="{% url 'production_receipts' %}"
