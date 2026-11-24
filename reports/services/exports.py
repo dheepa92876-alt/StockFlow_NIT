@@ -109,8 +109,8 @@ def build_excel_response(
                 cell = ws.cell(row=current_row, column=col_idx)
                 c_idx_0 = col_idx - 1
 
-                if isinstance(val, (Decimal, float, int)):
-                    cell.value = float(val) if isinstance(val, Decimal) else val
+                if isinstance(val, (Decimal, int)):
+                    cell.value = val
                     if c_idx_0 in money_cols:
                         cell.number_format = '#,##0.00'
                     cell.alignment = data_align_right
@@ -130,8 +130,8 @@ def build_excel_response(
                 cell = ws.cell(row=current_row, column=col_idx)
                 c_idx_0 = col_idx - 1
 
-                if isinstance(val, (Decimal, float, int)):
-                    cell.value = float(val) if isinstance(val, Decimal) else val
+                if isinstance(val, (Decimal, int)):
+                    cell.value = val
                     if c_idx_0 in money_cols:
                         cell.number_format = '#,##0.00'
                     cell.alignment = data_align_right

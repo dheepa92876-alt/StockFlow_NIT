@@ -1,5 +1,5 @@
 from datetime import date, timedelta
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP, ROUND_CEILING
 import math
 from typing import Any, Dict, List, Optional
 
@@ -76,8 +76,7 @@ def get_production_plan() -> Dict[str, Any]:
         bom_yield = bom.expected_yield_packets or Decimal('200.00')
         if shortage > Decimal('0.00'):
             # Rounding UP to whole batches using the BOM yield
-            # ceil(shortage / bom_yield)
-            batches_needed = int(math.ceil(float(shortage) / float(bom_yield)))
+            batches_needed = int((shortage / bom_yield).to_integral_value(rounding=ROUND_CEILING))
             total_shortage_items += 1
         else:
             batches_needed = 0

@@ -3,6 +3,7 @@ from decimal import Decimal, ROUND_HALF_UP
 import json
 from typing import Any, Dict, List
 
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import Sum
 from django.urls import reverse
 from django.utils import timezone
@@ -247,7 +248,7 @@ def get_owner_dashboard_data() -> Dict[str, Any]:
 
         net_day = max(Decimal('0.00'), day_inv - day_cn)
         sales_labels.append(day_date.strftime('%d %b'))
-        sales_data.append(float(net_day))
+        sales_data.append(net_day)
 
     # b) Cost vs selling price per product
     costing_data = get_cost_and_margin_report()
@@ -259,10 +260,10 @@ def get_owner_dashboard_data() -> Dict[str, Any]:
 
     for p in costing_data['products']:
         cost_labels.append(p['product_name'])
-        mat_costs.append(float(p['material_cost_per_pkt']))
-        ovh_costs.append(float(p['overhead_cost_per_pkt']))
-        margins.append(float(p['margin_amount']))
-        selling_prices.append(float(p['selling_price']))
+        mat_costs.append(p['material_cost_per_pkt'])
+        ovh_costs.append(p['overhead_cost_per_pkt'])
+        margins.append(p['margin_amount'])
+        selling_prices.append(p['selling_price'])
 
     return {
         'today_orders_count': today_orders_count,
@@ -275,10 +276,10 @@ def get_owner_dashboard_data() -> Dict[str, Any]:
         'variance_alerts': variance_alerts,
         'recent_activity': recent_activity,
         'sales_chart_labels_json': json.dumps(sales_labels),
-        'sales_chart_data_json': json.dumps(sales_data),
+        'sales_chart_data_json': json.dumps(sales_data, cls=DjangoJSONEncoder),
         'cost_chart_labels_json': json.dumps(cost_labels),
-        'cost_chart_mat_json': json.dumps(mat_costs),
-        'cost_chart_ovh_json': json.dumps(ovh_costs),
-        'cost_chart_margin_json': json.dumps(margins),
-        'cost_chart_sp_json': json.dumps(selling_prices),
+        'cost_chart_mat_json': json.dumps(mat_costs, cls=DjangoJSONEncoder),
+        'cost_chart_ovh_json': json.dumps(ovh_costs, cls=DjangoJSONEncoder),
+        'cost_chart_margin_json': json.dumps(margins, cls=DjangoJSONEncoder),
+        'cost_chart_sp_json': json.dumps(selling_prices, cls=DjangoJSONEncoder),
     }
