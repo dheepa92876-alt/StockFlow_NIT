@@ -5,8 +5,9 @@ urlpatterns = [
     # Dashboard
     path('', views.ReportsDashboardView.as_view(), name='reports_dashboard'),
 
-    # Sales Reports
+    # Sales & GST Reports
     path('sales-register/', views.SalesRegisterView.as_view(), name='report_sales_register'),
+    path('gst-summary/', views.GSTSummaryView.as_view(), name='report_gst_summary'),
     path('customer-sales/', views.CustomerSalesView.as_view(), name='report_customer_sales'),
     path('product-sales/', views.ProductSalesView.as_view(), name='report_product_sales'),
 

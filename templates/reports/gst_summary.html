@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}GST Summary (GSTR-1 & GSTR-3B) · StockFlow{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-[0.5px] border-tan">
+    <div>
+      <div class="flex items-center space-x-3">
+        <h1 class="text-2xl font-bold font-sans text-ink">GST Outward Supplies Summary</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-[#DDE6C2] text-[#2E3A10] border-[0.5px] border-[#7A8450]">
+          GSTR-1 &amp; GSTR-3B Ready
+        </span>
+      </div>
+      <p class="text-sm text-muted font-sans mt-0.5">
+        Statutory GST breakdown for outward supplies mapping directly to GSTR-1 tables (B2B, B2C, HSN, Credit Notes) and GSTR-3B Table 3.1.
+      </p>
+    </div>
+
+    <!-- Export Toolbar -->
+    <div class="flex items-center">
+      {% include "reports/partials/export_buttons.html" with show_tally=True %}
+    </div>
+  </div>
+
+  <!-- Sub Navigation -->
+  {% include "reports/partials/subnav.html" %}
+
+  <!-- Date Range Filter -->
+  {% include "reports/partials/date_filter.html" %}
+
+  <!-- GSTR-3B Table 3.1 KPI Summary Card -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card p-5 shadow-sm space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-[0.5px] border-tan pb-3">
+      <div>
+        <h2 class="text-base font-bold text-ink flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-sylvan text-vanilla text-xs font-mono">GSTR-3B</span>
+          Table 3.1: Details of Outward Supplies &amp; Inward Supplies Liable to Reverse Charge
+        </h2>
+        <p class="text-xs text-muted font-sans mt-0.5">Summary of taxable outward supplies after deduction of credit notes</p>
+      </div>
+      <span class="text-xs font-mono text-sylvan-dark font-semibold">Audited Real-Time Invariant</span>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div class="p-3 rounded-lg bg-vanilla/40 border-[0.5px] border-tan space-y-0.5">
+        <span class="text-[11px] font-mono text-muted uppercase">Net Taxable Value</span>
+        <div class="text-xl font-bold font-mono text-ink">₹{{ totals.net_taxable }}</div>
+        <p class="text-[10px] text-muted">Base supply value</p>
+      </div>
+
+      <div class="p-3 rounded-lg bg-vanilla/40 border-[0.5px] border-tan space-y-0.5">
+        <span class="text-[11px] font-mono text-muted uppercase">Central Tax (CGST)</span>
+        <div class="text-xl font-bold font-mono text-ink">₹{{ totals.net_cgst }}</div>
+        <p class="text-[10px] text-muted">Intra-state (Tamil Nadu)</p>
+      </div>
+
+      <div class="p-3 rounded-lg bg-vanilla/40 border-[0.5px] border-tan space-y-0.5">
+        <span class="text-[11px] font-mono text-muted uppercase">State / UT Tax (SGST)</span>
+        <div class="text-xl font-bold font-mono text-ink">₹{{ totals.net_sgst }}</div>
+        <p class="text-[10px] text-muted">Intra-state (Tamil Nadu)</p>
+      </div>
+
+      <div class="p-3 rounded-lg bg-vanilla/40 border-[0.5px] border-tan space-y-0.5">
+        <span class="text-[11px] font-mono text-muted uppercase">Integrated Tax (IGST)</span>
+        <div class="text-xl font-bold font-mono text-ink">₹{{ totals.net_igst }}</div>
+        <p class="text-[10px] text-muted">Inter-state supplies</p>
+      </div>
+
+      <div class="p-3 rounded-lg bg-[#DDE6C2]/60 border-[0.5px] border-[#7A8450] space-y-0.5">
+        <span class="text-[11px] font-mono text-[#2E3A10] uppercase font-bold">Net Total Realized</span>
+        <div class="text-xl font-bold font-mono text-[#2E3A10]">₹{{ totals.net_total }}</div>
+        <p class="text-[10px] text-[#2E3A10]">Taxable + Taxes &minus; Credits</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. GSTR-1: Table 4A - B2B Invoices -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b-[0.5px] border-tan flex items-center justify-between bg-vanilla/20">
+      <div>
+        <h2 class="text-base font-bold text-ink">GSTR-1 Table 4A: B2B Invoices (Registered Customers)</h2>
+        <p class="text-xs text-muted font-sans">Supplies made to registered persons having valid GSTIN</p>
+      </div>
+      <span class="text-xs font-mono font-semibold text-sylvan-dark">{{ totals.b2b_count }} Invoice(s)</span>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full text-left border-collapse font-mono text-xs">
+        <thead>
+          <tr class="border-b-[0.5px] border-tan text-muted uppercase tracking-wider bg-vanilla/30">
+            <th class="py-2.5 px-3">Invoice No</th>
+            <th class="py-2.5 px-3">Date</th>
+            <th class="py-2.5 px-3">Customer Name</th>
+            <th class="py-2.5 px-3">GSTIN</th>
+            <th class="py-2.5 px-3">Place of Supply</th>
+            <th class="py-2.5 px-3 text-right">Taxable Value</th>
+            <th class="py-2.5 px-3 text-right">CGST</th>
+            <th class="py-2.5 px-3 text-right">SGST</th>
+            <th class="py-2.5 px-3 text-right">IGST</th>
+            <th class="py-2.5 px-3 text-right">Total Invoice</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan">
+          {% for r in b2b_invoices %}
+          <tr class="hover:bg-vanilla/40">
+            <td class="py-2.5 px-3 font-semibold text-sylvan-dark">{{ r.invoice_no }}</td>
+            <td class="py-2.5 px-3 text-muted">{{ r.invoice_date|date:"d M Y" }}</td>
+            <td class="py-2.5 px-3 font-sans text-ink">{{ r.customer_name }}</td>
+            <td class="py-2.5 px-3 font-bold text-ink">{{ r.customer_gstin }}</td>
+            <td class="py-2.5 px-3 text-muted">{{ r.place_of_supply }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ r.taxable_value }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ r.cgst_amount }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ r.sgst_amount }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ r.igst_amount }}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-ink">₹{{ r.grand_total }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="10" class="py-6 text-center text-muted font-sans">No B2B invoices recorded in this period.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% if b2b_invoices %}
+        <tfoot>
+          <tr class="bg-vanilla/50 font-bold border-t-[1.5px] border-tan">
+            <td class="py-2.5 px-3" colspan="5">B2B TOTALS ({{ totals.b2b_count }} Invoices)</td>
+            <td class="py-2.5 px-3 text-right">₹{{ totals.b2b_taxable }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ totals.b2b_cgst }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ totals.b2b_sgst }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ totals.b2b_igst }}</td>
+            <td class="py-2.5 px-3 text-right text-sylvan-dark font-extrabold">₹{{ totals.b2b_total }}</td>
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div class="md:hidden divide-y-[0.5px] divide-tan">
+      {% for r in b2b_invoices %}
+      <div class="p-3.5 space-y-1.5 text-xs font-mono">
+        <div class="flex items-center justify-between font-bold">
+          <span class="text-sylvan-dark">{{ r.invoice_no }}</span>
+          <span class="text-ink">₹{{ r.grand_total }}</span>
+        </div>
+        <div class="font-sans text-ink font-semibold">{{ r.customer_name }}</div>
+        <div class="text-[11px] text-muted">GSTIN: <span class="font-mono text-ink">{{ r.customer_gstin }}</span> &bull; {{ r.place_of_supply }}</div>
+        <div class="flex justify-between text-[11px] text-muted pt-1 border-t-[0.5px] border-tan/60">
+          <span>Taxable: ₹{{ r.taxable_value }}</span>
+          <span>Tax: ₹{{ r.total_tax }}</span>
+        </div>
+      </div>
+      {% empty %}
+      <div class="p-4 text-center text-muted font-sans text-xs">No B2B invoices in this period.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- 2. GSTR-1: Table 5 & 7 - B2C Summary -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b-[0.5px] border-tan flex items-center justify-between bg-vanilla/20">
+      <div>
+        <h2 class="text-base font-bold text-ink">GSTR-1 Table 5 &amp; 7: B2C Outward Supplies (Unregistered Customers)</h2>
+        <p class="text-xs text-muted font-sans">Supplies to unregistered consumer entities</p>
+      </div>
+      <span class="text-xs font-mono text-muted">{{ totals.b2c_count }} Invoice(s)</span>
+    </div>
+
+    <div class="p-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="p-3 bg-vanilla/30 rounded-lg border-[0.5px] border-tan">
+        <span class="text-xs font-mono text-muted uppercase">B2C Taxable Value</span>
+        <div class="text-lg font-bold font-mono text-ink mt-0.5">₹{{ totals.b2c_taxable }}</div>
+      </div>
+      <div class="p-3 bg-vanilla/30 rounded-lg border-[0.5px] border-tan">
+        <span class="text-xs font-mono text-muted uppercase">Central Tax (CGST)</span>
+        <div class="text-lg font-bold font-mono text-ink mt-0.5">₹{{ totals.b2c_cgst }}</div>
+      </div>
+      <div class="p-3 bg-vanilla/30 rounded-lg border-[0.5px] border-tan">
+        <span class="text-xs font-mono text-muted uppercase">State Tax (SGST)</span>
+        <div class="text-lg font-bold font-mono text-ink mt-0.5">₹{{ totals.b2c_sgst }}</div>
+      </div>
+      <div class="p-3 bg-vanilla/30 rounded-lg border-[0.5px] border-tan">
+        <span class="text-xs font-mono text-muted uppercase">Total B2C Gross</span>
+        <div class="text-lg font-bold font-mono text-ink mt-0.5">₹{{ totals.b2c_total }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. GSTR-1: Table 12 - HSN-wise Summary -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b-[0.5px] border-tan flex items-center justify-between bg-vanilla/20">
+      <div>
+        <h2 class="text-base font-bold text-ink">GSTR-1 Table 12: HSN-wise Summary of Outward Supplies</h2>
+        <p class="text-xs text-muted font-sans">Aggregated quantity and value grouped by Tariff HSN code</p>
+      </div>
+      <span class="text-xs font-mono text-muted">{{ totals.hsn_count }} HSN Group(s)</span>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full text-left border-collapse font-mono text-xs">
+        <thead>
+          <tr class="border-b-[0.5px] border-tan text-muted uppercase tracking-wider bg-vanilla/30">
+            <th class="py-2.5 px-3">HSN Code</th>
+            <th class="py-2.5 px-3">Description</th>
+            <th class="py-2.5 px-3">UQC</th>
+            <th class="py-2.5 px-3 text-right">Total Qty</th>
+            <th class="py-2.5 px-3 text-right">Taxable Value</th>
+            <th class="py-2.5 px-3 text-right">CGST</th>
+            <th class="py-2.5 px-3 text-right">SGST</th>
+            <th class="py-2.5 px-3 text-right">IGST</th>
+            <th class="py-2.5 px-3 text-right">Total Tax</th>
+            <th class="py-2.5 px-3 text-right">Total Value</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan">
+          {% for h in hsn_summary %}
+          <tr class="hover:bg-vanilla/40">
+            <td class="py-2.5 px-3 font-bold text-ink">{{ h.hsn_code }}</td>
+            <td class="py-2.5 px-3 font-sans text-ink">{{ h.description }}</td>
+            <td class="py-2.5 px-3 text-muted">{{ h.uqc }}</td>
+            <td class="py-2.5 px-3 text-right font-semibold">{{ h.total_quantity|floatformat:2 }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ h.taxable_value }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ h.cgst_amount }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ h.sgst_amount }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ h.igst_amount }}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-ink">₹{{ h.total_tax }}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-sylvan-dark">₹{{ h.total_value }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="10" class="py-6 text-center text-muted font-sans">No outward supplies recorded in this period.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div class="md:hidden divide-y-[0.5px] divide-tan">
+      {% for h in hsn_summary %}
+      <div class="p-3.5 space-y-1 text-xs font-mono">
+        <div class="flex justify-between font-bold">
+          <span class="text-ink">HSN {{ h.hsn_code }} &bull; {{ h.description }}</span>
+          <span class="text-sylvan-dark">₹{{ h.total_value }}</span>
+        </div>
+        <div class="text-muted">Quantity: {{ h.total_quantity|floatformat:2 }} {{ h.uqc }}</div>
+        <div class="flex justify-between text-[11px] text-muted pt-1">
+          <span>Taxable: ₹{{ h.taxable_value }}</span>
+          <span>Tax: ₹{{ h.total_tax }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- 4. GSTR-1: Table 9B - Credit Notes -->
+  <div class="bg-paper border-[0.5px] border-tan rounded-card shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b-[0.5px] border-tan flex items-center justify-between bg-red-50/40">
+      <div>
+        <h2 class="text-base font-bold text-red-900">GSTR-1 Table 9B: Credit Notes (Sales Returns &amp; Adjustments)</h2>
+        <p class="text-xs text-muted font-sans">Formal credit notes issued against outward supplies</p>
+      </div>
+      <span class="text-xs font-mono font-bold text-red-700">Deduction: -₹{{ totals.total_credits }}</span>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full text-left border-collapse font-mono text-xs">
+        <thead>
+          <tr class="border-b-[0.5px] border-tan text-muted uppercase tracking-wider bg-vanilla/30">
+            <th class="py-2.5 px-3">Credit Note No</th>
+            <th class="py-2.5 px-3">Date</th>
+            <th class="py-2.5 px-3">Against Invoice</th>
+            <th class="py-2.5 px-3">Customer Name</th>
+            <th class="py-2.5 px-3">Customer GSTIN</th>
+            <th class="py-2.5 px-3">Reason</th>
+            <th class="py-2.5 px-3 text-right">Taxable</th>
+            <th class="py-2.5 px-3 text-right">CGST</th>
+            <th class="py-2.5 px-3 text-right">SGST</th>
+            <th class="py-2.5 px-3 text-right">Credit Amount</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y-[0.5px] divide-tan">
+          {% for cn in credit_notes %}
+          <tr class="hover:bg-vanilla/40">
+            <td class="py-2.5 px-3 font-semibold text-red-800">{{ cn.credit_note_no }}</td>
+            <td class="py-2.5 px-3 text-muted">{{ cn.date|date:"d M Y" }}</td>
+            <td class="py-2.5 px-3 font-semibold text-ink">{{ cn.invoice_no }}</td>
+            <td class="py-2.5 px-3 font-sans text-ink">{{ cn.customer_name }}</td>
+            <td class="py-2.5 px-3 text-muted">{{ cn.customer_gstin|default:"-" }}</td>
+            <td class="py-2.5 px-3 font-sans text-muted text-xs">{{ cn.reason|truncatewords:6 }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ cn.taxable_value }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ cn.cgst_amount }}</td>
+            <td class="py-2.5 px-3 text-right">₹{{ cn.sgst_amount }}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-red-700">-₹{{ cn.amount }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="10" class="py-6 text-center text-muted font-sans">No credit notes issued in this period.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% if credit_notes %}
+        <tfoot>
+          <tr class="bg-red-50/60 font-bold border-t-[1.5px] border-tan text-red-900">
+            <td class="py-2.5 px-3" colspan="9">TOTAL CREDIT NOTE DEDUCTIONS</td>
+            <td class="py-2.5 px-3 text-right font-extrabold">-₹{{ totals.total_credits }}</td>
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div class="md:hidden divide-y-[0.5px] divide-tan">
+      {% for cn in credit_notes %}
+      <div class="p-3 text-xs font-mono space-y-1">
+        <div class="flex justify-between font-bold">
+          <span class="text-red-800">{{ cn.credit_note_no }}</span>
+          <span class="text-red-700">-₹{{ cn.amount }}</span>
+        </div>
+        <div class="text-muted font-sans">{{ cn.customer_name }} &bull; Against {{ cn.invoice_no }}</div>
+      </div>
+      {% empty %}
+      <div class="p-4 text-center text-muted font-sans text-xs">No credit notes in this period.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Net Reconciliation Summary Invariant -->
+  <div class="p-5 rounded-xl bg-vanilla/60 border-[1px] border-tan flex flex-col sm:flex-row sm:items-center justify-between gap-4 font-mono text-sm">
+    <div class="space-y-0.5">
+      <span class="text-xs uppercase text-muted font-semibold">Statutory Reconciliation Formula</span>
+      <p class="text-xs text-muted font-sans">
+        Gross Billed Supplies (₹{{ totals.gross_total }}) &minus; Credit Notes (₹{{ totals.total_credits }})
+      </p>
+    </div>
+    <div class="text-right">
+      <span class="text-xs text-muted block">Net Statutory Supplies:</span>
+      <span class="text-2xl font-bold text-sylvan-dark">₹{{ totals.net_total }}</span>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

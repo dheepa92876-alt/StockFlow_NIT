@@ -649,6 +649,7 @@ def test_accountant_read_only_enforcement(accountant_user):
         reverse('report_outstanding'),
         reverse('report_ageing'),
         reverse('report_product_costing'),
+        reverse('report_gst_summary'),
     ]
 
     for url in report_urls:

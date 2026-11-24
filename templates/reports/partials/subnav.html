@@ -9,6 +9,10 @@
        class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_sales_register' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
       Sales Register
     </a>
+    <a href="{% url 'report_gst_summary' %}"
+       class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_gst_summary' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
+      GST Summary
+    </a>
     <a href="{% url 'report_customer_sales' %}"
        class="inline-flex items-center px-3.5 py-2 rounded-lg min-h-tap transition-colors {% if request.resolver_match.url_name == 'report_customer_sales' %}bg-sylvan text-vanilla font-bold shadow-sm{% else %}bg-paper text-ink hover:bg-vanilla border-[0.5px] border-tan{% endif %}">
       Customer Sales
