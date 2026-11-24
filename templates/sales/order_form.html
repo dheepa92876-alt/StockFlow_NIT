@@ -62,7 +62,18 @@
       customerPrices: config.customerPrices || {},
       defaultPrices: config.defaultPrices || {},
       prices: Object.assign({}, config.defaultPrices || {}),
-      quantities: Object.assign({}, config.initialQuantities || {}),
+      quantities: (function() {
+        const q = {};
+        for (const k of Object.keys(config.defaultPrices || {})) {
+          q[k] = 0;
+        }
+        if (config.initialQuantities) {
+          for (const [k, v] of Object.entries(config.initialQuantities)) {
+            q[k] = parseInt(v, 10) || 0;
+          }
+        }
+        return q;
+      })(),
       customerSearch: '',
       selectedCustomerId: config.initialCustomerId || '',
       selectedCustomerName: config.initialCustomerName || '',

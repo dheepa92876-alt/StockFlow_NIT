@@ -30,24 +30,24 @@
 
   {% if orders %}
   <!-- Desktop / Tablet Table (md and above) -->
-  <div class="hidden md:block bg-paper border-[0.5px] border-tan rounded-card overflow-hidden shadow-sm">
+  <div class="hidden md:block bg-paper border-[0.5px] border-tan rounded-card overflow-x-auto shadow-sm">
     <table class="min-w-full divide-y-[0.5px] divide-tan text-left text-sm">
       <thead class="bg-vanilla text-xs text-muted font-medium uppercase tracking-wider">
         <tr>
-          <th scope="col" class="px-5 py-3.5">Order #</th>
-          <th scope="col" class="px-5 py-3.5">Date</th>
+          <th scope="col" class="px-5 py-3.5 whitespace-nowrap">Order #</th>
+          <th scope="col" class="px-5 py-3.5 whitespace-nowrap">Date</th>
           <th scope="col" class="px-5 py-3.5">Customer</th>
-          <th scope="col" class="px-5 py-3.5">Salesman</th>
-          <th scope="col" class="px-5 py-3.5 text-center">Items</th>
-          <th scope="col" class="px-5 py-3.5 text-right">Order Value</th>
-          <th scope="col" class="px-5 py-3.5 text-center">Status</th>
-          <th scope="col" class="px-5 py-3.5 text-right">Action</th>
+          <th scope="col" class="px-5 py-3.5 whitespace-nowrap">Salesman</th>
+          <th scope="col" class="px-5 py-3.5 text-center whitespace-nowrap">Items</th>
+          <th scope="col" class="px-5 py-3.5 text-right whitespace-nowrap">Order Value</th>
+          <th scope="col" class="px-5 py-3.5 text-center whitespace-nowrap">Status</th>
+          <th scope="col" class="px-5 py-3.5 text-right whitespace-nowrap min-w-[120px]">Action</th>
         </tr>
       </thead>
       <tbody class="divide-y-[0.5px] divide-tan bg-paper text-ink">
         {% for order in orders %}
         <tr class="hover:bg-vanilla/40 transition-colors {% if order.status == 'SUBMITTED' %}bg-amber-50/20{% endif %}">
-          <td class="px-5 py-3.5 font-mono font-bold text-ink">
+          <td class="px-5 py-3.5 font-mono font-bold text-ink whitespace-nowrap text-xs">
             <a href="{% url 'order_detail' order.id %}" class="hover:underline text-sylvan-dark">
               {{ order.order_no }}
             </a>
@@ -68,16 +68,16 @@
             <div class="text-[11px] font-mono text-muted/70">GST: {{ order.customer.gstin }}</div>
             {% endif %}
           </td>
-          <td class="px-5 py-3.5 text-xs text-ink">
+          <td class="px-5 py-3.5 text-xs text-ink whitespace-nowrap">
             {{ order.salesman.get_full_name|default:order.salesman.username }}
           </td>
-          <td class="px-5 py-3.5 text-center text-xs font-mono">
+          <td class="px-5 py-3.5 text-center text-xs font-mono whitespace-nowrap">
             <span class="px-2 py-0.5 rounded bg-vanilla text-ink">
               {{ order.lines.count }} item{{ order.lines.count|pluralize }}
             </span>
           </td>
-          <td class="px-5 py-3.5 text-right font-mono font-bold text-ink">
-            ₹{{ order.total_amount }}
+          <td class="px-5 py-3.5 text-right font-mono font-bold text-ink whitespace-nowrap">
+            ₹{{ order.total_amount|floatformat:"2" }}
           </td>
           <td class="px-5 py-3.5 text-center whitespace-nowrap">
             {% include "components/status_chip.html" with status=order.status %}
@@ -86,9 +86,9 @@
             <a href="{% url 'order_detail' order.id %}"
                class="inline-flex items-center justify-center px-3.5 py-1.5 rounded-lg text-xs font-semibold min-h-tap cursor-pointer transition-colors shadow-sm {% if order.status in 'SUBMITTED,ON_HOLD' %}bg-sylvan hover:bg-sylvan-dark text-vanilla{% else %}bg-vanilla hover:bg-paper text-ink border-[0.5px] border-tan{% endif %}">
               {% if order.status in 'SUBMITTED,ON_HOLD' %}
-                Review &amp; Approve &rarr;
+                Review &rarr;
               {% else %}
-                View Order &rarr;
+                View &rarr;
               {% endif %}
             </a>
           </td>
@@ -129,7 +129,7 @@
       <div class="flex items-center justify-between pt-2 border-t-[0.5px] border-tan/60">
         <div>
           <span class="text-xs text-muted block">{{ order.lines.count }} item{{ order.lines.count|pluralize }}</span>
-          <span class="font-mono font-bold text-ink text-base">₹{{ order.total_amount }}</span>
+          <span class="font-mono font-bold text-ink text-base">₹{{ order.total_amount|floatformat:"2" }}</span>
         </div>
         <div>
           <a href="{% url 'order_detail' order.id %}"

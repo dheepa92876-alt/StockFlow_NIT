@@ -75,12 +75,17 @@ class DashboardView(RoleRequiredMixin, View):
     allowed_roles = [ROLE_OWNER, ROLE_ADMIN, ROLE_SALESMAN, ROLE_PRODUCTION, ROLE_ACCOUNTANT]
 
     def get(self, request, *args, **kwargs):
-        # Redirect specialized roles to their respective workspaces so they never encounter restricted links
-        if is_salesman(request.user) and not (is_admin(request.user) or is_owner(request.user) or getattr(request.user, 'is_superuser', False)):
+        from core.permissions import get_user_roles
+        user_roles = get_user_roles(request.user)
+
+        # Redirect non-owner roles to their designated functional home:
+        if ROLE_SALESMAN in user_roles and ROLE_OWNER not in user_roles:
             return redirect('order_new')
-        if is_production(request.user) and not (is_admin(request.user) or is_owner(request.user) or getattr(request.user, 'is_superuser', False)):
+        if ROLE_ADMIN in user_roles and ROLE_OWNER not in user_roles:
+            return redirect('order_inbox')
+        if ROLE_PRODUCTION in user_roles and ROLE_OWNER not in user_roles:
             return redirect('production_runs')
-        if is_accountant(request.user) and not (is_admin(request.user) or is_owner(request.user) or getattr(request.user, 'is_superuser', False)):
+        if ROLE_ACCOUNTANT in user_roles and ROLE_OWNER not in user_roles:
             return redirect('reports_dashboard')
 
         data = get_owner_dashboard_data()
