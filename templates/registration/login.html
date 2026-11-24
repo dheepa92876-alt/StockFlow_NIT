@@ -80,8 +80,58 @@
               Sign In to StockFlow
             </button>
           </div>
+
+          <!-- Quick 1-Click Role Switcher for Demo Testing -->
+          <div class="pt-4 border-t-[0.5px] border-tan space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-muted uppercase tracking-wider">Quick Sign-in (Demo Roles)</span>
+              <span class="text-[11px] font-mono text-muted">Password: demo1234</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <button type="button" onclick="fillLogin('salesmanA', 'demo1234')"
+                      class="px-2.5 py-2 rounded-lg bg-vanilla hover:bg-matcha-light text-ink border-[0.5px] border-tan font-medium text-left flex flex-col min-h-tap justify-center transition-colors cursor-pointer">
+                <span class="font-bold text-matcha-dark">Salesman A</span>
+                <span class="text-[10px] text-muted">Retailer A orders</span>
+              </button>
+              <button type="button" onclick="fillLogin('admin', 'demo1234')"
+                      class="px-2.5 py-2 rounded-lg bg-vanilla hover:bg-matcha-light text-ink border-[0.5px] border-tan font-medium text-left flex flex-col min-h-tap justify-center transition-colors cursor-pointer">
+                <span class="font-bold text-matcha-dark">Admin</span>
+                <span class="text-[10px] text-muted">Inbox &amp; Invoices</span>
+              </button>
+              <button type="button" onclick="fillLogin('production', 'demo1234')"
+                      class="px-2.5 py-2 rounded-lg bg-vanilla hover:bg-matcha-light text-ink border-[0.5px] border-tan font-medium text-left flex flex-col min-h-tap justify-center transition-colors cursor-pointer">
+                <span class="font-bold text-matcha-dark">Production</span>
+                <span class="text-[10px] text-muted">Runs &amp; Receipts</span>
+              </button>
+              <button type="button" onclick="fillLogin('accountant', 'demo1234')"
+                      class="px-2.5 py-2 rounded-lg bg-vanilla hover:bg-matcha-light text-ink border-[0.5px] border-tan font-medium text-left flex flex-col min-h-tap justify-center transition-colors cursor-pointer">
+                <span class="font-bold text-matcha-dark">Accountant</span>
+                <span class="text-[10px] text-muted">Reports &amp; GST</span>
+              </button>
+              <button type="button" onclick="fillLogin('owner', 'demo1234')"
+                      class="col-span-2 px-2.5 py-2 rounded-lg bg-vanilla hover:bg-matcha-light text-ink border-[0.5px] border-tan font-medium text-left flex items-center justify-between min-h-tap transition-colors cursor-pointer">
+                <div>
+                  <span class="font-bold text-matcha-dark">Owner (Operations Console)</span>
+                  <div class="text-[10px] text-muted">Live factory KPIs &amp; Audit Trail</div>
+                </div>
+                <span class="text-xs font-semibold text-matcha-dark">&rarr;</span>
+              </button>
+            </div>
+          </div>
         </form>
       </div>
+
+      <script>
+      function fillLogin(username, password) {
+        var userField = document.getElementById('id_username');
+        var passField = document.getElementById('id_password');
+        if (userField && passField) {
+          userField.value = username;
+          passField.value = password;
+          userField.form.submit();
+        }
+      }
+      </script>
 
       <!-- Security & Audit Note -->
       <div class="text-center text-xs text-muted font-sans">

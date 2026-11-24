@@ -52,9 +52,16 @@ class StockFlowLoginView(auth_views.LoginView):
 class StockFlowLogoutView(auth_views.LogoutView):
     """
     Logout view supporting GET and POST, rendering matcha/vanilla logged_out template.
+    Always flushes session and logs out user on GET or POST so switching users works seamlessly.
     """
     template_name = 'registration/logged_out.html'
     http_method_names = ['get', 'post', 'options']
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            from django.contrib.auth import logout as auth_logout
+            auth_logout(request)
+        return super().dispatch(request, *args, **kwargs)
 
 
 class DashboardView(RoleRequiredMixin, View):
