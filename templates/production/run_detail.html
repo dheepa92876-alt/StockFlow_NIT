@@ -333,7 +333,14 @@
         <h2 class="text-lg font-bold font-sans text-ink">Audit Log History</h2>
         <p class="text-xs text-muted mt-0.5">Immutable record of run creation, posting, and supervisor edits.</p>
       </div>
-      <span class="text-xs font-mono text-muted">{{ audit_logs|length }} log entries</span>
+      <div class="flex items-center space-x-3">
+        <span class="text-xs font-mono text-muted">{{ audit_logs|length }} log entries</span>
+        {% if is_owner or is_admin %}
+        <a href="{% url 'audit_viewer' %}?model=ProductionRun&object_id={{ run.id }}" class="text-xs text-sylvan font-semibold hover:underline">
+          View in Audit Viewer &rarr;
+        </a>
+        {% endif %}
+      </div>
     </div>
 
     <div class="overflow-x-auto">

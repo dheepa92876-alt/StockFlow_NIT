@@ -1,7 +1,12 @@
+from datetime import datetime
+from django.contrib.auth import get_user_model
 from django.contrib.auth import views as auth_views
+from django.shortcuts import render
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views import View
 from django.views.generic import TemplateView
 
+from core.models import AuditLog
 from core.permissions import (
     RoleRequiredMixin,
     ROLE_ACCOUNTANT,
@@ -11,6 +16,7 @@ from core.permissions import (
     ROLE_PRODUCTION,
     get_role_redirect_url,
 )
+from core.services.dashboard import get_owner_dashboard_data
 
 
 class StockFlowLoginView(auth_views.LoginView):
@@ -46,17 +52,117 @@ class StockFlowLogoutView(auth_views.LogoutView):
     http_method_names = ['get', 'post', 'options']
 
 
-class DashboardView(RoleRequiredMixin, TemplateView):
+class DashboardView(RoleRequiredMixin, View):
     """
-    Factory operations dashboard.
+    Factory operations and owner console dashboard.
+    Live refreshable via HTMX polling every 5s.
     """
     template_name = 'home.html'
     allowed_roles = [ROLE_OWNER, ROLE_ADMIN, ROLE_SALESMAN, ROLE_PRODUCTION, ROLE_ACCOUNTANT]
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['page_title'] = "Dashboard"
-        return context
+    def get(self, request, *args, **kwargs):
+        data = get_owner_dashboard_data()
+        data['page_title'] = "Owner Operations Console"
+        if request.headers.get('HX-Request') or request.GET.get('fragment'):
+            return render(request, 'core/partials/dashboard_content.html', data)
+        return render(request, self.template_name, data)
+
+
+class DashboardFragmentView(RoleRequiredMixin, View):
+    """
+    HTMX polling endpoint returning live dashboard HTML fragment every 5s.
+    """
+    allowed_roles = [ROLE_OWNER, ROLE_ADMIN, ROLE_SALESMAN, ROLE_PRODUCTION, ROLE_ACCOUNTANT]
+
+    def get(self, request, *args, **kwargs):
+        data = get_owner_dashboard_data()
+        return render(request, 'core/partials/dashboard_content.html', data)
+
+
+class AuditViewerView(RoleRequiredMixin, View):
+    """
+    Immutable audit trail viewer.
+    Restricted strictly to Owner and Admin roles (Accountant, Salesman, Production denied with 403).
+    Filter by user, model/action, and date range.
+    Displays human-readable before/after field changes.
+    """
+    allowed_roles = [ROLE_OWNER, ROLE_ADMIN]
+
+    def get(self, request, *args, **kwargs):
+        qs = AuditLog.objects.select_related('user').order_by('-timestamp', '-id')
+
+        # Filters
+        user_param = request.GET.get('user', '').strip()
+        model_param = request.GET.get('model', '').strip()
+        action_param = request.GET.get('action', '').strip()
+        object_id_param = request.GET.get('object_id', '').strip()
+        date_from = request.GET.get('date_from', '').strip()
+        date_to = request.GET.get('date_to', '').strip()
+
+        if user_param:
+            qs = qs.filter(user_id=user_param)
+        if model_param:
+            qs = qs.filter(model_name__iexact=model_param)
+        if action_param:
+            qs = qs.filter(action__iexact=action_param)
+        if object_id_param:
+            qs = qs.filter(object_id=object_id_param)
+        if date_from:
+            try:
+                df = datetime.strptime(date_from, '%Y-%m-%d').date()
+                qs = qs.filter(timestamp__date__gte=df)
+            except ValueError:
+                pass
+        if date_to:
+            try:
+                dt = datetime.strptime(date_to, '%Y-%m-%d').date()
+                qs = qs.filter(timestamp__date__lte=dt)
+            except ValueError:
+                pass
+
+        total_count = qs.count()
+        logs_list = list(qs[:100])
+
+        # Format human-readable diffs for each entry
+        for entry in logs_list:
+            formatted_diffs = []
+            changes = entry.changes
+            if isinstance(changes, dict):
+                for field, val in changes.items():
+                    if isinstance(val, dict) and ('before' in val or 'after' in val):
+                        formatted_diffs.append({
+                            'field': field,
+                            'is_edit': True,
+                            'before': val.get('before', '-'),
+                            'after': val.get('after', '-'),
+                        })
+                    else:
+                        formatted_diffs.append({
+                            'field': field,
+                            'is_edit': False,
+                            'value': str(val),
+                        })
+            entry.formatted_diffs = formatted_diffs
+
+        User = get_user_model()
+        all_users = User.objects.filter(is_active=True).order_by('username')
+        all_models = ['Order', 'Invoice', 'ProductionRun', 'Purchase', 'Payment', 'CreditNote', 'Dispatch', 'Item']
+        all_actions = ['CREATE', 'UPDATE', 'APPROVE', 'CANCEL', 'DISPATCH', 'RECEIPT']
+
+        context = {
+            'page_title': "Audit Trail Viewer",
+            'audit_logs': logs_list,
+            'total_count': total_count,
+            'all_users': all_users,
+            'all_models': all_models,
+            'all_actions': all_actions,
+            'current_user': user_param,
+            'current_model': model_param,
+            'current_action': action_param,
+            'current_date_from': date_from,
+            'current_date_to': date_to,
+        }
+        return render(request, 'core/audit_viewer.html', context)
 
 
 class ReportsDashboardView(RoleRequiredMixin, TemplateView):

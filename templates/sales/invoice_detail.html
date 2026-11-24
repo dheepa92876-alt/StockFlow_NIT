@@ -385,7 +385,14 @@
         <span class="w-2.5 h-2.5 rounded-full bg-sylvan"></span>
         <h3 class="text-sm font-bold text-ink uppercase tracking-wider">Document Audit Trail</h3>
       </div>
-      <span class="text-xs font-mono text-muted">Append-Only Immutable Ledger</span>
+      <div class="flex items-center space-x-3">
+        <span class="text-xs font-mono text-muted">Append-Only Immutable Ledger</span>
+        {% if is_owner or is_admin %}
+        <a href="{% url 'audit_viewer' %}?model=Invoice&object_id={{ invoice.id }}" class="text-xs text-sylvan font-semibold hover:underline">
+          View in Audit Viewer &rarr;
+        </a>
+        {% endif %}
+      </div>
     </div>
 
     {% if audit_logs %}
