@@ -4,8 +4,8 @@
   "description": "StockFlow: Order-to-Audit system for a small food manufacturer",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F8EFDA",
-  "theme_color": "#5C6638",
+  "background_color": "#DBD7D5",
+  "theme_color": "#273958",
   "icons": [
     {
       "src": "/static/img/logo/pwa-192.png",

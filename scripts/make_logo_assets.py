@@ -25,8 +25,8 @@ STATIC_LOGO_DIR = BASE_DIR / 'static' / 'img' / 'logo'
 STATIC_DIR = BASE_DIR / 'static'
 
 # Colors
-COLOR_VANILLA = (248, 239, 218, 255)      # #F8EFDA
-COLOR_MATCHA_DARK = (92, 102, 56, 255)   # #5C6638
+COLOR_VANILLA = (219, 215, 213, 255)      # #DBD7D5 (Frosted Stone)
+COLOR_MATCHA_DARK = (39, 57, 88, 255)     # #273958 (Blue Granite)
 
 
 def make_assets():

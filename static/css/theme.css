@@ -2,26 +2,26 @@
 
 :root {
   /* Brand Palette */
-  --color-matcha: #7A8450;
-  --color-matcha-dark: #5C6638;
-  --color-matcha-light: #DDE6C2;
+  --color-matcha: #395078;
+  --color-matcha-dark: #273958;
+  --color-matcha-light: #BAC8DA;
   
-  --color-sylvan: #6F9129;
-  --color-sylvan-dark: #3F5A12;
+  --color-sylvan: #2E68B2;
+  --color-sylvan-dark: #1C3E68;
 
-  --color-vanilla: #F8EFDA;
-  --color-paper: #FFFDF6;
-  --color-tan: #E4D9BB;
-  --color-ink: #2A2E16;
-  --color-muted: #5A5E3C;
+  --color-vanilla: #DBD7D5;
+  --color-paper: #FFFFFF;
+  --color-tan: #C2BCB8;
+  --color-ink: #1A2332;
+  --color-muted: #505E72;
 
   /* Semantic Status Colors */
   --status-danger-bg: #FEE2E2;
   --status-danger-text: #7F1D1D;
   --status-warning-bg: #FDE3B0;
   --status-warning-text: #6B4208;
-  --status-ok-bg: #DDE6C2;
-  --status-ok-text: #2E3A10;
+  --status-ok-bg: #D1E7DD;
+  --status-ok-text: #14532D;
 
   /* Typography */
   --font-interface: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -113,7 +113,7 @@ body {
 }
 
 .btn-secondary:hover {
-  background-color: rgba(228, 217, 187, 0.25);
+  background-color: rgba(194, 188, 184, 0.25);
 }
 
 /* Danger Button: paper background with red text and border */

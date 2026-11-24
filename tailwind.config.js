@@ -14,19 +14,19 @@ module.exports = {
     extend: {
       colors: {
         matcha: {
-          light: '#DDE6C2',
-          DEFAULT: '#7A8450',
-          dark: '#5C6638',
+          light: '#BAC8DA',
+          DEFAULT: '#395078',
+          dark: '#273958',
         },
         sylvan: {
-          DEFAULT: '#6F9129',
-          dark: '#3F5A12',
+          DEFAULT: '#2E68B2',
+          dark: '#1C3E68',
         },
-        vanilla: '#F8EFDA',
-        paper: '#FFFDF6',
-        tan: '#E4D9BB',
-        ink: '#2A2E16',
-        muted: '#5A5E3C',
+        vanilla: '#DBD7D5',
+        paper: '#FFFFFF',
+        tan: '#C2BCB8',
+        ink: '#1A2332',
+        muted: '#505E72',
         status: {
           danger: {
             bg: '#FEE2E2',
@@ -37,8 +37,8 @@ module.exports = {
             text: '#6B4208',
           },
           ok: {
-            bg: '#DDE6C2',
-            text: '#2E3A10',
+            bg: '#D1E7DD',
+            text: '#14532D',
           },
         },
       },

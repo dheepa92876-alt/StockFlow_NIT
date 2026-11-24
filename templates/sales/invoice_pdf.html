@@ -17,7 +17,7 @@
     body {
       font-family: Helvetica, Arial, sans-serif;
       font-size: 7.5pt;
-      color: #1F2415;
+      color: #1A2332;
       line-height: 1.25;
       margin: 0;
       padding: 0;
@@ -41,7 +41,7 @@
     /* Header Band */
     .header-band {
       width: 100%;
-      background-color: #5C6638;
+      background-color: #273958;
       color: #F8F9F2;
       padding: 8px 10px;
       margin-bottom: 8px;
@@ -58,7 +58,7 @@
     }
     .company-sub {
       font-size: 7.5pt;
-      color: #E8ECE0;
+      color: #DBD7D5;
       line-height: 1.2;
     }
     .doc-title {
@@ -70,7 +70,7 @@
     }
     .doc-subtitle {
       font-size: 7.5pt;
-      color: #DDE6C2;
+      color: #BAC8DA;
       text-align: right;
     }
 
@@ -82,17 +82,17 @@
       font-size: 7.5pt;
     }
     .info-table td {
-      border: 0.5px solid #DDE6C2;
+      border: 0.5px solid #BAC8DA;
       padding: 5px 7px;
       vertical-align: top;
     }
     .section-heading {
       font-size: 7.5pt;
       font-weight: bold;
-      color: #5C6638;
+      color: #273958;
       text-transform: uppercase;
       margin-bottom: 3px;
-      border-bottom: 0.5px solid #DDE6C2;
+      border-bottom: 0.5px solid #BAC8DA;
       padding-bottom: 2px;
     }
 
@@ -103,22 +103,22 @@
       margin-bottom: 8px;
     }
     table.items-table th {
-      background-color: #5C6638;
+      background-color: #273958;
       color: #FFFFFF;
       font-size: 7pt;
       font-weight: bold;
       padding: 4px 5px;
-      border: 0.5px solid #5C6638;
+      border: 0.5px solid #273958;
     }
     table.items-table td {
-      border: 0.5px solid #DDE6C2;
+      border: 0.5px solid #BAC8DA;
       padding: 4px 5px;
       font-size: 7.5pt;
     }
     table.items-table tr.total-row td {
       background-color: #F8F9F2;
       font-weight: bold;
-      border-top: 1px solid #5C6638;
+      border-top: 1px solid #273958;
     }
 
     /* Tax Summary Table */
@@ -128,31 +128,31 @@
       margin-bottom: 8px;
     }
     table.tax-table th {
-      background-color: #7A8450;
+      background-color: #395078;
       color: #FFFFFF;
       font-size: 6.5pt;
       padding: 3px 4px;
-      border: 0.5px solid #7A8450;
+      border: 0.5px solid #395078;
     }
     table.tax-table td {
-      border: 0.5px solid #DDE6C2;
+      border: 0.5px solid #BAC8DA;
       padding: 3px 4px;
       font-size: 7pt;
     }
 
     /* Summary Totals & Words */
     .grand-total-box {
-      background-color: #E8ECE0;
-      border: 1px solid #5C6638;
+      background-color: #DBD7D5;
+      border: 1px solid #273958;
       padding: 6px 10px;
       font-size: 9pt;
       font-weight: bold;
-      color: #1F2415;
+      color: #1A2332;
       text-align: right;
     }
     .words-box {
       background-color: #F8F9F2;
-      border: 0.5px solid #DDE6C2;
+      border: 0.5px solid #BAC8DA;
       padding: 5px 8px;
       font-size: 7.5pt;
       margin-top: 4px;
@@ -167,7 +167,7 @@
       margin-top: 5px;
     }
     .bottom-table td {
-      border: 0.5px solid #DDE6C2;
+      border: 0.5px solid #BAC8DA;
       padding: 5px 7px;
       vertical-align: top;
     }
@@ -199,7 +199,7 @@
   </div>
   {% endif %}
 
-  <!-- Header Band in matcha-dark (#5C6638) -->
+  <!-- Header Band in blue-granite (#273958) -->
   <table class="header-band">
     <tr>
       <td style="width: 16mm; vertical-align: middle; padding-right: 6px;">
@@ -254,7 +254,7 @@
       <!-- Bill-To / Customer Details (Right) -->
       <td style="width: 50%;">
         <div class="section-heading">Bill To (Customer)</div>
-        <div style="font-size: 8.5pt; font-weight: bold; color: #1F2415;">{{ invoice.customer_name }}</div>
+        <div style="font-size: 8.5pt; font-weight: bold; color: #1A2332;">{{ invoice.customer_name }}</div>
         <div style="color: #4b5563; margin-top: 2px;">
           {{ invoice.customer_address|default:invoice.customer.address }}<br>
           State: <strong>{{ invoice.customer_state }}</strong><br>
@@ -382,8 +382,8 @@
     <tr>
       <td style="width: 60%; vertical-align: top; padding-right: 8px;">
         <div class="words-box">
-          <span style="font-weight: bold; color: #5C6638;">Invoice Amount in Words:</span><br>
-          <span style="font-size: 8pt; font-weight: bold; color: #1F2415;">{{ amount_in_words }}</span>
+          <span style="font-weight: bold; color: #273958;">Invoice Amount in Words:</span><br>
+          <span style="font-size: 8pt; font-weight: bold; color: #1A2332;">{{ amount_in_words }}</span>
         </div>
       </td>
       <td style="width: 40%; vertical-align: top;">
@@ -447,7 +447,7 @@
       <td style="width: 30%; text-align: center;">
         <div class="section-heading" style="text-align: center;">For {{ company.company_name|default:"StockFlow Foods" }}</div>
         <div style="height: 38px;"></div>
-        <div style="border-top: 0.5px solid #1F2415; margin: 0 10px; padding-top: 2px; font-weight: bold; font-size: 7pt;">
+        <div style="border-top: 0.5px solid #1A2332; margin: 0 10px; padding-top: 2px; font-weight: bold; font-size: 7pt;">
           Authorised Signatory
         </div>
       </td>
@@ -455,7 +455,7 @@
   </table>
 
   <!-- Invoice Footer per Section 5 requirement -->
-  <div style="text-align: center; font-size: 6.5pt; color: #5A5E3C; margin-top: 8px; font-family: Helvetica, Arial, sans-serif;">
+  <div style="text-align: center; font-size: 6.5pt; color: #505E72; margin-top: 8px; font-family: Helvetica, Arial, sans-serif;">
     Generated by StockFlow &bull; From order to audit, in one flow.
   </div>
 

@@ -159,8 +159,8 @@ def test_pwa_web_manifest(client):
 
     assert manifest['name'] == 'StockFlow'
     assert manifest['short_name'] == 'StockFlow'
-    assert manifest['theme_color'] == '#5C6638'  # matcha-dark
-    assert manifest['background_color'] == '#F8EFDA'  # vanilla
+    assert manifest['theme_color'] == '#273958'  # blue-granite
+    assert manifest['background_color'] == '#DBD7D5'  # frosted-stone
     assert manifest['display'] == 'standalone'
     assert len(manifest['icons']) >= 2
 
@@ -187,7 +187,7 @@ def test_responsive_shell_markup_and_viewports(client):
     - mobile bottom tab bar (lg:hidden, fixed bottom-0, safe-area padding, 48px tap targets)
     - desktop left sidebar (hidden lg:flex, matcha-dark bg, vanilla text, sylvan active border)
     """
-    client.login(username='admin', password='demo1234')
+    client.login(username='owner', password='demo1234')
     resp = client.get(reverse('dashboard'))
     assert resp.status_code == 200
     html = resp.content.decode()
@@ -195,8 +195,8 @@ def test_responsive_shell_markup_and_viewports(client):
     # Viewport meta tag with viewport-fit=cover
     assert 'viewport-fit=cover' in html
 
-    # Theme-color matcha-dark
-    assert '<meta name="theme-color" content="#5C6638">' in html
+    # Theme-color blue-granite
+    assert '<meta name="theme-color" content="#273958">' in html
 
     # Mobile bottom tab bar (below lg)
     assert 'lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-matcha-dark text-vanilla' in html
@@ -244,10 +244,10 @@ def test_component_status_chips():
     """Verify status_chip.html renders appropriately for each lifecycle status."""
     statuses = [
         ('SUBMITTED', 'Submitted', 'bg-amber-100'),
-        ('APPROVED', 'Approved', 'bg-[#DDE6C2]'),
+        ('APPROVED', 'Approved', 'bg-[#D1E7DD]'),
         ('PARTIALLY_APPROVED', 'Partially Approved', 'bg-teal-100'),
         ('INVOICED', 'Invoiced', 'bg-purple-100'),
-        ('DISPATCHED', 'Dispatched', 'bg-[#5C6638]'),
+        ('DISPATCHED', 'Dispatched', 'bg-[#273958]'),
         ('REJECTED', 'Rejected', 'bg-red-100'),
         ('ON_HOLD', 'On Hold', 'bg-orange-100'),
     ]
@@ -273,7 +273,7 @@ def test_component_variance_badge():
         'percent': Decimal('1.25'),
         'flagged': False,
     })
-    assert 'bg-[#DDE6C2]' in rendered_normal
+    assert 'bg-[#D1E7DD]' in rendered_normal
     assert '+1.25%' in rendered_normal
 
 
