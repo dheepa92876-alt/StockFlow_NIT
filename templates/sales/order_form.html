@@ -47,7 +47,17 @@
   });
 
   // Alpine component definition for fast order placement with offline IndexedDB fallback
-  function salesOrderApp(config) {
+  function salesOrderApp(inlineConfig) {
+    let config = inlineConfig || {};
+    const configEl = document.getElementById('order-form-config-data');
+    if (configEl && (!config || Object.keys(config).length === 0)) {
+      try {
+        config = JSON.parse(configEl.textContent);
+      } catch (e) {
+        console.error('Error parsing order-form-config-data:', e);
+      }
+    }
+
     return {
       customerPrices: config.customerPrices || {},
       defaultPrices: config.defaultPrices || {},

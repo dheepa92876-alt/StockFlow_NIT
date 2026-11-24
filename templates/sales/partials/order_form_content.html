@@ -1,20 +1,25 @@
 {# Sales Order Form Content Container #}
 <div id="order-form-container"
-     x-data="salesOrderApp({
-        customerPrices: {{ customer_prices_json|default:'{}'|safe }},
-        defaultPrices: {
-          {% for item in catalog %}
-          {{ item.id }}: {{ item.price }},
-          {% endfor %}
-        },
-        initialQuantities: {{ submitted_quantities_json|default:'{}'|safe }},
-        initialCustomerId: '{% if selected_customer %}{{ selected_customer.id }}{% endif %}',
-        initialCustomerName: '{% if selected_customer %}{{ selected_customer.name|escapejs }}{% endif %}',
-        initialCustomerCity: '{% if selected_customer %}{{ selected_customer.city|escapejs }}{% endif %}',
-        initialCustomerState: '{% if selected_customer %}{{ selected_customer.state|escapejs }}{% endif %}',
-        initialCustomerGstin: '{% if selected_customer %}{{ selected_customer.gstin|escapejs }}{% endif %}'
-     })"
+     x-data="salesOrderApp()"
      class="space-y-6">
+
+  <!-- JSON Configuration Script to prevent attribute quoting syntax errors -->
+  <script id="order-form-config-data" type="application/json">
+  {
+    "customerPrices": {{ customer_prices_json|default:'{}'|safe }},
+    "defaultPrices": {
+      {% for item in catalog %}
+      "{{ item.id }}": {{ item.price }}{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    },
+    "initialQuantities": {{ submitted_quantities_json|default:'{}'|safe }},
+    "initialCustomerId": "{% if selected_customer %}{{ selected_customer.id }}{% endif %}",
+    "initialCustomerName": "{{ selected_customer.name|default:''|escapejs }}",
+    "initialCustomerCity": "{{ selected_customer.city|default:''|escapejs }}",
+    "initialCustomerState": "{{ selected_customer.state|default:''|escapejs }}",
+    "initialCustomerGstin": "{{ selected_customer.gstin|default:''|escapejs }}"
+  }
+  </script>
 
   <!-- STATE 1: OFFLINE SUBMISSION SUCCESS CARD -->
   <template x-if="offlineSuccess">

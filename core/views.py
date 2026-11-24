@@ -1,7 +1,7 @@
 from datetime import datetime
 from django.contrib.auth import get_user_model
 from django.contrib.auth import views as auth_views
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import TemplateView
@@ -15,6 +15,11 @@ from core.permissions import (
     ROLE_SALESMAN,
     ROLE_PRODUCTION,
     get_role_redirect_url,
+    is_salesman,
+    is_admin,
+    is_owner,
+    is_production,
+    is_accountant,
 )
 from core.services.dashboard import get_owner_dashboard_data
 
@@ -56,11 +61,21 @@ class DashboardView(RoleRequiredMixin, View):
     """
     Factory operations and owner console dashboard.
     Live refreshable via HTMX polling every 5s.
+    Specialized roles (Salesman, Production, Accountant) are redirected
+    to their dedicated landing pages instead of seeing restricted admin links.
     """
     template_name = 'home.html'
     allowed_roles = [ROLE_OWNER, ROLE_ADMIN, ROLE_SALESMAN, ROLE_PRODUCTION, ROLE_ACCOUNTANT]
 
     def get(self, request, *args, **kwargs):
+        # Redirect specialized roles to their respective workspaces so they never encounter restricted links
+        if is_salesman(request.user) and not (is_admin(request.user) or is_owner(request.user) or getattr(request.user, 'is_superuser', False)):
+            return redirect('order_new')
+        if is_production(request.user) and not (is_admin(request.user) or is_owner(request.user) or getattr(request.user, 'is_superuser', False)):
+            return redirect('production_runs')
+        if is_accountant(request.user) and not (is_admin(request.user) or is_owner(request.user) or getattr(request.user, 'is_superuser', False)):
+            return redirect('reports_dashboard')
+
         data = get_owner_dashboard_data()
         data['page_title'] = "Owner Operations Console"
         if request.headers.get('HX-Request') or request.GET.get('fragment'):

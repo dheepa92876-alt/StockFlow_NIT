@@ -104,7 +104,7 @@
           </span>
           {% endif %}
 
-          {% if user.is_authenticated and low_stock_count and low_stock_count > 0 %}
+          {% if user.is_authenticated and not is_salesman and low_stock_count and low_stock_count > 0 %}
           <a href="{% url 'low_stock_list' %}"
              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-[#FEE2E2] text-[#7F1D1D] border-[0.5px] border-red-300 hover:bg-red-200 shadow-sm animate-pulse"
              title="{{ low_stock_count }} item(s) at or below reorder level">
