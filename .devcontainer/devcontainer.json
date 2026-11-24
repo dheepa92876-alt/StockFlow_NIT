@@ -1,0 +1,30 @@
+{
+  "name": "StockFlow Codespace",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "python.testing.pytestEnabled": true,
+        "python.testing.pytestArgs": [
+          "tests"
+        ]
+      },
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance"
+      ]
+    }
+  },
+  "forwardPorts": [
+    8000
+  ],
+  "portsAttributes": {
+    "8000": {
+      "label": "StockFlow Web App",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "pip install -r requirements.txt && python manage.py migrate --noinput && python manage.py create_demo_users && python manage.py seed_benchmark",
+  "postStartCommand": "nohup python manage.py runserver 0.0.0.0:8000 > /tmp/django.log 2>&1 &"
+}
