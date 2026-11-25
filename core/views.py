@@ -37,15 +37,17 @@ def get_demo_accounts_context():
         custs = Customer.objects.filter(assigned_salesman=sm)
         count = custs.count()
         if sm.username == 'salesmanA':
-            territory_label = "Madurai & Central TN"
+            territory_label = "Madurai & South TN"
         elif sm.username == 'salesmanB':
             territory_label = "Inter-State (KA, KL, AP)"
         elif sm.username == 'salesmanC':
-            territory_label = "Kongu (CBE, Erode)"
+            territory_label = "Kongu (CBE, Erode, Salem)"
         elif sm.username == 'salesmanD':
             territory_label = "Chennai Metro & Coastal"
         elif sm.username == 'salesmanE':
-            territory_label = "Trichy & North Specials"
+            territory_label = "Central TN (Trichy, Delta)"
+        elif sm.username == 'salesmanF':
+            territory_label = "Southern Coast & Heritage"
         else:
             first_cust = custs.first()
             territory_label = f"{first_cust.city} ({count} accounts)" if first_cust else "Field Sales"

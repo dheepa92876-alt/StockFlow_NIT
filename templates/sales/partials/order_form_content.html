@@ -19,7 +19,8 @@
     "initialCustomerCity": "{{ selected_customer.city|default:''|escapejs }}",
     "initialCustomerState": "{{ selected_customer.state|default:''|escapejs }}",
     "initialCustomerGstin": "{{ selected_customer.gstin|default:''|escapejs }}",
-    "initialCustomerTheme": "{{ selected_customer.store_theme|default:''|escapejs }}"
+    "initialCustomerTheme": "{{ selected_customer.store_theme|default:''|escapejs }}",
+    "initialCustomerType": "{{ selected_customer.type|default:''|escapejs }}"
   }
   </script>
 
@@ -214,7 +215,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
             {% for cust in customers %}
             <div x-show="matchesCustomer('{{ cust.name|lower|escapejs }}', '{{ cust.city|lower|escapejs }}', '{{ cust.gstin|lower|escapejs }}')"
-                 @click="selectCustomer('{{ cust.id }}', '{{ cust.name|escapejs }}', '{{ cust.city|escapejs }}', '{{ cust.state|escapejs }}', '{{ cust.gstin|escapejs }}', '{{ cust.store_theme|default:''|escapejs }}')"
+                 @click="selectCustomer('{{ cust.id }}', '{{ cust.name|escapejs }}', '{{ cust.city|escapejs }}', '{{ cust.state|escapejs }}', '{{ cust.gstin|escapejs }}', '{{ cust.store_theme|default:''|escapejs }}', '{{ cust.type|escapejs }}')"
                  class="p-3 rounded-lg border-[0.5px] border-tan/80 bg-paper hover:bg-vanilla hover:border-matcha cursor-pointer transition-all flex items-center justify-between min-h-tap group">
               <div class="min-w-0 pr-2">
                 <div class="font-semibold text-sm text-ink group-hover:text-matcha-dark truncate flex items-center flex-wrap gap-1.5">
@@ -274,7 +275,8 @@
             </div>
             <div class="flex items-center space-x-2">
               <span x-show="selectedCustomerTheme" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-matcha-light text-matcha-dark border-[0.5px] border-matcha" x-text="selectedCustomerTheme"></span>
-              <span class="text-xs text-muted font-mono">12-Product Portfolio</span>
+              <span class="text-xs text-muted font-mono"
+                    x-text="selectedCustomerType === 'DISTRIBUTOR' ? 'Full Enterprise Catalog (70 Products · 6% Wholesale Discount)' : '12-Product Portfolio (6 Savouries + 6 Sweets)'"></span>
             </div>
           </div>
 

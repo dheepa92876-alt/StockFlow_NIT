@@ -84,6 +84,7 @@
       selectedCustomerState: config.initialCustomerState || '',
       selectedCustomerGstin: config.initialCustomerGstin || '',
       selectedCustomerTheme: config.initialCustomerTheme || '',
+      selectedCustomerType: config.initialCustomerType || '',
       catalogItems: [
         {% for item in catalog %}
         { id: {{ item.id }}, category: '{{ item.product_category|default:""|escapejs }}' },
@@ -180,13 +181,14 @@
         }).length;
       },
 
-      selectCustomer(id, name, city, state, gstin, theme) {
+      selectCustomer(id, name, city, state, gstin, theme, type) {
         this.selectedCustomerId = id;
         this.selectedCustomerName = name;
         this.selectedCustomerCity = city;
         this.selectedCustomerState = state;
         this.selectedCustomerGstin = gstin;
         this.selectedCustomerTheme = theme || '';
+        this.selectedCustomerType = type || 'RETAILER';
         this.customerSearch = '';
         this.applyCustomerPricing(id);
       },
@@ -198,6 +200,7 @@
         this.selectedCustomerState = '';
         this.selectedCustomerGstin = '';
         this.selectedCustomerTheme = '';
+        this.selectedCustomerType = '';
         this.prices = Object.assign({}, this.defaultPrices);
       },
 

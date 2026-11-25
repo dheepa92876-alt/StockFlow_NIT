@@ -42,6 +42,13 @@ DEMO_USERS = [
         'is_superuser': False,
     },
     {
+        'username': 'salesmanF',
+        'email': 'salesmanF@stockflow.local',
+        'group': 'Salesman',
+        'is_staff': False,
+        'is_superuser': False,
+    },
+    {
         'username': 'admin',
         'email': 'admin@stockflow.local',
         'group': 'Admin',

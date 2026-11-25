@@ -35,7 +35,7 @@ class Command(BaseCommand):
         salesman_grp, _ = Group.objects.get_or_create(name='Salesman')
 
         salesmen = {}
-        for sm_code in ['salesmanA', 'salesmanB', 'salesmanC', 'salesmanD', 'salesmanE']:
+        for sm_code in ['salesmanA', 'salesmanB', 'salesmanC', 'salesmanD', 'salesmanE', 'salesmanF']:
             sm, created = User.objects.get_or_create(
                 username=sm_code,
                 defaults={
@@ -1147,54 +1147,18 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(f"Verified {len(created_items)} finished goods products, BOMs, and prices."))
 
-        # 9. 12 Retailers with Custom Assortments (6 Savoury + 6 Sweets Each) & 6 Distributors
+        # 9. 24 Unique Retailers with Custom Assortments (6 Savoury + 6 Sweets Each) & 8 Distributors
+        # Exactly 4 Retailers for each Salesman: A, B, C, D, E, F
         retailer_assortments = {
-            # 1. Ayyanar Sweets & Snacks - South Indian Traditional
+            # --- Salesman A (Madurai & Dindigul Region) ---
             "Ayyanar Snacks Corner": {
-                'city': "Dindigul", 'state': "Tamil Nadu", 'gstin': "", 'salesman': "salesmanA",
+                'city': "Dindigul", 'state': "Tamil Nadu", 'gstin': "33DEMOC0001A1Z1", 'salesman': "salesmanA",
                 'theme': "South Indian Traditional",
                 'products': [
                     "FG-MURUKKU-200", "FG-KARA-SEV-200", "FG-RIBBON-PAKODA-200", "FG-THATTAI-200", "FG-MIXTURE-200", "FG-OMAPODI-200",
                     "FG-MYSORE-PAK-250", "FG-HALWA-250", "FG-BESAN-LADDU-250", "FG-PALKOVA-250", "FG-ADHIRASAM-300", "FG-BOONDI-LADDU-250",
                 ]
             },
-            # 2. Delhi Mithai House - North Indian Sweets & Namkeen
-            "Delhi Mithai House": {
-                'city': "Tiruchirappalli", 'state': "Tamil Nadu", 'gstin': "33DEMOC0015A1Z6", 'salesman': "salesmanA",
-                'theme': "North Indian Sweets & Namkeen",
-                'products': [
-                    "FG-BIKANERI-BHUJIA-200", "FG-SAMOSA-CRISPS-200", "FG-MASALA-KAJU-200", "FG-METHI-MATHRI-200", "FG-ALOO-BHUJIA-200", "FG-NAVRATAN-MIXTURE-200",
-                    "FG-KAJU-KATLI-250", "FG-GULAB-JAMUN-500", "FG-RASGULLA-500", "FG-SOAN-PAPDI-250", "FG-MOTICHOOR-LADDU-250", "FG-BADUSHA-250",
-                ]
-            },
-            # 3. Mylapore Heritage Sweets - Temple Heritage & Traditional
-            "Mylapore Sweets Emporium": {
-                'city': "Chennai", 'state': "Tamil Nadu", 'gstin': "33DEMOC0009A1Z9", 'salesman': "salesmanA",
-                'theme': "Temple Heritage & Traditional",
-                'products': [
-                    "FG-KAI-MURUKKU-200", "FG-BUTTER-MURUKKU-200", "FG-PEPPER-THATTAI-200", "FG-SEEVAL-200", "FG-KARA-SEV-200", "FG-THATTAI-200",
-                    "FG-NEI-URUNDAI-250", "FG-MAA-LADDU-250", "FG-INJI-MARAPPA-200", "FG-KADALAI-MITTAI-250", "FG-KAMARKAT-200", "FG-ADHIRASAM-300",
-                ]
-            },
-            # 4. Pasumai Gramathu Suvai - Millet & Palm Jaggery Healthy
-            "Vinayaga Departmental Store": {
-                'city': "Salem", 'state': "Tamil Nadu", 'gstin': "", 'salesman': "salesmanA",
-                'theme': "Millet & Palm Jaggery Healthy",
-                'products': [
-                    "FG-ROASTED-PEANUTS-200", "FG-CURRY-LEAF-MIXTURE-200", "FG-RIBBON-PAKODA-200", "FG-MURUKKU-200", "FG-THATTAI-200", "FG-KARA-SEV-200",
-                    "FG-KARUPATTI-HALWA-250", "FG-RAGI-LADDU-250", "FG-THINAI-LADDU-250", "FG-ELLU-URUNDAI-200", "FG-GROUNDNUT-CHIKKI-250", "FG-KARUPATTI-MYSORE-PAK-250",
-                ]
-            },
-            # 5. Malabar Chips & Hot Bakes - Kerala Hot Chips & Sweets
-            "Malabar Fresh Mart": {
-                'city': "Kozhikode", 'state': "Kerala", 'gstin': "32DEMOC0012C1Z3", 'salesman': "salesmanA",
-                'theme': "Kerala Hot Chips & Sweets",
-                'products': [
-                    "FG-BANANA-CHIPS-200", "FG-TAPIOCA-CHIPS-200", "FG-PEPPER-BANANA-CHIPS-200", "FG-BITTERGOURD-CHIPS-200", "FG-MIXTURE-200", "FG-ROASTED-PEANUTS-200",
-                    "FG-BANANA-HALWA-250", "FG-COCONUT-BURFI-250", "FG-MILK-PEDA-250", "FG-GHEE-LADDU-250", "FG-MYSORE-PAK-250", "FG-PALKOVA-250",
-                ]
-            },
-            # 6. Pandian Bakery and Sweets - Tea-time Bakery & Crispy Bakes
             "Pandian Bakery and Sweets": {
                 'city': "Thanjavur", 'state': "Tamil Nadu", 'gstin': "33DEMOC0003A1Z3", 'salesman': "salesmanA",
                 'theme': "Tea-time Bakery & Crispy Bakes",
@@ -1203,63 +1167,195 @@ class Command(BaseCommand):
                     "FG-MILK-CAKE-250", "FG-RAVA-LADDU-250", "FG-CHOCOLATE-PEDA-250", "FG-DRY-FRUIT-BARFI-250", "FG-GULAB-JAMUN-500", "FG-COCONUT-BURFI-250",
                 ]
             },
-            # 7. Thenral Super Market - Family Pack Daily Essentials
-            "Thenral Super Market": {
-                'city': "Tirunelveli", 'state': "Tamil Nadu", 'gstin': "33DEMOC0002A1Z2", 'salesman': "salesmanA",
-                'theme': "Family Pack Daily Essentials",
+            "Meenakshi Sweets & Savouries": {
+                'city': "Madurai", 'state': "Tamil Nadu", 'gstin': "33DEMOC0004A1Z4", 'salesman': "salesmanA",
+                'theme': "Temple City Heritage",
                 'products': [
-                    "FG-MIXTURE-200", "FG-KARA-SEV-200", "FG-BANANA-CHIPS-200", "FG-THATTAI-200", "FG-MURUKKU-200", "FG-RIBBON-PAKODA-200",
-                    "FG-HALWA-250", "FG-PALKOVA-250", "FG-MYSORE-PAK-250", "FG-BESAN-LADDU-250", "FG-BADUSHA-250", "FG-GULAB-JAMUN-500",
+                    "FG-SEEVAL-200", "FG-KARA-SEV-200", "FG-BUTTER-MURUKKU-200", "FG-PEPPER-THATTAI-200", "FG-MIXTURE-200", "FG-ROASTED-PEANUTS-200",
+                    "FG-PALKOVA-250", "FG-HALWA-250", "FG-MYSORE-PAK-250", "FG-NEI-URUNDAI-250", "FG-MAA-LADDU-250", "FG-BADUSHA-250",
                 ]
             },
-            # 8. Kaveri Sweets and Snacks - Festival & Premium Gifting
-            "Kaveri Sweets and Snacks": {
-                'city': "Tiruchirappalli", 'state': "Tamil Nadu", 'gstin': "33DEMOC0001A1Z1", 'salesman': "salesmanA",
-                'theme': "Festival & Premium Gifting",
+            "Dindigul Thalappakatti Snacks": {
+                'city': "Dindigul", 'state': "Tamil Nadu", 'gstin': "33DEMOC0002A1Z2", 'salesman': "salesmanA",
+                'theme': "Spicy Chettinad Crunch",
                 'products': [
-                    "FG-CASHEW-PAKODA-200", "FG-KAI-MURUKKU-200", "FG-MIXTURE-200", "FG-BUTTER-MURUKKU-200", "FG-KARA-SEV-200", "FG-THATTAI-200",
-                    "FG-KAJU-KATLI-250", "FG-MYSORE-PAK-250", "FG-BADUSHA-250", "FG-HALWA-250", "FG-MOTICHOOR-LADDU-250", "FG-PALKOVA-250",
+                    "FG-KAI-MURUKKU-200", "FG-KARA-BOONDI-200", "FG-CURRY-LEAF-MIXTURE-200", "FG-RIBBON-PAKODA-200", "FG-THATTAI-200", "FG-MURUKKU-200",
+                    "FG-GHEE-LADDU-250", "FG-ADHIRASAM-300", "FG-KADALAI-MITTAI-250", "FG-INJI-MARAPPA-200", "FG-BESAN-LADDU-250", "FG-BOONDI-LADDU-250",
                 ]
             },
-            # 9. Marina Fresh Mart - Coastal Evening Crunch
-            "Marina Fresh Mart": {
-                'city': "Chennai", 'state': "Tamil Nadu", 'gstin': "33DEMOC0008A1Z8", 'salesman': "salesmanA",
-                'theme': "Coastal Evening Crunch",
-                'products': [
-                    "FG-TAPIOCA-CHIPS-200", "FG-BANANA-CHIPS-200", "FG-KARA-BOONDI-200", "FG-RIBBON-PAKODA-200", "FG-MIXTURE-200", "FG-ROASTED-PEANUTS-200",
-                    "FG-ADHIRASAM-300", "FG-KADALAI-MITTAI-250", "FG-GULAB-JAMUN-500", "FG-MYSORE-PAK-250", "FG-MOTICHOOR-LADDU-250", "FG-COCONUT-BURFI-250",
-                ]
-            },
-            # 10. Annapoorna Provision Mart - Kongu Region Traditional
-            "Annapoorna Provision Mart": {
-                'city': "Coimbatore", 'state': "Tamil Nadu", 'gstin': "33DEMOC0006A1Z6", 'salesman': "salesmanA",
-                'theme': "Kongu Region Traditional",
-                'products': [
-                    "FG-MURUKKU-200", "FG-THATTAI-200", "FG-OMAPODI-200", "FG-KARA-SEV-200", "FG-RIBBON-PAKODA-200", "FG-MIXTURE-200",
-                    "FG-MYSORE-PAK-250", "FG-MAA-LADDU-250", "FG-KARUPATTI-HALWA-250", "FG-BESAN-LADDU-250", "FG-PALKOVA-250", "FG-RAVA-LADDU-250",
-                ]
-            },
-            # 11. Bengaluru Anand Sweets Corner - Karnataka Traditional & Fusion
+
+            # --- Salesman B (Inter-State: KA, KL, AP) ---
             "Bengaluru Anand Sweets Corner": {
-                'city': "Bengaluru", 'state': "Karnataka", 'gstin': "29DEMOC0016B1Z7", 'salesman': "salesmanA",
+                'city': "Bengaluru", 'state': "Karnataka", 'gstin': "29DEMOC0016B1Z7", 'salesman': "salesmanB",
                 'theme': "Karnataka Traditional & Fusion",
                 'products': [
                     "FG-KODUBALE-200", "FG-NIPPATTU-200", "FG-BENNE-MURUKKU-200", "FG-CONGRESS-PEANUTS-200", "FG-KARA-SEV-200", "FG-MIXTURE-200",
                     "FG-DHARWAD-PEDA-250", "FG-MYSORE-PAK-250", "FG-KAJU-KATLI-250", "FG-HOLIGE-BOX-250", "FG-BESAN-LADDU-250", "FG-RASGULLA-500",
                 ]
             },
-            # 12. Andhra Ruchulu Sweets & Hots - Andhra Spicy Hots & Pure Ghee
+            "Malabar Fresh Mart": {
+                'city': "Kozhikode", 'state': "Kerala", 'gstin': "32DEMOC0012C1Z3", 'salesman': "salesmanB",
+                'theme': "Kerala Hot Chips & Sweets",
+                'products': [
+                    "FG-BANANA-CHIPS-200", "FG-TAPIOCA-CHIPS-200", "FG-PEPPER-BANANA-CHIPS-200", "FG-BITTERGOURD-CHIPS-200", "FG-MIXTURE-200", "FG-ROASTED-PEANUTS-200",
+                    "FG-BANANA-HALWA-250", "FG-COCONUT-BURFI-250", "FG-MILK-PEDA-250", "FG-GHEE-LADDU-250", "FG-MYSORE-PAK-250", "FG-PALKOVA-250",
+                ]
+            },
             "Andhra Ruchulu Sweets and Hots": {
-                'city': "Vijayawada", 'state': "Andhra Pradesh", 'gstin': "37DEMOC0017D1Z8", 'salesman': "salesmanA",
+                'city': "Vijayawada", 'state': "Andhra Pradesh", 'gstin': "37DEMOC0017D1Z8", 'salesman': "salesmanB",
                 'theme': "Andhra Spicy Hots & Pure Ghee",
                 'products': [
                     "FG-CHEKKALU-200", "FG-JANTHIKALU-200", "FG-PALLI-PAKODA-200", "FG-RIBBON-PAKODA-200", "FG-SPICY-ANDHRA-MIXTURE-200", "FG-KARA-BOONDI-200",
                     "FG-BANDAR-LADDU-250", "FG-KAKINADA-KAJA-250", "FG-BOBBATTU-BOX-250", "FG-PALKOVA-250", "FG-MYSORE-PAK-250", "FG-BADUSHA-250",
                 ]
             },
+            "Mysuru Royal Sweets & Hots": {
+                'city': "Mysuru", 'state': "Karnataka", 'gstin': "29DEMOC0018B1Z9", 'salesman': "salesmanB",
+                'theme': "Royal Mysore Mithai & Savouries",
+                'products': [
+                    "FG-BENNE-MURUKKU-200", "FG-KODUBALE-200", "FG-CONGRESS-PEANUTS-200", "FG-ALOO-BHUJIA-200", "FG-THATTAI-200", "FG-RIBBON-PAKODA-200",
+                    "FG-MYSORE-PAK-250", "FG-DHARWAD-PEDA-250", "FG-DRY-FRUIT-BARFI-250", "FG-MILK-CAKE-250", "FG-MOTICHOOR-LADDU-250", "FG-GHEE-LADDU-250",
+                ]
+            },
+
+            # --- Salesman C (Kongu Region: Coimbatore, Erode, Salem, Tiruppur) ---
+            "Vinayaga Departmental Store": {
+                'city': "Salem", 'state': "Tamil Nadu", 'gstin': "33DEMOC0019A1Z0", 'salesman': "salesmanC",
+                'theme': "Millet & Palm Jaggery Healthy",
+                'products': [
+                    "FG-ROASTED-PEANUTS-200", "FG-CURRY-LEAF-MIXTURE-200", "FG-RIBBON-PAKODA-200", "FG-MURUKKU-200", "FG-THATTAI-200", "FG-KARA-SEV-200",
+                    "FG-KARUPATTI-HALWA-250", "FG-RAGI-LADDU-250", "FG-THINAI-LADDU-250", "FG-ELLU-URUNDAI-200", "FG-GROUNDNUT-CHIKKI-250", "FG-KARUPATTI-MYSORE-PAK-250",
+                ]
+            },
+            "Annapoorna Provision Mart": {
+                'city': "Coimbatore", 'state': "Tamil Nadu", 'gstin': "33DEMOC0006A1Z6", 'salesman': "salesmanC",
+                'theme': "Kongu Region Traditional",
+                'products': [
+                    "FG-MURUKKU-200", "FG-THATTAI-200", "FG-OMAPODI-200", "FG-KARA-SEV-200", "FG-RIBBON-PAKODA-200", "FG-MIXTURE-200",
+                    "FG-MYSORE-PAK-250", "FG-MAA-LADDU-250", "FG-KARUPATTI-HALWA-250", "FG-BESAN-LADDU-250", "FG-PALKOVA-250", "FG-RAVA-LADDU-250",
+                ]
+            },
+            "Erode Sastha Sweets & Namkeen": {
+                'city': "Erode", 'state': "Tamil Nadu", 'gstin': "33DEMOC0020A1Z1", 'salesman': "salesmanC",
+                'theme': "Turmeric City Spiced Savouries",
+                'products': [
+                    "FG-KARA-BOONDI-200", "FG-SEEVAL-200", "FG-PEPPER-THATTAI-200", "FG-BUTTER-MURUKKU-200", "FG-MIXTURE-200", "FG-CASHEW-PAKODA-200",
+                    "FG-BADUSHA-250", "FG-BOONDI-LADDU-250", "FG-COCONUT-BURFI-250", "FG-GULAB-JAMUN-500", "FG-MYSORE-PAK-250", "FG-HALWA-250",
+                ]
+            },
+            "Tiruppur Kumaran Snacks": {
+                'city': "Tiruppur", 'state': "Tamil Nadu", 'gstin': "33DEMOC0021A1Z2", 'salesman': "salesmanC",
+                'theme': "Textile Hub Evening Crunch",
+                'products': [
+                    "FG-ONION-MURUKKU-200", "FG-SALT-THATTAI-200", "FG-RIBBON-PAKODA-200", "FG-KARA-SEV-200", "FG-TAPIOCA-CHIPS-200", "FG-ROASTED-PEANUTS-200",
+                    "FG-KADALAI-MITTAI-250", "FG-ELLU-URUNDAI-200", "FG-NEI-URUNDAI-250", "FG-MOTICHOOR-LADDU-250", "FG-PALKOVA-250", "FG-BESAN-LADDU-250",
+                ]
+            },
+
+            # --- Salesman D (Chennai Metro & Northern Coastal) ---
+            "Mylapore Sweets Emporium": {
+                'city': "Chennai", 'state': "Tamil Nadu", 'gstin': "33DEMOC0009A1Z9", 'salesman': "salesmanD",
+                'theme': "Temple Heritage & Traditional",
+                'products': [
+                    "FG-KAI-MURUKKU-200", "FG-BUTTER-MURUKKU-200", "FG-PEPPER-THATTAI-200", "FG-SEEVAL-200", "FG-KARA-SEV-200", "FG-THATTAI-200",
+                    "FG-NEI-URUNDAI-250", "FG-MAA-LADDU-250", "FG-INJI-MARAPPA-200", "FG-KADALAI-MITTAI-250", "FG-KAMARKAT-200", "FG-ADHIRASAM-300",
+                ]
+            },
+            "Marina Fresh Mart": {
+                'city': "Chennai", 'state': "Tamil Nadu", 'gstin': "33DEMOC0008A1Z8", 'salesman': "salesmanD",
+                'theme': "Coastal Evening Crunch",
+                'products': [
+                    "FG-TAPIOCA-CHIPS-200", "FG-BANANA-CHIPS-200", "FG-KARA-BOONDI-200", "FG-RIBBON-PAKODA-200", "FG-MIXTURE-200", "FG-ROASTED-PEANUTS-200",
+                    "FG-ADHIRASAM-300", "FG-KADALAI-MITTAI-250", "FG-GULAB-JAMUN-500", "FG-MYSORE-PAK-250", "FG-MOTICHOOR-LADDU-250", "FG-COCONUT-BURFI-250",
+                ]
+            },
+            "Kanchipuram Heritage Sweets": {
+                'city': "Kanchipuram", 'state': "Tamil Nadu", 'gstin': "33DEMOC0022A1Z3", 'salesman': "salesmanD",
+                'theme': "Silk City Festive Mithai",
+                'products': [
+                    "FG-MURUKKU-200", "FG-KAI-MURUKKU-200", "FG-PEPPER-THATTAI-200", "FG-CASHEW-PAKODA-200", "FG-OMAPODI-200", "FG-RIBBON-PAKODA-200",
+                    "FG-KAJU-KATLI-250", "FG-GHEE-LADDU-250", "FG-BADUSHA-250", "FG-MYSORE-PAK-250", "FG-PALKOVA-250", "FG-RAVA-LADDU-250",
+                ]
+            },
+            "Tambaram Murukku Center": {
+                'city': "Chengalpattu", 'state': "Tamil Nadu", 'gstin': "33DEMOC0023A1Z4", 'salesman': "salesmanD",
+                'theme': "Suburban Crispy Bakes",
+                'products': [
+                    "FG-BUTTER-MURUKKU-200", "FG-SALT-THATTAI-200", "FG-ONION-MURUKKU-200", "FG-KARA-BOONDI-200", "FG-MIXTURE-200", "FG-KARA-SEV-200",
+                    "FG-MILK-CAKE-250", "FG-CHOCOLATE-PEDA-250", "FG-DRY-FRUIT-BARFI-250", "FG-BESAN-LADDU-250", "FG-BOONDI-LADDU-250", "FG-HALWA-250",
+                ]
+            },
+
+            # --- Salesman E (Central Tamil Nadu & Cauvery Delta) ---
+            "Delhi Mithai House": {
+                'city': "Tiruchirappalli", 'state': "Tamil Nadu", 'gstin': "33DEMOC0015A1Z6", 'salesman': "salesmanE",
+                'theme': "North Indian Sweets & Namkeen",
+                'products': [
+                    "FG-BIKANERI-BHUJIA-200", "FG-SAMOSA-CRISPS-200", "FG-MASALA-KAJU-200", "FG-METHI-MATHRI-200", "FG-ALOO-BHUJIA-200", "FG-NAVRATAN-MIXTURE-200",
+                    "FG-KAJU-KATLI-250", "FG-GULAB-JAMUN-500", "FG-RASGULLA-500", "FG-SOAN-PAPDI-250", "FG-MOTICHOOR-LADDU-250", "FG-BADUSHA-250",
+                ]
+            },
+            "Kaveri Sweets and Snacks": {
+                'city': "Tiruchirappalli", 'state': "Tamil Nadu", 'gstin': "33DEMOC0005A1Z5", 'salesman': "salesmanE",
+                'theme': "Festival & Premium Gifting",
+                'products': [
+                    "FG-CASHEW-PAKODA-200", "FG-KAI-MURUKKU-200", "FG-MIXTURE-200", "FG-BUTTER-MURUKKU-200", "FG-KARA-SEV-200", "FG-THATTAI-200",
+                    "FG-KAJU-KATLI-250", "FG-MYSORE-PAK-250", "FG-BADUSHA-250", "FG-HALWA-250", "FG-MOTICHOOR-LADDU-250", "FG-PALKOVA-250",
+                ]
+            },
+            "Kumbakonam Degree Coffee & Sweets": {
+                'city': "Kumbakonam", 'state': "Tamil Nadu", 'gstin': "33DEMOC0024A1Z5", 'salesman': "salesmanE",
+                'theme': "Cauvery Delta Ghee Sweets",
+                'products': [
+                    "FG-MURUKKU-200", "FG-RIBBON-PAKODA-200", "FG-SEEVAL-200", "FG-OMAPODI-200", "FG-CURRY-LEAF-MIXTURE-200", "FG-ROASTED-PEANUTS-200",
+                    "FG-PALKOVA-250", "FG-HALWA-250", "FG-ADHIRASAM-300", "FG-MAA-LADDU-250", "FG-NEI-URUNDAI-250", "FG-MYSORE-PAK-250",
+                ]
+            },
+            "Karur Amaravathi Snacks & Sweets": {
+                'city': "Karur", 'state': "Tamil Nadu", 'gstin': "33DEMOC0025A1Z6", 'salesman': "salesmanE",
+                'theme': "Riverside Tea & Bakes",
+                'products': [
+                    "FG-THATTAI-200", "FG-SALT-THATTAI-200", "FG-KARA-BOONDI-200", "FG-ONION-MURUKKU-200", "FG-MIXTURE-200", "FG-KARA-SEV-200",
+                    "FG-BOONDI-LADDU-250", "FG-BESAN-LADDU-250", "FG-COCONUT-BURFI-250", "FG-RAVA-LADDU-250", "FG-MILK-PEDA-250", "FG-BADUSHA-250",
+                ]
+            },
+
+            # --- Salesman F (Southern Coast & Heritage) ---
+            "Thenral Super Market": {
+                'city': "Tirunelveli", 'state': "Tamil Nadu", 'gstin': "33DEMOC0026A1Z7", 'salesman': "salesmanF",
+                'theme': "Family Pack Daily Essentials",
+                'products': [
+                    "FG-MIXTURE-200", "FG-KARA-SEV-200", "FG-BANANA-CHIPS-200", "FG-THATTAI-200", "FG-MURUKKU-200", "FG-RIBBON-PAKODA-200",
+                    "FG-HALWA-250", "FG-PALKOVA-250", "FG-MYSORE-PAK-250", "FG-BESAN-LADDU-250", "FG-BADUSHA-250", "FG-GULAB-JAMUN-500",
+                ]
+            },
+            "Nellai Krishna Sweets & Snacks": {
+                'city': "Tirunelveli", 'state': "Tamil Nadu", 'gstin': "33DEMOC0027A1Z8", 'salesman': "salesmanF",
+                'theme': "Halwa & South Savouries Hub",
+                'products': [
+                    "FG-SEEVAL-200", "FG-KARA-SEV-200", "FG-KAI-MURUKKU-200", "FG-PEPPER-BANANA-CHIPS-200", "FG-CASHEW-PAKODA-200", "FG-MIXTURE-200",
+                    "FG-HALWA-250", "FG-KARUPATTI-HALWA-250", "FG-GHEE-LADDU-250", "FG-PALKOVA-250", "FG-NEI-URUNDAI-250", "FG-MYSORE-PAK-250",
+                ]
+            },
+            "Nagercoil Nendran Chips Corner": {
+                'city': "Nagercoil", 'state': "Tamil Nadu", 'gstin': "33DEMOC0028A1Z9", 'salesman': "salesmanF",
+                'theme': "Pure Coconut Oil Banana Chips",
+                'products': [
+                    "FG-BANANA-CHIPS-200", "FG-PEPPER-BANANA-CHIPS-200", "FG-TAPIOCA-CHIPS-200", "FG-BITTERGOURD-CHIPS-200", "FG-CURRY-LEAF-MIXTURE-200", "FG-ROASTED-PEANUTS-200",
+                    "FG-BANANA-HALWA-250", "FG-KADALAI-MITTAI-250", "FG-GROUNDNUT-CHIKKI-250", "FG-KAMARKAT-200", "FG-COCONUT-BURFI-250", "FG-ADHIRASAM-300",
+                ]
+            },
+            "Pearl City Sweets & Savouries": {
+                'city': "Thoothukudi", 'state': "Tamil Nadu", 'gstin': "33DEMOC0029A1Z0", 'salesman': "salesmanF",
+                'theme': "Coastal Salted & Crispy Treats",
+                'products': [
+                    "FG-SALT-THATTAI-200", "FG-PEPPER-THATTAI-200", "FG-ONION-MURUKKU-200", "FG-BUTTER-MURUKKU-200", "FG-KARA-BOONDI-200", "FG-SEEVAL-200",
+                    "FG-KARUPATTI-MYSORE-PAK-250", "FG-INJI-MARAPPA-200", "FG-ELLU-URUNDAI-200", "FG-THINAI-LADDU-250", "FG-RAGI-LADDU-250", "FG-MILK-CAKE-250",
+                ]
+            },
         }
 
-        # Create/Update 12 Retailers
+        # Create/Update 24 Retailers
         phone_counter = 10
         for r_name, r_info in retailer_assortments.items():
             phone_counter += 1
@@ -1280,14 +1376,28 @@ class Command(BaseCommand):
             matched_items = [created_items[code][0] for code in r_info['products'] if code in created_items]
             cust.allowed_products.set(matched_items)
 
+        # Set allowed_products for benchmark Retailer A if present (6 savouries + 6 sweets)
+        retailer_a = Customer.objects.filter(name="Retailer A").first()
+        if retailer_a:
+            retailer_a_codes = [
+                "FG-MURUKKU-200", "FG-KARA-SEV-200", "FG-RIBBON-PAKODA-200", "FG-THATTAI-200", "FG-MIXTURE-200", "FG-OMAPODI-200",
+                "FG-MYSORE-PAK-250", "FG-HALWA-250", "FG-PALKOVA-250", "FG-BESAN-LADDU-250", "FG-ADHIRASAM-300", "FG-BADUSHA-250",
+            ]
+            retailer_a.allowed_products.set([created_items[code][0] for code in retailer_a_codes if code in created_items])
+            if not retailer_a.store_theme:
+                retailer_a.store_theme = "Madurai Traditional Snacks"
+                retailer_a.save(update_fields=['store_theme'])
+
         # 10. Distributors (Full Enterprise Catalog & 6% Discount)
         distributor_data = [
-            ("Southern Star Agencies", "Madurai", "Tamil Nadu", "33DEMOC0005A1Z5", "salesmanA"),
-            ("Kongu Foods Distributors", "Coimbatore", "Tamil Nadu", "33DEMOC0007A1Z7", "salesmanC"),
-            ("Sri Velan Traders", "Chennai", "Tamil Nadu", "33DEMOC0010A1Z1", "salesmanD"),
+            ("Southern Star Agencies", "Madurai", "Tamil Nadu", "33DEMOC0030A1Z1", "salesmanA"),
             ("Namma Bazaar Distributors", "Bengaluru", "Karnataka", "29DEMOC0011B1Z2", "salesmanB"),
             ("Backwater Foods Agency", "Kochi", "Kerala", "32DEMOC0013C1Z4", "salesmanB"),
             ("Sri Venkateswara Traders", "Vijayawada", "Andhra Pradesh", "37DEMOC0014D1Z5", "salesmanB"),
+            ("Kongu Foods Distributors", "Coimbatore", "Tamil Nadu", "33DEMOC0007A1Z7", "salesmanC"),
+            ("Sri Velan Traders", "Chennai", "Tamil Nadu", "33DEMOC0010A1Z1", "salesmanD"),
+            ("Cauvery Wholesale Agencies", "Tiruchirappalli", "Tamil Nadu", "33DEMOC0031A1Z2", "salesmanE"),
+            ("Nellai Delta Distributors", "Tirunelveli", "Tamil Nadu", "33DEMOC0032A1Z3", "salesmanF"),
         ]
 
         distributors = []
@@ -1324,19 +1434,5 @@ class Command(BaseCommand):
                         defaults={'price': disc_price}
                     )
 
-        # Also support legacy retailer cleanup/mapping
-        extra_retailers = Customer.objects.filter(
-            name__in=["Meenakshi Mini Mart", "Lakshmi Narayana Stores"]
-        )
-        std_codes = [
-            "FG-MURUKKU-200", "FG-KARA-SEV-200", "FG-RIBBON-PAKODA-200", "FG-THATTAI-200", "FG-MIXTURE-200", "FG-BANANA-CHIPS-200",
-            "FG-MYSORE-PAK-250", "FG-HALWA-250", "FG-BESAN-LADDU-250", "FG-PALKOVA-250", "FG-GULAB-JAMUN-500", "FG-BADUSHA-250"
-        ]
-        for er in extra_retailers:
-            er.store_theme = "Neighborhood Convenience"
-            er.assigned_salesman = salesmen.get('salesmanE')
-            er.save(update_fields=['store_theme', 'assigned_salesman'])
-            er.allowed_products.set([created_items[code][0] for code in std_codes if code in created_items])
-
-        self.stdout.write(self.style.SUCCESS(f"Verified 12 Retailers with custom 6+6 assortments & 6 Distributors."))
+        self.stdout.write(self.style.SUCCESS(f"Verified 24 Retailers with custom 6+6 assortments & 8 Distributors."))
         self.stdout.write(self.style.SUCCESS("Demo catalog seeding completed successfully."))

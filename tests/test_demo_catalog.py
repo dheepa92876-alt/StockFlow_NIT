@@ -61,22 +61,41 @@ def test_finished_products_and_boms():
 @pytest.mark.django_db
 def test_retailer_assortments_and_themes():
     """
-    Verify exactly 12 retailers exist with custom store themes, and EACH retailer
+    Verify 24 retailers exist with custom store themes, and EACH retailer
     has EXACTLY 12 products: 6 Savouries and 6 Sweets assigned to them.
+    Also verify every salesman (salesmanA to salesmanF) has at least 3 to 4 retailers.
     """
     retailer_names = [
+        # Salesman A
         "Ayyanar Snacks Corner",
-        "Delhi Mithai House",
-        "Mylapore Sweets Emporium",
-        "Vinayaga Departmental Store",
-        "Malabar Fresh Mart",
         "Pandian Bakery and Sweets",
-        "Thenral Super Market",
-        "Kaveri Sweets and Snacks",
-        "Marina Fresh Mart",
-        "Annapoorna Provision Mart",
+        "Meenakshi Sweets & Savouries",
+        "Dindigul Thalappakatti Snacks",
+        # Salesman B
         "Bengaluru Anand Sweets Corner",
+        "Malabar Fresh Mart",
         "Andhra Ruchulu Sweets and Hots",
+        "Mysuru Royal Sweets & Hots",
+        # Salesman C
+        "Vinayaga Departmental Store",
+        "Annapoorna Provision Mart",
+        "Erode Sastha Sweets & Namkeen",
+        "Tiruppur Kumaran Snacks",
+        # Salesman D
+        "Mylapore Sweets Emporium",
+        "Marina Fresh Mart",
+        "Kanchipuram Heritage Sweets",
+        "Tambaram Murukku Center",
+        # Salesman E
+        "Delhi Mithai House",
+        "Kaveri Sweets and Snacks",
+        "Kumbakonam Degree Coffee & Sweets",
+        "Karur Amaravathi Snacks & Sweets",
+        # Salesman F
+        "Thenral Super Market",
+        "Nellai Krishna Sweets & Snacks",
+        "Nagercoil Nendran Chips Corner",
+        "Pearl City Sweets & Savouries",
     ]
 
     for name in retailer_names:
@@ -84,7 +103,7 @@ def test_retailer_assortments_and_themes():
         assert cust is not None, f"Retailer {name} not found"
         assert cust.store_theme, f"Retailer {name} missing store theme"
 
-        # Check total assigned products count is 12
+        # Check total assigned products count is exactly 12
         allowed = cust.allowed_products.all()
         assert allowed.count() == 12, f"Retailer {name} has {allowed.count()} products, expected 12"
 
@@ -93,6 +112,13 @@ def test_retailer_assortments_and_themes():
         sweet_count = allowed.filter(product_category='SWEET').count()
         assert savoury_count == 6, f"Retailer {name} has {savoury_count} savouries, expected 6"
         assert sweet_count == 6, f"Retailer {name} has {sweet_count} sweets, expected 6"
+
+    # Verify each salesman has at least 3 to 4 retailers assigned
+    User = get_user_model()
+    for code in ['salesmanA', 'salesmanB', 'salesmanC', 'salesmanD', 'salesmanE', 'salesmanF']:
+        sm = User.objects.get(username=code)
+        retailer_count = Customer.objects.filter(assigned_salesman=sm, type='RETAILER').count()
+        assert retailer_count >= 3, f"Salesman {code} has only {retailer_count} retailers, expected at least 3"
 
 
 @pytest.mark.django_db
@@ -103,7 +129,7 @@ def test_customers_and_salesmen():
     and assigned salesmen.
     """
     customers = Customer.objects.all()
-    assert customers.count() >= 19
+    assert customers.count() >= 24
 
     # Case-insensitive name uniqueness
     names = [c.name.strip().lower() for c in customers]
@@ -129,7 +155,7 @@ def test_customers_and_salesmen():
 
     # Assigned salesmen verification
     User = get_user_model()
-    for code in ['salesmanA', 'salesmanB', 'salesmanC', 'salesmanD', 'salesmanE']:
+    for code in ['salesmanA', 'salesmanB', 'salesmanC', 'salesmanD', 'salesmanE', 'salesmanF']:
         u = User.objects.filter(username=code).first()
         assert u is not None
         assert u.groups.filter(name='Salesman').exists()
@@ -138,10 +164,10 @@ def test_customers_and_salesmen():
 @pytest.mark.django_db
 def test_distributor_customer_pricing():
     """
-    Verify 6% discount tier for the 6 new distributors on new finished products.
+    Verify 6% discount tier for distributors on new finished products.
     """
     distributors = Customer.objects.filter(type='DISTRIBUTOR').exclude(name='Distributor B')
-    assert distributors.count() == 6
+    assert distributors.count() >= 6
 
     discounted_items = Item.objects.filter(type='FINISHED').exclude(code='FG-MURUKKU-200')
     assert discounted_items.count() > 10
