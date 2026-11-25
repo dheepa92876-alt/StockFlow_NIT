@@ -1,4 +1,5 @@
 django>=5.1
+psycopg2-binary>=2.9.9
 pytest>=8.0
 pytest-django>=4.9
 openpyxl>=3.1

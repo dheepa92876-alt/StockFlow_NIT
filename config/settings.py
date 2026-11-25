@@ -76,6 +76,10 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASE_URL = os.environ.get('DATABASE_URL')
 if DATABASE_URL:
     url = urllib.parse.urlparse(DATABASE_URL)
+    query_params = urllib.parse.parse_qs(url.query)
+    options = {}
+    if 'sslmode' in query_params:
+        options['sslmode'] = query_params['sslmode'][0]
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
@@ -84,6 +88,7 @@ if DATABASE_URL:
             'PASSWORD': url.password,
             'HOST': url.hostname,
             'PORT': url.port or 5432,
+            'OPTIONS': options,
         }
     }
 elif os.environ.get('DB_ENGINE') == 'postgresql':
