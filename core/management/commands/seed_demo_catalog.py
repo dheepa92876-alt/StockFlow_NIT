@@ -1160,7 +1160,7 @@ class Command(BaseCommand):
             },
             # 2. Delhi Mithai House - North Indian Sweets & Namkeen
             "Delhi Mithai House": {
-                'city': "Tiruchirappalli", 'state': "Tamil Nadu", 'gstin': "33DEMOC0015A1Z6", 'salesman': "salesmanA",
+                'city': "Tiruchirappalli", 'state': "Tamil Nadu", 'gstin': "33DEMOC0015A1Z6", 'salesman': "salesmanE",
                 'theme': "North Indian Sweets & Namkeen",
                 'products': [
                     "FG-BIKANERI-BHUJIA-200", "FG-SAMOSA-CRISPS-200", "FG-MASALA-KAJU-200", "FG-METHI-MATHRI-200", "FG-ALOO-BHUJIA-200", "FG-NAVRATAN-MIXTURE-200",

@@ -24,6 +24,48 @@ from core.permissions import (
 from core.services.dashboard import get_owner_dashboard_data
 
 
+def get_demo_accounts_context():
+    """
+    Provide all active salesmen and demo account metadata dynamically
+    for 1-click switcher on Login and Logout pages.
+    """
+    User = get_user_model()
+    from masters.models import Customer
+    salesmen_qs = User.objects.filter(groups__name='Salesman').order_by('username')
+    salesmen_data = []
+    for sm in salesmen_qs:
+        custs = Customer.objects.filter(assigned_salesman=sm)
+        count = custs.count()
+        if sm.username == 'salesmanA':
+            territory_label = "Madurai & Central TN"
+        elif sm.username == 'salesmanB':
+            territory_label = "Inter-State (KA, KL, AP)"
+        elif sm.username == 'salesmanC':
+            territory_label = "Kongu (CBE, Erode)"
+        elif sm.username == 'salesmanD':
+            territory_label = "Chennai Metro & Coastal"
+        elif sm.username == 'salesmanE':
+            territory_label = "Trichy & North Specials"
+        else:
+            first_cust = custs.first()
+            territory_label = f"{first_cust.city} ({count} accounts)" if first_cust else "Field Sales"
+
+        display_name = (
+            f"Salesman {sm.username[-1].upper()}"
+            if (sm.username.startswith('salesman') and len(sm.username) == 9)
+            else (sm.get_full_name() or sm.username)
+        )
+        salesmen_data.append({
+            'username': sm.username,
+            'display_name': display_name,
+            'territory': territory_label,
+            'account_count': count,
+        })
+    return {
+        'demo_salesmen': salesmen_data,
+    }
+
+
 class StockFlowLoginView(auth_views.LoginView):
     """
     Matcha/vanilla login view with role-based redirects:
@@ -35,6 +77,11 @@ class StockFlowLoginView(auth_views.LoginView):
     """
     template_name = 'registration/login.html'
     redirect_authenticated_user = True
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(get_demo_accounts_context())
+        return context
 
     def get_default_redirect_url(self):
         return get_role_redirect_url(self.request.user)
@@ -62,6 +109,11 @@ class StockFlowLogoutView(auth_views.LogoutView):
             from django.contrib.auth import logout as auth_logout
             auth_logout(request)
         return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(get_demo_accounts_context())
+        return context
 
 
 class DashboardView(RoleRequiredMixin, View):
