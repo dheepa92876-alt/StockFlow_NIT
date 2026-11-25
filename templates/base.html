@@ -89,6 +89,7 @@
 
   <!-- Top Bar (Visible across all breakpoints) -->
   {% block topbar %}
+  {% if user.is_authenticated %}
   <header class="bg-matcha-dark text-vanilla border-b-[0.5px] border-tan sticky top-0 z-40 shrink-0">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16">
@@ -180,6 +181,7 @@
       </div>
     </div>
   </header>
+  {% endif %}
   {% endblock topbar %}
 
   <!-- Main Shell Container (Desktop Left Sidebar + Content Area) -->
