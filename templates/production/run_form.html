@@ -52,7 +52,7 @@
                   required
                   class="w-full min-h-tap px-4 py-2.5 rounded-lg border-[0.5px] border-tan bg-vanilla text-ink font-medium text-base focus:ring-2 focus:ring-sylvan focus:border-sylvan cursor-pointer shadow-sm">
             {% for p in products_data %}
-            <option value="{{ p.id }}">{{ p.name }} ({{ p.code }})</option>
+            <option value="{{ p.id }}">{{ p.name }}{% if p.category %} ({{ p.category|title }}){% endif %} - {{ p.code }}</option>
             {% empty %}
             <option value="" disabled>No finished products with BOM available</option>
             {% endfor %}

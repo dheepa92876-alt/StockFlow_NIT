@@ -23,9 +23,10 @@ docker compose up
 
 Open **[http://localhost:8000](http://localhost:8000)** in your browser. The container automatically:
 1. Applies all database migrations.
-2. Seeds all demo users (`salesmanA`, `salesmanB`, `admin`, `production`, `accountant`, `owner`).
+2. Seeds all demo users (`salesmanA`, `salesmanB`, `salesmanC`, `salesmanD`, `salesmanE`, `admin`, `production`, `accountant`, `owner`).
 3. Seeds the exact Section 5 benchmark data (items, BOM, opening stock, price list, customers).
-4. Serves the app with live reload enabled.
+4. Seeds the rich demo catalog (12 products, recipes, 17 customers, suppliers, opening stock).
+5. Serves the app with live reload enabled.
 
 ### Local Non-Docker Run
 
@@ -45,9 +46,10 @@ pip install -r requirements.txt
 # 3. Apply database migrations
 python manage.py migrate
 
-# 4. Create demo accounts and load benchmark data
+# 4. Create demo accounts and load benchmark + demo data
 python manage.py create_demo_users
 python manage.py seed_benchmark
+python manage.py seed_demo_catalog
 
 # 5. Start development server
 python manage.py runserver
@@ -133,6 +135,44 @@ The automated benchmark test ([`tests/test_benchmark.py`](tests/test_benchmark.p
 | 23 | **Pouches Closing Balance** | **306 pcs** | **306 pcs** | **PASS** | 500 pcs stock - 194 pcs used = 306 pcs |
 | 24 | **Cartons Closing Balance** | **21 pcs** | **21 pcs** | **PASS** | 30 pcs stock - 9 pcs used = 21 pcs |
 | 25 | **Spice Closing Balance** | **3.80 kg** | **3.80 kg** | **PASS** | 5.0 kg stock - 1.2 kg issued = 3.8 kg |
+
+---
+
+## Rich Demo Catalog (12 Products, 17 Customers, 12 Suppliers)
+
+StockFlow includes an extensive, realistic demo catalog showcasing a diverse South Indian traditional snack and confectionery production enterprise:
+
+### 12 Finished Products with Production Recipes (BOMs)
+
+| Category | Product Name | Pack Size | Standard Price | Shelf Life | BOM Ingredients |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **Savoury** | Murukku 200 g | 200 g Pouch | ₹50.00 | 90 days | Flour, Oil, Salt & Spice Mix, Pouches, Cartons |
+| **Savoury** | Kara Sev 200 g | 200 g Pouch | ₹45.00 | 60 days | Besan, Rice flour, Sunflower oil, Salt, Chilli, Garlic, Pouches |
+| **Savoury** | Ribbon Pakoda 200 g | 200 g Pouch | ₹45.00 | 60 days | Besan, Rice flour, Butter/Ghee, Sunflower oil, Salt, Chilli, Pouches |
+| **Savoury** | Banana Chips (Nendran) 200 g | 200 g Pouch | ₹70.00 | 45 days | Raw banana, Coconut oil, Salt, Turmeric, Pouches |
+| **Savoury** | Tapioca Chips 200 g | 200 g Pouch | ₹45.00 | 45 days | Tapioca, Sunflower oil, Salt, Red chilli powder, Pouches |
+| **Savoury** | Thattai 200 g | 200 g Pouch | ₹40.00 | 60 days | Rice flour, Urad dal, Roasted gram, Oil, Curry leaves, Salt, Pouches |
+| **Savoury** | South Indian Mixture 200 g | 200 g Pouch | ₹45.00 | 60 days | Besan, Rice flour, Groundnuts, Roasted gram, Poha, Curry leaves, Oil, Salt, Chilli, Pouches |
+| **Sweet** | Ghee Mysore Pak 250 g | 250 g Box | ₹140.00 | 30 days | Besan, Sugar, Pure Ghee, Cardamom, Sweet boxes, Cartons |
+| **Sweet** | Besan Laddu 250 g | 250 g Box | ₹120.00 | 20 days | Besan, Sugar, Ghee, Cashews, Cardamom, Sweet boxes, Cartons |
+| **Sweet** | Adhirasam 300 g | 300 g Box | ₹90.00 | 15 days | Raw rice flour, Jaggery, Cardamom, Sunflower oil, Adhirasam boxes |
+| **Sweet** | Tirunelveli-style Halwa 250 g | 250 g Box | ₹110.00 | 20 days | Samba wheat milk, Sugar, Pure Ghee, Cashew nuts, Sweet boxes |
+| **Sweet** | Gulab Jamun 500 g | 500 g Tin | ₹150.00 | 45 days | Milk powder, Maida, Sugar, Ghee, Cardamom, Sweet tins, Cartons |
+| **Sweet** | Palkova (Milk Sweet) 250 g | 250 g Box | ₹130.00 | 15 days | Full cream milk, Sugar, Cardamom, Sweet boxes |
+
+### Materials & Supply Chain
+- **24 Raw Materials**: Besan, Rice flour, Maida, Urad dal flour, Roasted gram, Groundnuts, Poha, Curry leaves, Raw banana, Tapioca, Sunflower oil, Coconut oil, Sugar, Jaggery, Ghee, Full cream milk, Milk powder, Samba wheat, Cashew nuts, Cardamom, Salt, Red chilli powder, Turmeric, Baking soda.
+- **6 Packaging Materials**: Pouch 200 g printed, Sweet box 250 g, Sweet tin 500 g, Adhirasam box 300 g, Master carton (20 pouches), Master carton (20 boxes).
+- **12 Verified Suppliers**: Linked as preferred suppliers across Madurai, Erode, Pollachi, Tiruchirappalli, Salem, Kanyakumari, and Mangaluru with regex-validated GSTINs.
+- **Opening Stock**: Realistically pre-loaded with `OPENING` movements; benchmark balances remain strictly isolated.
+
+### Multi-State Customers & Wholesale Pricing Matrix
+- **17 Realistic Accounts** distributed across Tamil Nadu (33), Karnataka (29), Kerala (32), and Andhra Pradesh (37), covering both Retailers and Distributors, with B2C unregistered walk-in counters.
+- **6% Distributor Discount Tier**: Configured automatically via `CustomerPrice` for all 6 distributors across all new products, rounded to the nearest paise (`ROUND_HALF_UP`).
+- **Territory Salesmen**: Accounts allocated across field salesmen (`salesmanA`, `salesmanB`, `salesmanC`, `salesmanD`, `salesmanE`) with complete offline order capture support.
+
+> [!NOTE]
+> **Tax & Compliance Disclaimer**: All company names, customer entities, addresses, phone numbers, and GSTINs in the demo catalog are fictional dummy data. In actual production deployment, applicable GST rates (e.g. 5% vs 12% vs 18%) and 4-digit/8-digit HSN classifications must be formally verified with a certified tax consultant.
 
 ---
 

@@ -75,6 +75,8 @@
         return q;
       })(),
       customerSearch: '',
+      selectedCategory: 'ALL',
+      productSearch: '',
       selectedCustomerId: config.initialCustomerId || '',
       selectedCustomerName: config.initialCustomerName || '',
       selectedCustomerCity: config.initialCustomerCity || '',
@@ -136,6 +138,21 @@
         if (!this.customerSearch || this.customerSearch.trim() === '') return true;
         const q = this.customerSearch.toLowerCase().trim();
         return name.includes(q) || city.includes(q) || gstin.includes(q);
+      },
+
+      setCategory(cat) {
+        this.selectedCategory = cat;
+      },
+
+      matchesProduct(name, category) {
+        if (this.selectedCategory !== 'ALL' && category !== this.selectedCategory) {
+          return false;
+        }
+        if (!this.productSearch || this.productSearch.trim() === '') {
+          return true;
+        }
+        const q = this.productSearch.toLowerCase().trim();
+        return name.toLowerCase().includes(q);
       },
 
       selectCustomer(id, name, city, state, gstin) {

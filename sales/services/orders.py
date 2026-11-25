@@ -391,7 +391,13 @@ def get_order_product_catalog(customer: Optional[Customer] = None) -> List[Dict[
         if item.pack_size_value is not None:
             val_int = int(item.pack_size_value) if item.pack_size_value == int(item.pack_size_value) else item.pack_size_value.normalize()
             unit_code = item.pack_size_unit.code if item.pack_size_unit else ""
-            pack_size_str = f"{val_int} {unit_code}".strip()
+            if "tin" in item.name.lower() or ("500" in str(val_int) and item.product_category == 'SWEET'):
+                container = "Tin"
+            elif item.product_category == 'SWEET' or "box" in item.name.lower():
+                container = "Box"
+            else:
+                container = "Packet"
+            pack_size_str = f"{val_int} {unit_code} {container}".strip()
         else:
             pack_size_str = ""
 
@@ -401,6 +407,7 @@ def get_order_product_catalog(customer: Optional[Customer] = None) -> List[Dict[
             'code': item.code,
             'name': item.name,
             'pack_size': pack_size_str,
+            'product_category': item.product_category or '',
             'unit_name': item.display_unit.name if item.display_unit else 'packet',
             'price': price,
         })

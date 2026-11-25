@@ -78,7 +78,9 @@
 - **Role**: `salesmanA`
 - **Visual**: Switch to Mobile Viewport (390px). Navigate to **New Sales Order**.
 - **Action**:
-  - Show customer picker filtered strictly to Salesman A's territory: **Retailer A** (Tamil Nadu).
+  - Show customer picker filtered strictly to Salesman's territory accounts (with instant search by name, city, GSTIN).
+  - Showcase Category Filtering: Click **Savoury** and **Sweets** filter chips to instantly filter the 12 snack & confectionery catalog items in real-time.
+  - Search box: Type "chips" to filter Banana Chips and Tapioca Chips with pack sizes ("200 g Packet", "250 g Box").
   - Add product: **Murukku 200 g** @ `₹50.00`.
   - Stepper: Increase quantity to `150 packets`.
   - Running Total in sticky bar: `₹7,500.00`.

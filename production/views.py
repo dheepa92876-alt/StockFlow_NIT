@@ -161,6 +161,7 @@ class ProductionRunCreateView(ProductionBaseMixin, View):
                 'id': prod.id,
                 'code': prod.code,
                 'name': prod.name,
+                'category': prod.product_category or '',
                 'selling_price': sp,
                 'shelf_life_days': prod.shelf_life_days or 90,
                 'bom_id': bom.id,

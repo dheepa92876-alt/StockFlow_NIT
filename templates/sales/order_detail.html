@@ -196,6 +196,11 @@
               <td class="px-5 py-3.5 text-xs text-muted font-mono">{{ forloop.counter }}</td>
               <td class="px-5 py-3.5 font-semibold text-ink">
                 {{ line.item.name }}
+                {% if line.item.product_category %}
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-vanilla text-ink border-[0.5px] border-tan ml-1">
+                  {{ line.item.product_category|title }}
+                </span>
+                {% endif %}
                 {% if line.flagged %}
                 <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border-[0.5px] border-amber-300 ml-1.5" title="Price changed since order was taken">
                   Price Flagged (Active: ₹{{ line.original_price }})
@@ -256,6 +261,11 @@
             <div>
               <h4 class="font-semibold text-ink text-sm flex items-center flex-wrap gap-1">
                 <span>{{ line.item.name }}</span>
+                {% if line.item.product_category %}
+                <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-vanilla text-ink border-[0.5px] border-tan">
+                  {{ line.item.product_category|title }}
+                </span>
+                {% endif %}
                 {% if line.flagged %}
                 <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border-[0.5px] border-amber-300">
                   Flagged (Active: ₹{{ line.original_price }})

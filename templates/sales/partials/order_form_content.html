@@ -234,13 +234,59 @@
       </div>
 
       <!-- SECTION 2: PRODUCT CARDS & QUANTITY STEPPERS -->
-      <div class="space-y-3">
-        <div class="flex items-center justify-between">
+      <div class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div class="flex items-center space-x-2">
             <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-matcha-dark text-vanilla text-xs font-bold">2</span>
             <h2 class="text-base sm:text-lg font-bold font-sans text-ink">Finished Products</h2>
           </div>
           <span class="text-xs text-muted font-mono">Rates update with customer</span>
+        </div>
+
+        <!-- Category Filter Chips & Product Search -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-paper p-3 rounded-card border-[0.5px] border-tan shadow-sm">
+          <!-- Chips -->
+          <div class="flex items-center space-x-2 overflow-x-auto pb-1 sm:pb-0" role="tablist" aria-label="Filter by category">
+            <button type="button"
+                    @click="setCategory('ALL')"
+                    :class="selectedCategory === 'ALL' ? 'bg-matcha-dark text-vanilla shadow-sm font-bold' : 'bg-vanilla text-ink hover:bg-matcha-light font-medium'"
+                    class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-xs min-h-tap cursor-pointer border-[0.5px] border-tan transition-all shrink-0">
+              <span>All Products</span>
+            </button>
+            <button type="button"
+                    @click="setCategory('SAVOURY')"
+                    :class="selectedCategory === 'SAVOURY' ? 'bg-matcha-dark text-vanilla shadow-sm font-bold' : 'bg-vanilla text-ink hover:bg-matcha-light font-medium'"
+                    class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-xs min-h-tap cursor-pointer border-[0.5px] border-tan transition-all shrink-0">
+              <span>Savoury</span>
+            </button>
+            <button type="button"
+                    @click="setCategory('SWEET')"
+                    :class="selectedCategory === 'SWEET' ? 'bg-matcha-dark text-vanilla shadow-sm font-bold' : 'bg-vanilla text-ink hover:bg-matcha-light font-medium'"
+                    class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-xs min-h-tap cursor-pointer border-[0.5px] border-tan transition-all shrink-0">
+              <span>Sweets</span>
+            </button>
+          </div>
+
+          <!-- Real-time Product Search Box -->
+          <div class="relative flex-1 sm:max-w-xs">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <input type="text"
+                   x-model="productSearch"
+                   placeholder="Search products by name..."
+                   style="padding-left: 2.25rem;"
+                   class="w-full pr-8 py-2 min-h-tap bg-vanilla/40 border-[0.5px] border-tan rounded-lg text-xs sm:text-sm text-ink placeholder:text-muted focus:ring-1 focus:ring-matcha focus:border-matcha focus:outline-none transition-colors">
+            <button type="button"
+                    x-show="productSearch"
+                    @click="productSearch = ''"
+                    class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-muted hover:text-ink text-sm"
+                    aria-label="Clear search">
+              &times;
+            </button>
+          </div>
         </div>
 
         {% include "sales/partials/product_cards.html" %}

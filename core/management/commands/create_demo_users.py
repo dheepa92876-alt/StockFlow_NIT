@@ -21,6 +21,27 @@ DEMO_USERS = [
         'is_superuser': False,
     },
     {
+        'username': 'salesmanC',
+        'email': 'salesmanC@stockflow.local',
+        'group': 'Salesman',
+        'is_staff': False,
+        'is_superuser': False,
+    },
+    {
+        'username': 'salesmanD',
+        'email': 'salesmanD@stockflow.local',
+        'group': 'Salesman',
+        'is_staff': False,
+        'is_superuser': False,
+    },
+    {
+        'username': 'salesmanE',
+        'email': 'salesmanE@stockflow.local',
+        'group': 'Salesman',
+        'is_staff': False,
+        'is_superuser': False,
+    },
+    {
         'username': 'admin',
         'email': 'admin@stockflow.local',
         'group': 'Admin',
