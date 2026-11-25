@@ -67,9 +67,8 @@ def make_assets():
     badge_160.save(badge_160_path, format='PNG', optimize=True)
     print(f"Saved: {badge_160_path} (160x160)")
 
-    # 3. stockflow_mark.png: Exact crop of gear + chart + sparkles + shield (zero clipping)
-    # Mark content is x: 238..802, y: 256..811
-    # Crop a 600x600 square centered at (520, 534)
+    # 3. stockflow_mark.png: Perfect circular badge for navbar, sidebar, PDF, and icons
+    # Mark content is x: 238..802, y: 256..811 in master
     cx, cy = 520, 534
     size = 600
     half = size // 2
@@ -81,23 +80,47 @@ def make_assets():
     content_mask = (diff > 14).astype(np.uint8) * 255
     pil_content = Image.fromarray(content_mask, mode='L')
 
-    # Anti-aliased alpha
+    # Smooth alpha for mark content
     dilated = pil_content.filter(ImageFilter.MaxFilter(3))
     smooth_alpha = dilated.filter(ImageFilter.GaussianBlur(0.8))
     mark_clean = mark_crop.copy()
     mark_clean.putalpha(smooth_alpha)
 
-    # Add crisp white contour/halo so the dark gear teeth pop on dark navy headers
-    halo_mask = pil_content.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1.0))
-    white_halo = Image.new('RGBA', mark_crop.size, (255, 255, 255, 255))
-    final_mark = Image.new('RGBA', mark_crop.size, (0, 0, 0, 0))
-    final_mark.paste(white_halo, (0, 0), halo_mask)
-    final_mark.paste(mark_clean, (0, 0), mark_clean)
+    # Build circular badge at 1024x1024 with 4x supersampling for flawless rounded edges
+    out_size = 1024
+    ss = 4
+    ss_size = out_size * ss
+    circle_ss = Image.new('L', (ss_size, ss_size), 0)
+    draw_ss = ImageDraw.Draw(circle_ss)
+    r_ss = (ss_size // 2) - (8 * ss)
+    center_ss = ss_size // 2
+    draw_ss.ellipse([center_ss - r_ss, center_ss - r_ss, center_ss + r_ss, center_ss + r_ss], fill=255)
+    circle_mask = circle_ss.resize((out_size, out_size), Image.Resampling.LANCZOS)
 
-    mark_512 = final_mark.resize((512, 512), Image.Resampling.LANCZOS)
+    # Pure white circular background disc
+    round_badge = Image.new('RGBA', (out_size, out_size), (255, 255, 255, 255))
+    round_badge.putalpha(circle_mask)
+
+    # Scale mark to 78% diameter so gear teeth, arrow & shield sit inside with breathing room
+    mark_target_size = int(out_size * 0.78)
+    mark_scaled = mark_clean.resize((mark_target_size, mark_target_size), Image.Resampling.LANCZOS)
+    offset = (out_size - mark_target_size) // 2
+
+    # Composite mark onto circular disc
+    round_badge.paste(mark_scaled, (offset, offset), mark_scaled)
+
+    # Subtle boundary ring for crisp contrast on light surfaces
+    ring_ss = Image.new('RGBA', (ss_size, ss_size), (0, 0, 0, 0))
+    draw_ring = ImageDraw.Draw(ring_ss)
+    draw_ring.ellipse([center_ss - r_ss, center_ss - r_ss, center_ss + r_ss, center_ss + r_ss],
+                      outline=(39, 57, 88, 60), width=3 * ss)
+    ring_mask = ring_ss.resize((out_size, out_size), Image.Resampling.LANCZOS)
+    round_badge.paste(ring_mask, (0, 0), ring_mask)
+
+    mark_512 = round_badge.resize((512, 512), Image.Resampling.LANCZOS)
     mark_path = STATIC_LOGO_DIR / 'stockflow_mark.png'
     mark_512.save(mark_path, format='PNG', optimize=True)
-    print(f"Saved: {mark_path} (512x512 unclipped mark with white contour)")
+    print(f"Saved: {mark_path} (512x512 perfect round circular badge)")
 
     # 4. Favicons (16, 32, 48 px sizes)
     ico_path = STATIC_LOGO_DIR / 'favicon.ico'

@@ -163,8 +163,8 @@
 
         <div class="flex items-center justify-between pt-2 border-t-[0.5px] border-tan/60 text-xs">
           <div>
-            <span class="text-muted block">Total: <strong class="font-mono text-ink text-sm">₹{{ row.invoice.grand_total }}</strong></span>
-            <span class="text-muted block">Outstanding: <strong class="font-mono {% if row.outstanding > 0 %}text-amber-800{% else %}text-olive-dark{% endif %}">₹{{ row.outstanding }}</strong></span>
+            <span class="text-muted block">Total: <strong class="font-mono text-ink text-sm">₹{{ row.invoice.grand_total|floatformat:2 }}</strong></span>
+            <span class="text-muted block">Outstanding: <strong class="font-mono {% if row.outstanding > 0 %}text-amber-800{% else %}text-olive-dark{% endif %}">₹{{ row.outstanding|floatformat:2 }}</strong></span>
           </div>
           <div class="space-x-1">
             <a href="{% url 'invoice_detail' row.invoice.id %}" class="inline-flex items-center px-3 py-2 rounded-lg text-xs font-semibold text-vanilla bg-matcha-dark min-h-tap cursor-pointer">

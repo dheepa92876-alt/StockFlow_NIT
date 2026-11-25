@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="en" class="min-h-full bg-vanilla">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -80,7 +80,7 @@
 
   {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-vanilla text-ink font-sans antialiased h-full flex flex-col" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-indicator="#global-htmx-indicator">
+<body class="bg-vanilla text-ink font-sans antialiased min-h-screen flex flex-col" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-indicator="#global-htmx-indicator">
 
   <!-- Global Subtle HTMX Loading Indicator -->
   <div id="global-htmx-indicator" class="htmx-indicator fixed top-0 left-0 right-0 h-1 bg-sylvan z-50 transition-opacity">
@@ -96,7 +96,7 @@
         <!-- Logo Lockup: StockFlow Mark (32px) + "StockFlow" in Inter medium -->
         <div class="flex items-center space-x-3">
           <a href="{% url 'home' %}" class="flex items-center space-x-2.5 min-h-tap text-vanilla hover:opacity-95 transition-opacity" aria-label="StockFlow Home">
-            <img src="{% static 'img/logo/stockflow_mark.png' %}?v=2" alt="StockFlow logo" width="32" height="32" class="w-8 h-8 object-contain">
+            <img src="{% static 'img/logo/stockflow_mark.png' %}?v=4" alt="StockFlow logo" width="32" height="32" class="w-8 h-8 rounded-full object-contain shrink-0">
             <span class="font-sans font-medium text-lg tracking-tight">StockFlow</span>
           </a>
           {% if user.is_authenticated and user_role_name %}
@@ -185,7 +185,7 @@
   {% endblock topbar %}
 
   <!-- Main Shell Container (Desktop Left Sidebar + Content Area) -->
-  <div class="flex-grow flex w-full {% if user.is_authenticated %}max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 gap-6{% else %}max-w-none p-0 m-0{% endif %} min-h-0">
+  <div class="flex-grow flex w-full {% if user.is_authenticated %}max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 gap-6{% else %}max-w-none p-0 m-0{% endif %} min-h-0">
 
     {% block sidebar %}
     {% if user.is_authenticated %}
@@ -194,7 +194,7 @@
       <!-- Sidebar Header with Logo Lockup: Mark (36px) + StockFlow in Inter medium vanilla -->
       <div class="pb-3 mb-3 border-b-[0.5px] border-matcha flex items-center justify-between">
         <div class="flex items-center space-x-2.5">
-          <img src="{% static 'img/logo/stockflow_mark.png' %}" alt="StockFlow logo" width="36" height="36" class="w-9 h-9 object-contain">
+          <img src="{% static 'img/logo/stockflow_mark.png' %}?v=4" alt="StockFlow logo" width="36" height="36" class="w-9 h-9 rounded-full object-contain shrink-0">
           <span class="font-sans font-medium text-base text-vanilla tracking-tight">StockFlow</span>
         </div>
         <span class="text-[10px] font-mono text-matcha-light uppercase tracking-wider">{{ user_role_name }}</span>
@@ -407,9 +407,12 @@
     {% endblock sidebar %}
 
     <!-- Main Content Area -->
-    <main class="flex-grow min-w-0 {% if user.is_authenticated %}pb-24 lg:pb-6{% else %}p-0 m-0{% endif %}">
+    <main class="flex-grow min-w-0 {% if user.is_authenticated %}pb-32 sm:pb-36 lg:pb-8{% else %}p-0 m-0{% endif %}">
       {% include "components/flash_messages.html" %}
       {% block content %}{% endblock %}
+      {% if user.is_authenticated %}
+      <div class="h-20 lg:hidden pointer-events-none" aria-hidden="true"></div>
+      {% endif %}
     </main>
   </div>
 

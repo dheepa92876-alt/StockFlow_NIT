@@ -93,7 +93,7 @@
 
             <!-- Order Value in JetBrains Mono -->
             <td class="px-5 py-3.5 whitespace-nowrap text-right font-mono font-bold text-ink text-sm">
-              ₹{{ order.total_amount }}
+              ₹{{ order.total_amount|floatformat:2 }}
             </td>
 
             <!-- Status Chip -->
@@ -149,7 +149,7 @@
 
           <div class="text-right shrink-0">
             <span class="text-[10px] text-muted block uppercase tracking-wider">Total</span>
-            <span class="text-base font-mono font-bold text-ink">₹{{ order.total_amount }}</span>
+            <span class="text-base font-mono font-bold text-ink">₹{{ order.total_amount|floatformat:2 }}</span>
           </div>
         </div>
 
