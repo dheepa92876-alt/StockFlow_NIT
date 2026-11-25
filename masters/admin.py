@@ -31,15 +31,16 @@ class UnitConversionAdmin(admin.ModelAdmin):
 @admin.register(Item)
 class ItemAdmin(admin.ModelAdmin):
     list_display = (
-        'code', 'name', 'type', 'base_unit', 'display_unit',
+        'code', 'name', 'type', 'product_category', 'preferred_supplier',
+        'base_unit', 'display_unit',
         'pack_size_value', 'pack_size_unit', 'packets_per_carton',
         'gst_rate', 'reorder_level', 'track_batches'
     )
-    list_filter = ('type', 'base_unit', 'track_batches', 'gst_rate')
+    list_filter = ('type', 'product_category', 'preferred_supplier', 'base_unit', 'track_batches', 'gst_rate')
     search_fields = ('code', 'name', 'hsn_code')
     fieldsets = (
         ('Identification', {
-            'fields': ('name', 'code', 'type', 'hsn_code')
+            'fields': ('name', 'code', 'type', 'product_category', 'preferred_supplier', 'hsn_code')
         }),
         ('Units & Packaging', {
             'fields': (
@@ -59,16 +60,16 @@ class ItemAdmin(admin.ModelAdmin):
 
 @admin.register(Customer)
 class CustomerAdmin(admin.ModelAdmin):
-    list_display = ('name', 'type', 'gstin', 'state', 'phone', 'assigned_salesman')
-    list_filter = ('type', 'state')
-    search_fields = ('name', 'gstin', 'phone', 'address')
+    list_display = ('name', 'type', 'gstin', 'city', 'state', 'phone', 'assigned_salesman')
+    list_filter = ('type', 'state', 'city')
+    search_fields = ('name', 'gstin', 'phone', 'city', 'address')
 
 
 @admin.register(Supplier)
 class SupplierAdmin(admin.ModelAdmin):
-    list_display = ('name', 'gstin', 'state', 'phone')
-    list_filter = ('state',)
-    search_fields = ('name', 'gstin', 'phone', 'address')
+    list_display = ('name', 'gstin', 'city', 'state', 'phone')
+    list_filter = ('state', 'city')
+    search_fields = ('name', 'gstin', 'phone', 'city', 'address')
 
 
 class PriceListLineInline(admin.TabularInline):
@@ -112,7 +113,8 @@ class BOMProductLinkInline(admin.TabularInline):
 class BOMAdmin(admin.ModelAdmin):
     list_display = ('name', 'finished_product', 'expected_yield_packets', 'variance_tolerance_percent', 'is_active')
     list_filter = ('is_active', 'variance_tolerance_percent')
-    search_fields = ('name', 'finished_product__name', 'finished_product__code')
+    search_fields = ('name', 'finished_product__name', 'finished_product__code', 'process_notes')
+    fields = ('name', 'finished_product', 'expected_yield_packets', 'variance_tolerance_percent', 'process_notes', 'is_active')
     inlines = [BOMLineInline, BOMProductLinkInline]
 
 

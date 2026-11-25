@@ -70,9 +70,26 @@ class Item(models.Model):
         ('FINISHED', 'Finished Goods'),
     )
 
+    PRODUCT_CATEGORIES = (
+        ('SAVOURY', 'Savoury'),
+        ('SWEET', 'Sweet'),
+    )
+
     name = models.CharField(max_length=255)
     code = models.CharField(max_length=50, unique=True, help_text="Unique SKU / Item code")
     type = models.CharField(max_length=20, choices=ITEM_TYPES, default='RAW')
+    product_category = models.CharField(
+        max_length=20, choices=PRODUCT_CATEGORIES, null=True, blank=True,
+        help_text="Product category (SAVOURY or SWEET, used for FINISHED items)"
+    )
+    preferred_supplier = models.ForeignKey(
+        'masters.Supplier',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='supplied_items',
+        help_text="Default/preferred vendor for raw and packaging materials"
+    )
     base_unit = models.ForeignKey(
         Unit, related_name='items_as_base', on_delete=models.PROTECT,
         help_text="Base unit (g, ml, piece) for all internal ledger records"
@@ -130,6 +147,7 @@ class Customer(models.Model):
     name = models.CharField(max_length=255)
     type = models.CharField(max_length=20, choices=CUSTOMER_TYPES, default='RETAILER')
     gstin = models.CharField(max_length=15, blank=True, default="", verbose_name="GSTIN")
+    city = models.CharField(max_length=100, blank=True, default="", help_text="City or town")
     state = models.CharField(max_length=100, default="Tamil Nadu")
     address = models.TextField(blank=True, default="")
     phone = models.CharField(max_length=20, blank=True, default="")
@@ -141,18 +159,14 @@ class Customer(models.Model):
     class Meta:
         ordering = ['name']
 
-    @property
-    def city(self) -> str:
-        """
-        Derive city from address lines or fall back to state.
-        """
-        if self.address:
+    def save(self, *args, **kwargs):
+        if not self.city and self.address:
             lines = [line.strip() for line in self.address.splitlines() if line.strip()]
             if lines:
                 parts = [p.strip() for p in lines[0].split(',') if p.strip()]
                 if parts:
-                    return parts[0]
-        return self.state
+                    self.city = parts[0]
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.name} ({self.get_type_display()})"
@@ -164,12 +178,22 @@ class Supplier(models.Model):
     """
     name = models.CharField(max_length=255)
     gstin = models.CharField(max_length=15, blank=True, default="", verbose_name="GSTIN")
+    city = models.CharField(max_length=100, blank=True, default="", help_text="City or town")
     state = models.CharField(max_length=100, default="Tamil Nadu")
     phone = models.CharField(max_length=20, blank=True, default="")
     address = models.TextField(blank=True, default="")
 
     class Meta:
         ordering = ['name']
+
+    def save(self, *args, **kwargs):
+        if not self.city and self.address:
+            lines = [line.strip() for line in self.address.splitlines() if line.strip()]
+            if lines:
+                parts = [p.strip() for p in lines[0].split(',') if p.strip()]
+                if parts:
+                    self.city = parts[0]
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.name} ({self.gstin or 'No GSTIN'})"
@@ -271,6 +295,11 @@ class BOM(models.Model):
         help_text="Allowed variance percentage before flagging (default 3%)"
     )
     is_active = models.BooleanField(default=True)
+    process_notes = models.TextField(
+        blank=True,
+        default="",
+        help_text="Standard operating procedures, recipe steps, or processing notes"
+    )
     products = models.ManyToManyField(
         Item,
         through='BOMProductLink',
