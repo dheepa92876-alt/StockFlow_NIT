@@ -25,7 +25,7 @@ Open **[http://localhost:8000](http://localhost:8000)** in your browser. The con
 1. Applies all database migrations.
 2. Seeds all demo users (`salesmanA`, `salesmanB`, `salesmanC`, `salesmanD`, `salesmanE`, `admin`, `production`, `accountant`, `owner`).
 3. Seeds the exact Section 5 benchmark data (items, BOM, opening stock, price list, customers).
-4. Seeds the rich demo catalog (12 products, recipes, 17 customers, suppliers, opening stock).
+4. Seeds the rich demo catalog (70 snack products, recipes, 12 themed retailers with custom 6 Savoury + 6 Sweet assortments, 6 wholesale distributors, 13 suppliers, opening stock).
 5. Serves the app with live reload enabled.
 
 ### Local Non-Docker Run

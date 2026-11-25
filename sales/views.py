@@ -89,15 +89,18 @@ class OrderCreateView(RoleRequiredMixin, View):
         elif customers.count() == 1:
             selected_customer = customers.first()
 
-        catalog = get_order_product_catalog(selected_customer)
+        # Always fetch full catalog so Alpine.js client-side switching has all product templates
+        catalog = get_order_product_catalog(None)
 
-        # Build customer pricing map for instant client-side updates
+        # Build customer pricing & assortment map for instant client-side updates
         customer_prices = {}
-        for cust in customers:
+        customer_assortments = {}
+        for cust in customers.prefetch_related('allowed_products'):
             customer_prices[cust.id] = {
                 item_data['id']: str(get_item_price_for_customer(cust, item_data['item']))
                 for item_data in catalog
             }
+            customer_assortments[cust.id] = list(cust.allowed_products.values_list('id', flat=True))
 
         sq = submitted_quantities or {}
 
@@ -107,6 +110,7 @@ class OrderCreateView(RoleRequiredMixin, View):
             'selected_customer': selected_customer,
             'catalog': catalog,
             'customer_prices_json': json.dumps(customer_prices),
+            'customer_assortments_json': json.dumps(customer_assortments),
             'submitted_quantities': sq,
             'submitted_quantities_json': json.dumps(sq),
         }

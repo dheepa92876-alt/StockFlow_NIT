@@ -7,6 +7,7 @@
   <script id="order-form-config-data" type="application/json">
   {
     "customerPrices": {{ customer_prices_json|default:'{}'|safe }},
+    "customerAssortments": {{ customer_assortments_json|default:'{}'|safe }},
     "defaultPrices": {
       {% for item in catalog %}
       "{{ item.id }}": {{ item.price }}{% if not forloop.last %},{% endif %}
@@ -17,7 +18,8 @@
     "initialCustomerName": "{{ selected_customer.name|default:''|escapejs }}",
     "initialCustomerCity": "{{ selected_customer.city|default:''|escapejs }}",
     "initialCustomerState": "{{ selected_customer.state|default:''|escapejs }}",
-    "initialCustomerGstin": "{{ selected_customer.gstin|default:''|escapejs }}"
+    "initialCustomerGstin": "{{ selected_customer.gstin|default:''|escapejs }}",
+    "initialCustomerTheme": "{{ selected_customer.store_theme|default:''|escapejs }}"
   }
   </script>
 
@@ -171,8 +173,11 @@
                 </svg>
               </div>
               <div class="min-w-0">
-                <h3 class="font-bold text-ink text-base sm:text-lg truncate" x-text="selectedCustomerName"></h3>
-                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+                <div class="flex items-center flex-wrap gap-2">
+                  <h3 class="font-bold text-ink text-base sm:text-lg truncate" x-text="selectedCustomerName"></h3>
+                  <span x-show="selectedCustomerTheme" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-matcha-light text-matcha-dark border-[0.5px] border-matcha shrink-0" x-text="selectedCustomerTheme"></span>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted mt-0.5">
                   <span x-text="selectedCustomerCity + (selectedCustomerState ? ', ' + selectedCustomerState : '')"></span>
                   <span x-show="selectedCustomerGstin" class="font-mono text-[11px] bg-vanilla px-1.5 py-0.2 rounded border-[0.5px] border-tan" x-text="'GSTIN: ' + selectedCustomerGstin"></span>
                 </div>
@@ -209,10 +214,17 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
             {% for cust in customers %}
             <div x-show="matchesCustomer('{{ cust.name|lower|escapejs }}', '{{ cust.city|lower|escapejs }}', '{{ cust.gstin|lower|escapejs }}')"
-                 @click="selectCustomer('{{ cust.id }}', '{{ cust.name|escapejs }}', '{{ cust.city|escapejs }}', '{{ cust.state|escapejs }}', '{{ cust.gstin|escapejs }}')"
+                 @click="selectCustomer('{{ cust.id }}', '{{ cust.name|escapejs }}', '{{ cust.city|escapejs }}', '{{ cust.state|escapejs }}', '{{ cust.gstin|escapejs }}', '{{ cust.store_theme|default:''|escapejs }}')"
                  class="p-3 rounded-lg border-[0.5px] border-tan/80 bg-paper hover:bg-vanilla hover:border-matcha cursor-pointer transition-all flex items-center justify-between min-h-tap group">
               <div class="min-w-0 pr-2">
-                <div class="font-semibold text-sm text-ink group-hover:text-matcha-dark truncate">{{ cust.name }}</div>
+                <div class="font-semibold text-sm text-ink group-hover:text-matcha-dark truncate flex items-center flex-wrap gap-1.5">
+                  <span>{{ cust.name }}</span>
+                  {% if cust.store_theme %}
+                  <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium bg-matcha-light/40 text-matcha-dark border-[0.5px] border-matcha">
+                    {{ cust.store_theme }}
+                  </span>
+                  {% endif %}
+                </div>
                 <div class="text-xs text-muted flex items-center gap-1.5 mt-0.5">
                   <span>{{ cust.city }} ({{ cust.state }})</span>
                   {% if cust.gstin %}
@@ -252,18 +264,27 @@
                     :class="selectedCategory === 'ALL' ? 'bg-matcha-dark text-vanilla shadow-sm font-bold' : 'bg-vanilla text-ink hover:bg-matcha-light font-medium'"
                     class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-xs min-h-tap cursor-pointer border-[0.5px] border-tan transition-all shrink-0">
               <span>All Products</span>
+              <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono"
+                    :class="selectedCategory === 'ALL' ? 'bg-matcha-light text-matcha-dark' : 'bg-paper text-muted'"
+                    x-text="getVisibleCount('ALL')"></span>
             </button>
             <button type="button"
                     @click="setCategory('SAVOURY')"
                     :class="selectedCategory === 'SAVOURY' ? 'bg-matcha-dark text-vanilla shadow-sm font-bold' : 'bg-vanilla text-ink hover:bg-matcha-light font-medium'"
                     class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-xs min-h-tap cursor-pointer border-[0.5px] border-tan transition-all shrink-0">
               <span>Savoury</span>
+              <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono"
+                    :class="selectedCategory === 'SAVOURY' ? 'bg-matcha-light text-matcha-dark' : 'bg-paper text-muted'"
+                    x-text="getVisibleCount('SAVOURY')"></span>
             </button>
             <button type="button"
                     @click="setCategory('SWEET')"
                     :class="selectedCategory === 'SWEET' ? 'bg-matcha-dark text-vanilla shadow-sm font-bold' : 'bg-vanilla text-ink hover:bg-matcha-light font-medium'"
                     class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-xs min-h-tap cursor-pointer border-[0.5px] border-tan transition-all shrink-0">
               <span>Sweets</span>
+              <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono"
+                    :class="selectedCategory === 'SWEET' ? 'bg-matcha-light text-matcha-dark' : 'bg-paper text-muted'"
+                    x-text="getVisibleCount('SWEET')"></span>
             </button>
           </div>
 

@@ -2,7 +2,7 @@
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="product-cards-grid">
   {% for item_data in catalog %}
   <div class="card-flat bg-paper border-[0.5px] border-tan rounded-card p-4 sm:p-5 shadow-sm transition-all hover:border-matcha"
-       x-show="matchesProduct('{{ item_data.name|lower|escapejs }}', '{{ item_data.product_category|default:''|escapejs }}')"
+       x-show="matchesProduct({{ item_data.id }}, '{{ item_data.name|lower|escapejs }}', '{{ item_data.product_category|default:''|escapejs }}')"
        :class="(quantities[{{ item_data.id }}] || 0) > 0 ? 'border-matcha bg-matcha-light/10 ring-1 ring-matcha/40' : ''">
 
     <!-- Item Header -->

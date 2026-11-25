@@ -77,11 +77,18 @@
       customerSearch: '',
       selectedCategory: 'ALL',
       productSearch: '',
+      customerAssortments: config.customerAssortments || {},
       selectedCustomerId: config.initialCustomerId || '',
       selectedCustomerName: config.initialCustomerName || '',
       selectedCustomerCity: config.initialCustomerCity || '',
       selectedCustomerState: config.initialCustomerState || '',
       selectedCustomerGstin: config.initialCustomerGstin || '',
+      selectedCustomerTheme: config.initialCustomerTheme || '',
+      catalogItems: [
+        {% for item in catalog %}
+        { id: {{ item.id }}, category: '{{ item.product_category|default:""|escapejs }}' },
+        {% endfor %}
+      ],
       clientUuid: (typeof crypto !== 'undefined' && crypto.randomUUID)
         ? crypto.randomUUID()
         : ('uuid-' + Date.now() + '-' + Math.floor(Math.random() * 1000000)),
@@ -144,7 +151,17 @@
         this.selectedCategory = cat;
       },
 
-      matchesProduct(name, category) {
+      matchesCustomerAssortment(itemId) {
+        if (!this.selectedCustomerId) return true;
+        const allowed = this.customerAssortments[this.selectedCustomerId];
+        if (!allowed || allowed.length === 0) return true;
+        return allowed.includes(itemId);
+      },
+
+      matchesProduct(itemId, name, category) {
+        if (!this.matchesCustomerAssortment(itemId)) {
+          return false;
+        }
         if (this.selectedCategory !== 'ALL' && category !== this.selectedCategory) {
           return false;
         }
@@ -155,12 +172,21 @@
         return name.toLowerCase().includes(q);
       },
 
-      selectCustomer(id, name, city, state, gstin) {
+      getVisibleCount(cat) {
+        return this.catalogItems.filter(item => {
+          if (!this.matchesCustomerAssortment(item.id)) return false;
+          if (cat !== 'ALL' && item.category !== cat) return false;
+          return true;
+        }).length;
+      },
+
+      selectCustomer(id, name, city, state, gstin, theme) {
         this.selectedCustomerId = id;
         this.selectedCustomerName = name;
         this.selectedCustomerCity = city;
         this.selectedCustomerState = state;
         this.selectedCustomerGstin = gstin;
+        this.selectedCustomerTheme = theme || '';
         this.customerSearch = '';
         this.applyCustomerPricing(id);
       },
@@ -171,6 +197,7 @@
         this.selectedCustomerCity = '';
         this.selectedCustomerState = '';
         this.selectedCustomerGstin = '';
+        this.selectedCustomerTheme = '';
         this.prices = Object.assign({}, this.defaultPrices);
       },
 

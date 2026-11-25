@@ -151,6 +151,11 @@ class Customer(models.Model):
     state = models.CharField(max_length=100, default="Tamil Nadu")
     address = models.TextField(blank=True, default="")
     phone = models.CharField(max_length=20, blank=True, default="")
+    store_theme = models.CharField(max_length=100, blank=True, default="", help_text="Retailer specialty or store theme")
+    allowed_products = models.ManyToManyField(
+        'Item', blank=True, related_name='assigned_customers',
+        help_text="Curated product assortment for this customer. If empty, all products are accessible."
+    )
     assigned_salesman = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name='assigned_customers'

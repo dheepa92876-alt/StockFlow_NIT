@@ -60,9 +60,10 @@ class ItemAdmin(admin.ModelAdmin):
 
 @admin.register(Customer)
 class CustomerAdmin(admin.ModelAdmin):
-    list_display = ('name', 'type', 'gstin', 'city', 'state', 'phone', 'assigned_salesman')
-    list_filter = ('type', 'state', 'city')
-    search_fields = ('name', 'gstin', 'phone', 'city', 'address')
+    list_display = ('name', 'type', 'store_theme', 'gstin', 'city', 'state', 'phone', 'assigned_salesman')
+    list_filter = ('type', 'store_theme', 'state', 'city')
+    search_fields = ('name', 'store_theme', 'gstin', 'phone', 'city', 'address')
+    filter_horizontal = ('allowed_products',)
 
 
 @admin.register(Supplier)
