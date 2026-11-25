@@ -227,13 +227,15 @@ class MyOrdersView(RoleRequiredMixin, TemplateView):
         approved_orders = orders.filter(status__in=['APPROVED', 'PARTIALLY_APPROVED', 'INVOICED', 'DISPATCHED']).count()
         total_value = sum((o.total_amount for o in orders), Decimal('0.00'))
 
+        total_val_quant = quantize_money(total_value)
         context.update({
             'page_title': "My Sales Orders",
             'orders': orders,
             'total_orders': total_orders,
             'pending_orders': pending_orders,
             'approved_orders': approved_orders,
-            'total_value': quantize_money(total_value),
+            'total_value': total_val_quant,
+            'total_value_display': f"₹{total_val_quant}",
         })
         return context
 
@@ -383,11 +385,13 @@ class CustomerSalesView(RoleRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         summary = get_monthly_customer_sales(self.request.user)
+        total_sales_quant = quantize_money(summary['total_sales'])
         context.update({
             'page_title': f"Customer-wise Sales ({summary['month_name']})",
             'summary': summary,
             'rows': summary['rows'],
-            'total_sales': summary['total_sales'],
+            'total_sales': total_sales_quant,
+            'total_sales_display': f"₹{total_sales_quant}",
             'total_orders': summary['total_orders'],
             'active_customers_count': summary['active_customers_count'],
             'month_name': summary['month_name'],

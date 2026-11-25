@@ -76,4 +76,10 @@
     {% include "components/empty_state.html" with title="No Finished Goods Available" message="No finished goods products are currently set up for sales orders." %}
   </div>
   {% endfor %}
+
+  <!-- Empty Search Feedback for Curated Products -->
+  <div x-show="selectedCustomerId && getVisibleCount(selectedCategory) === 0"
+       class="col-span-full py-8 text-center text-xs text-muted font-sans card-flat bg-paper border border-dashed border-tan rounded-card p-6">
+    No products match your search or filter for this store.
+  </div>
 </div>

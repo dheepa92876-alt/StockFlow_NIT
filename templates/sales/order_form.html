@@ -152,7 +152,7 @@
       },
 
       matchesCustomerAssortment(itemId) {
-        if (!this.selectedCustomerId) return true;
+        if (!this.selectedCustomerId) return false;
         const allowed = this.customerAssortments[this.selectedCustomerId];
         if (!allowed || allowed.length === 0) return true;
         return allowed.includes(itemId);

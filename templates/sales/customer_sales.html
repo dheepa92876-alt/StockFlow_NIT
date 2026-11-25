@@ -34,7 +34,7 @@
 
   <!-- KPI Summary Cards -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    {% include "components/kpi_card.html" with title="Total Monthly Sales" value="₹"|add:total_sales subtext=month_name %}
+    {% include "components/kpi_card.html" with title="Total Monthly Sales" value=total_sales_display|default:"₹0.00" subtext=month_name %}
     {% include "components/kpi_card.html" with title="Active Customers" value=active_customers_count subtext="Accounts with orders this month" %}
     {% include "components/kpi_card.html" with title="Total Orders Placed" value=total_orders subtext="Across all assigned accounts" %}
   </div>

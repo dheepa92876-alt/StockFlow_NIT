@@ -106,7 +106,7 @@ class Command(BaseCommand):
                     'state': s_state,
                     'gstin': s_gstin,
                     'phone': s_phone,
-                    'address': f"Industrial Estate, {s_city}, {s_state} - Dummy demo data",
+                    'address': f"Industrial Estate, {s_city}, {s_state}",
                 }
             )
             suppliers[s_name] = supp
@@ -1160,7 +1160,7 @@ class Command(BaseCommand):
             },
             # 2. Delhi Mithai House - North Indian Sweets & Namkeen
             "Delhi Mithai House": {
-                'city': "Tiruchirappalli", 'state': "Tamil Nadu", 'gstin': "33DEMOC0015A1Z6", 'salesman': "salesmanE",
+                'city': "Tiruchirappalli", 'state': "Tamil Nadu", 'gstin': "33DEMOC0015A1Z6", 'salesman': "salesmanA",
                 'theme': "North Indian Sweets & Namkeen",
                 'products': [
                     "FG-BIKANERI-BHUJIA-200", "FG-SAMOSA-CRISPS-200", "FG-MASALA-KAJU-200", "FG-METHI-MATHRI-200", "FG-ALOO-BHUJIA-200", "FG-NAVRATAN-MIXTURE-200",
@@ -1169,7 +1169,7 @@ class Command(BaseCommand):
             },
             # 3. Mylapore Heritage Sweets - Temple Heritage & Traditional
             "Mylapore Sweets Emporium": {
-                'city': "Chennai", 'state': "Tamil Nadu", 'gstin': "33DEMOC0009A1Z9", 'salesman': "salesmanD",
+                'city': "Chennai", 'state': "Tamil Nadu", 'gstin': "33DEMOC0009A1Z9", 'salesman': "salesmanA",
                 'theme': "Temple Heritage & Traditional",
                 'products': [
                     "FG-KAI-MURUKKU-200", "FG-BUTTER-MURUKKU-200", "FG-PEPPER-THATTAI-200", "FG-SEEVAL-200", "FG-KARA-SEV-200", "FG-THATTAI-200",
@@ -1178,7 +1178,7 @@ class Command(BaseCommand):
             },
             # 4. Pasumai Gramathu Suvai - Millet & Palm Jaggery Healthy
             "Vinayaga Departmental Store": {
-                'city': "Salem", 'state': "Tamil Nadu", 'gstin': "", 'salesman': "salesmanC",
+                'city': "Salem", 'state': "Tamil Nadu", 'gstin': "", 'salesman': "salesmanA",
                 'theme': "Millet & Palm Jaggery Healthy",
                 'products': [
                     "FG-ROASTED-PEANUTS-200", "FG-CURRY-LEAF-MIXTURE-200", "FG-RIBBON-PAKODA-200", "FG-MURUKKU-200", "FG-THATTAI-200", "FG-KARA-SEV-200",
@@ -1187,7 +1187,7 @@ class Command(BaseCommand):
             },
             # 5. Malabar Chips & Hot Bakes - Kerala Hot Chips & Sweets
             "Malabar Fresh Mart": {
-                'city': "Kozhikode", 'state': "Kerala", 'gstin': "32DEMOC0012C1Z3", 'salesman': "salesmanB",
+                'city': "Kozhikode", 'state': "Kerala", 'gstin': "32DEMOC0012C1Z3", 'salesman': "salesmanA",
                 'theme': "Kerala Hot Chips & Sweets",
                 'products': [
                     "FG-BANANA-CHIPS-200", "FG-TAPIOCA-CHIPS-200", "FG-PEPPER-BANANA-CHIPS-200", "FG-BITTERGOURD-CHIPS-200", "FG-MIXTURE-200", "FG-ROASTED-PEANUTS-200",
@@ -1223,7 +1223,7 @@ class Command(BaseCommand):
             },
             # 9. Marina Fresh Mart - Coastal Evening Crunch
             "Marina Fresh Mart": {
-                'city': "Chennai", 'state': "Tamil Nadu", 'gstin': "33DEMOC0008A1Z8", 'salesman': "salesmanD",
+                'city': "Chennai", 'state': "Tamil Nadu", 'gstin': "33DEMOC0008A1Z8", 'salesman': "salesmanA",
                 'theme': "Coastal Evening Crunch",
                 'products': [
                     "FG-TAPIOCA-CHIPS-200", "FG-BANANA-CHIPS-200", "FG-KARA-BOONDI-200", "FG-RIBBON-PAKODA-200", "FG-MIXTURE-200", "FG-ROASTED-PEANUTS-200",
@@ -1232,7 +1232,7 @@ class Command(BaseCommand):
             },
             # 10. Annapoorna Provision Mart - Kongu Region Traditional
             "Annapoorna Provision Mart": {
-                'city': "Coimbatore", 'state': "Tamil Nadu", 'gstin': "33DEMOC0006A1Z6", 'salesman': "salesmanC",
+                'city': "Coimbatore", 'state': "Tamil Nadu", 'gstin': "33DEMOC0006A1Z6", 'salesman': "salesmanA",
                 'theme': "Kongu Region Traditional",
                 'products': [
                     "FG-MURUKKU-200", "FG-THATTAI-200", "FG-OMAPODI-200", "FG-KARA-SEV-200", "FG-RIBBON-PAKODA-200", "FG-MIXTURE-200",
@@ -1241,7 +1241,7 @@ class Command(BaseCommand):
             },
             # 11. Bengaluru Anand Sweets Corner - Karnataka Traditional & Fusion
             "Bengaluru Anand Sweets Corner": {
-                'city': "Bengaluru", 'state': "Karnataka", 'gstin': "29DEMOC0016B1Z7", 'salesman': "salesmanB",
+                'city': "Bengaluru", 'state': "Karnataka", 'gstin': "29DEMOC0016B1Z7", 'salesman': "salesmanA",
                 'theme': "Karnataka Traditional & Fusion",
                 'products': [
                     "FG-KODUBALE-200", "FG-NIPPATTU-200", "FG-BENNE-MURUKKU-200", "FG-CONGRESS-PEANUTS-200", "FG-KARA-SEV-200", "FG-MIXTURE-200",
@@ -1250,7 +1250,7 @@ class Command(BaseCommand):
             },
             # 12. Andhra Ruchulu Sweets & Hots - Andhra Spicy Hots & Pure Ghee
             "Andhra Ruchulu Sweets and Hots": {
-                'city': "Vijayawada", 'state': "Andhra Pradesh", 'gstin': "37DEMOC0017D1Z8", 'salesman': "salesmanB",
+                'city': "Vijayawada", 'state': "Andhra Pradesh", 'gstin': "37DEMOC0017D1Z8", 'salesman': "salesmanA",
                 'theme': "Andhra Spicy Hots & Pure Ghee",
                 'products': [
                     "FG-CHEKKALU-200", "FG-JANTHIKALU-200", "FG-PALLI-PAKODA-200", "FG-RIBBON-PAKODA-200", "FG-SPICY-ANDHRA-MIXTURE-200", "FG-KARA-BOONDI-200",
@@ -1272,7 +1272,7 @@ class Command(BaseCommand):
                     'store_theme': r_info['theme'],
                     'gstin': r_info['gstin'],
                     'phone': f"98765432{phone_counter:02d}",
-                    'address': f"Main Bazaar, {r_info['city']}, {r_info['state']} - Dummy demo data",
+                    'address': f"Main Bazaar, {r_info['city']}, {r_info['state']}",
                     'assigned_salesman': salesmen.get(r_info['salesman']),
                 }
             )
@@ -1302,7 +1302,7 @@ class Command(BaseCommand):
                     'store_theme': "Full Enterprise Distribution",
                     'gstin': d_gstin,
                     'phone': f"98765432{phone_counter:02d}",
-                    'address': f"Wholesale Market, {d_city}, {d_state} - Dummy demo data",
+                    'address': f"Wholesale Market, {d_city}, {d_state}",
                     'assigned_salesman': salesmen.get(sm_code),
                 }
             )
@@ -1334,7 +1334,8 @@ class Command(BaseCommand):
         ]
         for er in extra_retailers:
             er.store_theme = "Neighborhood Convenience"
-            er.save(update_fields=['store_theme'])
+            er.assigned_salesman = salesmen.get('salesmanE')
+            er.save(update_fields=['store_theme', 'assigned_salesman'])
             er.allowed_products.set([created_items[code][0] for code in std_codes if code in created_items])
 
         self.stdout.write(self.style.SUCCESS(f"Verified 12 Retailers with custom 6+6 assortments & 6 Distributors."))

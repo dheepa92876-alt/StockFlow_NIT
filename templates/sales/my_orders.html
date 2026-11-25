@@ -40,7 +40,7 @@
     {% include "components/kpi_card.html" with title="Total Orders" value=total_orders subtext="All-time placed" %}
     {% include "components/kpi_card.html" with title="Pending" value=pending_orders subtext="Submitted / On Hold" %}
     {% include "components/kpi_card.html" with title="Approved" value=approved_orders subtext="Ready or Dispatched" %}
-    {% include "components/kpi_card.html" with title="Total Value" value="₹"|add:total_value subtext="Gross order volume" %}
+    {% include "components/kpi_card.html" with title="Total Value" value=total_value_display|default:"₹0.00" subtext="Gross order volume" %}
   </div>
 
   <!-- Auto-Refreshing Orders List Container (HTMX Polling every 10s) -->
