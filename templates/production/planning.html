@@ -48,7 +48,7 @@
         </div>
 
         <!-- Demand vs Stock Numbers -->
-        <div class="flex items-center space-x-4 text-xs">
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4 text-xs">
           <div>
             <span class="text-muted block text-[11px]">Total Demand:</span>
             <span class="font-mono font-bold text-ink">{{ plan.demand_pkts|floatformat:"-2" }} pkts</span>
@@ -137,7 +137,7 @@
       {% endif %}
 
       <!-- Action Footer: "Create run from plan" button -->
-      <div class="pt-3 border-t-[0.5px] border-tan flex items-center justify-between">
+      <div class="pt-3 border-t-[0.5px] border-tan flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <span class="text-xs text-muted">
           {% if plan.batches_needed > 0 %}
           Will prefill {{ plan.batches_needed }} batch{{ plan.batches_needed|pluralize:"es" }} ({{ plan.planned_output|floatformat:"-2" }} pkts output)
