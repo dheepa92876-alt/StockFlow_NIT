@@ -42,6 +42,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -78,14 +79,14 @@ if DATABASE_URL:
     url = urllib.parse.urlparse(DATABASE_URL)
     query_params = urllib.parse.parse_qs(url.query)
     options = {}
-    if 'sslmode' in query_params:
-        options['sslmode'] = query_params['sslmode'][0]
+    for k, v in query_params.items():
+        options[k] = v[0]
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': url.path.lstrip('/'),
-            'USER': url.username,
-            'PASSWORD': url.password,
+            'NAME': urllib.parse.unquote(url.path.lstrip('/')),
+            'USER': urllib.parse.unquote(url.username) if url.username else None,
+            'PASSWORD': urllib.parse.unquote(url.password) if url.password else None,
             'HOST': url.hostname,
             'PORT': url.port or 5432,
             'OPTIONS': options,
@@ -126,6 +127,14 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# Fast password hasher for tests to accelerate CI test runs
+import sys
+if 'pytest' in sys.modules or 'test' in sys.argv:
+    PASSWORD_HASHERS = [
+        'django.contrib.auth.hashers.MD5PasswordHasher',
+    ]
+
+
 # Internationalization
 LANGUAGE_CODE = 'en-in'
 TIME_ZONE = 'Asia/Kolkata'
@@ -137,6 +146,15 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
+}
+
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -144,15 +162,18 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
 
-# CSRF Trusted Origins for Localhost and GitHub Codespaces
+# CSRF Trusted Origins for Localhost, Render, Vercel, and GitHub Codespaces
+default_csrf_origins = [
+    'http://localhost:8000',
+    'http://127.0.0.1:8000',
+    'https://*.onrender.com',
+    'https://*.vercel.app',
+    'https://*.github.dev',
+    'https://*.app.github.dev',
+]
 env_csrf = os.environ.get('CSRF_TRUSTED_ORIGINS', '')
 if env_csrf:
-    CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in env_csrf.split(',') if origin.strip()]
+    CSRF_TRUSTED_ORIGINS = list(set(default_csrf_origins + [origin.strip() for origin in env_csrf.split(',') if origin.strip()]))
 else:
-    CSRF_TRUSTED_ORIGINS = [
-        'http://localhost:8000',
-        'http://127.0.0.1:8000',
-        'https://*.github.dev',
-        'https://*.app.github.dev',
-    ]
+    CSRF_TRUSTED_ORIGINS = default_csrf_origins
 

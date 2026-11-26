@@ -155,7 +155,7 @@
       matchesCustomerAssortment(itemId) {
         if (!this.selectedCustomerId) return false;
         const allowed = this.customerAssortments[this.selectedCustomerId];
-        if (!allowed || allowed.length === 0) return true;
+        if (!allowed || allowed.length === 0) return false;
         return allowed.includes(itemId);
       },
 

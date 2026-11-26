@@ -113,6 +113,16 @@ def test_retailer_assortments_and_themes():
         assert savoury_count == 6, f"Retailer {name} has {savoury_count} savouries, expected 6"
         assert sweet_count == 6, f"Retailer {name} has {sweet_count} sweets, expected 6"
 
+    # Also verify all distributors have exactly 12 products (6 savoury + 6 sweet)
+    distributors = Customer.objects.filter(type='DISTRIBUTOR')
+    for dist in distributors:
+        allowed = dist.allowed_products.all()
+        assert allowed.count() == 12, f"Distributor {dist.name} has {allowed.count()} products, expected 12"
+        savoury_count = allowed.filter(product_category='SAVOURY').count()
+        sweet_count = allowed.filter(product_category='SWEET').count()
+        assert savoury_count == 6, f"Distributor {dist.name} has {savoury_count} savouries, expected 6"
+        assert sweet_count == 6, f"Distributor {dist.name} has {sweet_count} sweets, expected 6"
+
     # Verify each salesman has at least 3 to 4 retailers assigned
     User = get_user_model()
     for code in ['salesmanA', 'salesmanB', 'salesmanC', 'salesmanD', 'salesmanE', 'salesmanF']:

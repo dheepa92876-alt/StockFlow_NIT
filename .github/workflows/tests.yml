@@ -10,6 +10,10 @@ jobs:
   test:
     name: Run Pytest Suite & Invariants
     runs-on: ubuntu-latest
+    env:
+      DJANGO_DEBUG: "False"
+      DJANGO_SECRET_KEY: "ci-secret-key-for-stockflow-tests"
+      PYTHONUNBUFFERED: "1"
 
     steps:
       - name: Check out repository

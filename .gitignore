@@ -31,6 +31,12 @@ db.sqlite3-journal
 media/
 staticfiles/
 
+# Environment & Secrets
+.env
+*.env
+*.dump.json
+*_dump.json
+
 # Pytest / Coverage
 .pytest_cache/
 .coverage

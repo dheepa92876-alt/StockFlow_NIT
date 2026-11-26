@@ -6,7 +6,7 @@
 
 > **From order to audit, in one flow.** An immutable, event-driven Order-to-Audit ERP engineered for South Indian snack manufacturers with strict Decimal precision, real-time ledger accounting, and sub-millisecond stock consistency.
 
-[![StockFlow CI](https://github.com/deepasri/production-system/actions/workflows/tests.yml/badge.svg)](https://github.com/deepasri/production-system/actions/workflows/tests.yml)
+[![StockFlow CI](https://github.com/dheepa92876-alt/StockFlow_NIT/actions/workflows/tests.yml/badge.svg)](https://github.com/dheepa92876-alt/StockFlow_NIT/actions/workflows/tests.yml)
 [![Tests Passing](https://img.shields.io/badge/pytest-143%20passed-5C6638.svg)](file:///d:/production_system/tests)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-7A8450.svg)](https://www.python.org/)
 [![Django 6](https://img.shields.io/badge/django-6.1-6F9129.svg)](https://www.djangoproject.com/)
@@ -57,6 +57,47 @@ python manage.py runserver
 
 ---
 
+## Cloud Deployment (Render, Vercel & 24/7 UptimeRobot)
+
+StockFlow is production-ready for instantaneous cloud deployment.
+
+### Option A: Render Deployment (Full-Stack + Database) — Recommended
+1. Log in to **[Render.com](https://render.com/)** and click **New +** &rarr; **Blueprint** (or **Web Service**).
+2. Connect your GitHub repository: `https://github.com/dheepa92876-alt/StockFlow_NIT`.
+3. Render will automatically read [`render.yaml`](render.yaml) or set:
+   - **Environment**: `Python 3`
+   - **Build Command**: `./build.sh`
+   - **Start Command**: `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 3 --timeout 120`
+4. Add your **Environment Variables** in Render dashboard:
+   - `DATABASE_URL`: Your PostgreSQL connection string (e.g. from Neon DB or Render Postgres).
+   - `DJANGO_DEBUG`: `False`
+   - `SECRET_KEY`: Any secure random string (Render generates one automatically).
+   - `CSRF_TRUSTED_ORIGINS`: `https://*.onrender.com,https://*.vercel.app`
+5. Click **Create Web Service**. The build script automatically runs migrations, collects static assets with WhiteNoise, and seeds all demo data.
+
+### 24/7 Keep-Alive via UptimeRobot
+Render free tier instances sleep after 15 minutes of inactivity. To keep your app awake 24/7 with instant sub-millisecond response times:
+1. Create a free account at **[UptimeRobot.com](https://uptimerobot.com/)**.
+2. Click **+ Add New Monitor**.
+3. Configure the monitor:
+   - **Monitor Type**: `HTTP(s)`
+   - **Friendly Name**: `StockFlow ERP Live`
+   - **URL (or IP)**: `https://<your-render-subdomain>.onrender.com/healthz/`
+   - **Monitoring Interval**: `5 minutes`
+4. Click **Create Monitor**. UptimeRobot will ping the lightweight `/healthz/` endpoint every 5 minutes, preventing Render from ever spinning down!
+
+### Option B: Vercel Deployment (Serverless WSGI)
+1. Import your GitHub repository into **[Vercel.com](https://vercel.com/)**.
+2. Vercel automatically detects [`vercel.json`](vercel.json).
+3. Under **Project Settings &rarr; Environment Variables**, add:
+   - `DATABASE_URL`: Your remote PostgreSQL connection string (e.g. Neon DB).
+   - `DJANGO_DEBUG`: `False`
+   - `SECRET_KEY`: A secure random secret string.
+   - `CSRF_TRUSTED_ORIGINS`: `https://*.vercel.app`
+4. Click **Deploy**. Vercel serves the app via serverless Python execution.
+
+---
+
 ## Run it in Your Browser
 
 You can run and review StockFlow in the cloud without installing anything locally:
@@ -81,8 +122,12 @@ Every user is configured with the standard demo password: **`demo1234`**
 
 | Role | Username | Password | Default Landing | Description & Territory |
 | :--- | :--- | :--- | :--- | :--- |
-| **Salesman A** | `salesmanA` | `demo1234` | `/sales/orders/new/` | Field salesman for Tamil Nadu (Retailer A) with offline support |
-| **Salesman B** | `salesmanB` | `demo1234` | `/sales/orders/new/` | Field salesman for Karnataka (Distributor B) |
+| **Salesman A** | `salesmanA` | `demo1234` | `/sales/orders/new/` | Field salesman for Madurai & South TN (Retailer A, Ayyanar Snacks, etc. - 6 shops) |
+| **Salesman B** | `salesmanB` | `demo1234` | `/sales/orders/new/` | Field salesman for Inter-State: KA, KL, AP (Distributor B, Anand Sweets, etc. - 8 shops) |
+| **Salesman C** | `salesmanC` | `demo1234` | `/sales/orders/new/` | Field salesman for Kongu Region: Coimbatore, Erode, Salem, Tiruppur (5 shops) |
+| **Salesman D** | `salesmanD` | `demo1234` | `/sales/orders/new/` | Field salesman for Chennai Metro & Northern Coastal (5 shops) |
+| **Salesman E** | `salesmanE` | `demo1234` | `/sales/orders/new/` | Field salesman for Central TN: Trichy, Delta & Heritage (5 shops) |
+| **Salesman F** | `salesmanF` | `demo1234` | `/sales/orders/new/` | Field salesman for Southern Coast & Deep South (5 shops) |
 | **Admin** | `admin` | `demo1234` | `/sales/orders/inbox/` | Operations manager: order approval, FEFO dispatch, invoicing |
 | **Production** | `production` | `demo1234` | `/production/runs/` | Factory supervisor: BOM runs, actual consumption, purchase receipts |
 | **Accountant** | `accountant` | `demo1234` | `/reports/` | Strictly read-only: sales/purchase registers, GST summaries, ageing |
@@ -138,38 +183,25 @@ The automated benchmark test ([`tests/test_benchmark.py`](tests/test_benchmark.p
 
 ---
 
-## Rich Demo Catalog (12 Products, 17 Customers, 12 Suppliers)
+## Rich Demo Catalog (70 Finished Goods Products, 34 Customers, 13 Suppliers)
 
-StockFlow includes an extensive, realistic demo catalog showcasing a diverse South Indian traditional snack and confectionery production enterprise:
+StockFlow includes an extensive, realistic demo catalog showcasing an authentic South Indian traditional snack, savouries, and confectionery enterprise:
 
-### 12 Finished Products with Production Recipes (BOMs)
-
-| Category | Product Name | Pack Size | Standard Price | Shelf Life | BOM Ingredients |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| **Savoury** | Murukku 200 g | 200 g Pouch | ₹50.00 | 90 days | Flour, Oil, Salt & Spice Mix, Pouches, Cartons |
-| **Savoury** | Kara Sev 200 g | 200 g Pouch | ₹45.00 | 60 days | Besan, Rice flour, Sunflower oil, Salt, Chilli, Garlic, Pouches |
-| **Savoury** | Ribbon Pakoda 200 g | 200 g Pouch | ₹45.00 | 60 days | Besan, Rice flour, Butter/Ghee, Sunflower oil, Salt, Chilli, Pouches |
-| **Savoury** | Banana Chips (Nendran) 200 g | 200 g Pouch | ₹70.00 | 45 days | Raw banana, Coconut oil, Salt, Turmeric, Pouches |
-| **Savoury** | Tapioca Chips 200 g | 200 g Pouch | ₹45.00 | 45 days | Tapioca, Sunflower oil, Salt, Red chilli powder, Pouches |
-| **Savoury** | Thattai 200 g | 200 g Pouch | ₹40.00 | 60 days | Rice flour, Urad dal, Roasted gram, Oil, Curry leaves, Salt, Pouches |
-| **Savoury** | South Indian Mixture 200 g | 200 g Pouch | ₹45.00 | 60 days | Besan, Rice flour, Groundnuts, Roasted gram, Poha, Curry leaves, Oil, Salt, Chilli, Pouches |
-| **Sweet** | Ghee Mysore Pak 250 g | 250 g Box | ₹140.00 | 30 days | Besan, Sugar, Pure Ghee, Cardamom, Sweet boxes, Cartons |
-| **Sweet** | Besan Laddu 250 g | 250 g Box | ₹120.00 | 20 days | Besan, Sugar, Ghee, Cashews, Cardamom, Sweet boxes, Cartons |
-| **Sweet** | Adhirasam 300 g | 300 g Box | ₹90.00 | 15 days | Raw rice flour, Jaggery, Cardamom, Sunflower oil, Adhirasam boxes |
-| **Sweet** | Tirunelveli-style Halwa 250 g | 250 g Box | ₹110.00 | 20 days | Samba wheat milk, Sugar, Pure Ghee, Cashew nuts, Sweet boxes |
-| **Sweet** | Gulab Jamun 500 g | 500 g Tin | ₹150.00 | 45 days | Milk powder, Maida, Sugar, Ghee, Cardamom, Sweet tins, Cartons |
-| **Sweet** | Palkova (Milk Sweet) 250 g | 250 g Box | ₹130.00 | 15 days | Full cream milk, Sugar, Cardamom, Sweet boxes |
+### 70 Finished Products Across Savouries & Sweets
+- **34 Savouries**: Butter Murukku 200 g, Kai Murukku 200 g, Kara Sev 200 g, Ribbon Pakoda 200 g, Thattai 200 g, Pepper Thattai 200 g, Salt Thattai 200 g, Onion Murukku 200 g, Kara Boondi 200 g, Seeval 200 g, South Indian Mixture 200 g, Curry Leaf Mixture 200 g, Omapodi 200 g, Cashew Pakoda 200 g, Banana Chips (Nendran) 200 g, Pepper Banana Chips 200 g, Tapioca Chips 200 g, Bittergourd Crisps 200 g, Roasted Salt Peanuts 200 g, Benne Murukku 200 g, Kodubale 200 g, Nippattu 200 g, Congress Peanuts 200 g, Chekkalu 200 g, Janthikalu 200 g, Spicy Andhra Mixture 200 g, Palli Pakoda 200 g, Aloo Bhujia 200 g, Bikaneri Bhujia 200 g, Masala Kaju 200 g, Methi Mathri 200 g, Navratan Mixture 200 g, Samosa Crisps 200 g.
+- **36 Sweets**: Ghee Mysore Pak 250 g, Karupatti Mysore Pak 250 g, Tirunelveli-style Halwa 250 g, Karupatti Halwa 250 g, Palkova 250 g, Besan Laddu 250 g, Boondi Laddu 250 g, Motichoor Laddu 250 g, Ghee Laddu 250 g, Rava Laddu 250 g, Maa Laddu 250 g, Ragi Laddu 250 g, Thinai Laddu 250 g, Adhirasam 300 g, Badusha 250 g, Gulab Jamun 500 g, Rasgulla 500 g, Soan Papdi 250 g, Kaju Katli 250 g, Milk Cake 250 g, Milk Peda 250 g, Dharwad Peda 250 g, Chocolate Peda 250 g, Coconut Burfi 250 g, Dry Fruit Barfi 250 g, Nei Urundai 250 g, Ellu Urundai 200 g, Kadalai Mittai 250 g, Groundnut Chikki 250 g, Inji Marappa 200 g, Kamarkat 200 g, Banana Halwa 250 g, Bandar Laddu 250 g, Bobbattu Box 250 g, Kakinada Kaja 250 g, Holige Sweet Box 250 g.
 
 ### Materials & Supply Chain
 - **24 Raw Materials**: Besan, Rice flour, Maida, Urad dal flour, Roasted gram, Groundnuts, Poha, Curry leaves, Raw banana, Tapioca, Sunflower oil, Coconut oil, Sugar, Jaggery, Ghee, Full cream milk, Milk powder, Samba wheat, Cashew nuts, Cardamom, Salt, Red chilli powder, Turmeric, Baking soda.
 - **6 Packaging Materials**: Pouch 200 g printed, Sweet box 250 g, Sweet tin 500 g, Adhirasam box 300 g, Master carton (20 pouches), Master carton (20 boxes).
-- **12 Verified Suppliers**: Linked as preferred suppliers across Madurai, Erode, Pollachi, Tiruchirappalli, Salem, Kanyakumari, and Mangaluru with regex-validated GSTINs.
+- **13 Verified Suppliers**: Linked as preferred suppliers across Madurai, Erode, Pollachi, Tiruchirappalli, Salem, Kanyakumari, and Mangaluru with regex-validated GSTINs.
 - **Opening Stock**: Realistically pre-loaded with `OPENING` movements; benchmark balances remain strictly isolated.
 
-### Multi-State Customers & Wholesale Pricing Matrix
-- **17 Realistic Accounts** distributed across Tamil Nadu (33), Karnataka (29), Kerala (32), and Andhra Pradesh (37), covering both Retailers and Distributors, with B2C unregistered walk-in counters.
-- **6% Distributor Discount Tier**: Configured automatically via `CustomerPrice` for all 6 distributors across all new products, rounded to the nearest paise (`ROUND_HALF_UP`).
-- **Territory Salesmen**: Accounts allocated across field salesmen (`salesmanA`, `salesmanB`, `salesmanC`, `salesmanD`, `salesmanE`) with complete offline order capture support.
+### Multi-State Customers & Curated 12-Product Assortments
+- **34 Realistic Customer Accounts** across Tamil Nadu (33), Karnataka (29), Kerala (32), and Andhra Pradesh (37), covering 25 Retailers and 9 Wholesale Distributors.
+- **Strict 12-Product Invariant**: Every single customer account is assigned an exclusive, tailored portfolio of **exactly 12 products (strictly 6 Savouries + 6 Sweets)** aligned with their store specialty and regional demand.
+- **6% Wholesale Discount Tier**: Automatically configured via `CustomerPrice` for all 9 distributors across all products, rounded to the nearest paise with `ROUND_HALF_UP`.
+- **Field Sales Allocation**: Accounts partitioned across 6 field salesmen (`salesmanA` through `salesmanF`) with offline PWA/IndexedDB order capture and background synchronization.
 
 > [!NOTE]
 > **Tax & Compliance Disclaimer**: All company names, customer entities, addresses, phone numbers, and GSTINs in the demo catalog are fictional dummy data. In actual production deployment, applicable GST rates (e.g. 5% vs 12% vs 18%) and 4-digit/8-digit HSN classifications must be formally verified with a certified tax consultant.

@@ -27,8 +27,8 @@ def test_home_page_renders_successfully(client):
     from django.contrib.auth import get_user_model
     call_command("create_demo_users")
     User = get_user_model()
-    admin_user = User.objects.get(username="admin")
-    client.force_login(admin_user)
+    owner_user = User.objects.get(username="owner")
+    client.force_login(owner_user)
     authed_resp = client.get(url)
     assert authed_resp.status_code == 200
     assert "StockFlow" in authed_resp.content.decode("utf-8")

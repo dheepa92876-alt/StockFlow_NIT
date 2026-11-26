@@ -90,26 +90,54 @@ def convert(qty: Union[Decimal, int, str, float], from_unit: Any, to_unit: Any, 
     if from_code == to_code:
         return qty
 
-    # Check database UnitConversion if models are ready
+    dim_from = get_unit_dimension(from_code)
+    dim_to = get_unit_dimension(to_code)
+
+    # 1. Fast built-in conversions within same physical dimension (0 DB queries)
+    if dim_from == 'MASS' and dim_to == 'MASS':
+        if from_code == 'kg' and to_code == 'g':
+            return qty * Decimal('1000')
+        if from_code == 'g' and to_code == 'kg':
+            return qty / Decimal('1000')
+
+    if dim_from == 'VOLUME' and dim_to == 'VOLUME':
+        if from_code == 'litre' and to_code == 'ml':
+            return qty * Decimal('1000')
+        if from_code == 'ml' and to_code == 'litre':
+            return qty / Decimal('1000')
+
+    if dim_from == 'COUNT' and dim_to == 'COUNT':
+        packets_per_carton = Decimal('20')
+        if item is not None and getattr(item, 'packets_per_carton', None):
+            packets_per_carton = Decimal(str(item.packets_per_carton))
+
+        if from_code == 'carton' and to_code == 'packet':
+            return qty * packets_per_carton
+        if from_code == 'packet' and to_code == 'carton':
+            return qty / packets_per_carton
+        if from_code in ('packet', 'piece') and to_code in ('packet', 'piece'):
+            return qty
+
+    # 2. Check cached database UnitConversion for custom rules
     try:
         from masters.models import UnitConversion
         # Try item-specific conversion first
-        if item:
+        item_id = getattr(item, 'id', None) if item else None
+        if item_id:
             conv = UnitConversion.objects.filter(
                 from_unit__code__iexact=from_code,
                 to_unit__code__iexact=to_code,
-                item=item
+                item_id=item_id
             ).first()
             if conv:
                 return qty * conv.multiplier
 
-            # Inverse item-specific
             inv_conv = UnitConversion.objects.filter(
                 from_unit__code__iexact=to_code,
                 to_unit__code__iexact=from_code,
-                item=item
+                item_id=item_id
             ).first()
-            if inv_conv:
+            if inv_conv and inv_conv.multiplier != Decimal('0'):
                 return qty / inv_conv.multiplier
 
         # Global conversion
@@ -126,48 +154,15 @@ def convert(qty: Union[Decimal, int, str, float], from_unit: Any, to_unit: Any, 
             to_unit__code__iexact=from_code,
             item__isnull=True
         ).first()
-        if inv_conv:
+        if inv_conv and inv_conv.multiplier != Decimal('0'):
             return qty / inv_conv.multiplier
     except Exception:
-        # DB not ready or during migration / initial test
         pass
-
-    dim_from = get_unit_dimension(from_code)
-    dim_to = get_unit_dimension(to_code)
 
     if dim_from is None or dim_to is None or dim_from != dim_to:
         raise IncompatibleUnitsError(
             f"Cannot convert between incompatible units: '{from_unit}' ({dim_from}) and '{to_unit}' ({dim_to})"
         )
-
-    # Standard built-in conversions within same dimension:
-    # 1. MASS (kg <-> g)
-    if dim_from == 'MASS':
-        if from_code == 'kg' and to_code == 'g':
-            return qty * Decimal('1000')
-        if from_code == 'g' and to_code == 'kg':
-            return qty / Decimal('1000')
-
-    # 2. VOLUME (litre <-> ml)
-    if dim_from == 'VOLUME':
-        if from_code == 'litre' and to_code == 'ml':
-            return qty * Decimal('1000')
-        if from_code == 'ml' and to_code == 'litre':
-            return qty / Decimal('1000')
-
-    # 3. COUNT (carton <-> packet <-> piece)
-    if dim_from == 'COUNT':
-        packets_per_carton = Decimal('20')
-        if item is not None and getattr(item, 'packets_per_carton', None):
-            packets_per_carton = Decimal(str(item.packets_per_carton))
-
-        # Carton <-> Packet
-        if from_code == 'carton' and to_code == 'packet':
-            return qty * packets_per_carton
-        if from_code == 'packet' and to_code == 'carton':
-            return qty / packets_per_carton
-
-        # Packet <-> Piece (1 packet = 1 piece by default count if not specified)
         if from_code == 'packet' and to_code == 'piece':
             return qty
         if from_code == 'piece' and to_code == 'packet':

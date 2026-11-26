@@ -1388,20 +1388,76 @@ class Command(BaseCommand):
                 retailer_a.store_theme = "Madurai Traditional Snacks"
                 retailer_a.save(update_fields=['store_theme'])
 
-        # 10. Distributors (Full Enterprise Catalog & 6% Discount)
+        # 10. Distributors (Strict 12-Product Assortment: 6 Savoury + 6 Sweet Each)
         distributor_data = [
-            ("Southern Star Agencies", "Madurai", "Tamil Nadu", "33DEMOC0030A1Z1", "salesmanA"),
-            ("Namma Bazaar Distributors", "Bengaluru", "Karnataka", "29DEMOC0011B1Z2", "salesmanB"),
-            ("Backwater Foods Agency", "Kochi", "Kerala", "32DEMOC0013C1Z4", "salesmanB"),
-            ("Sri Venkateswara Traders", "Vijayawada", "Andhra Pradesh", "37DEMOC0014D1Z5", "salesmanB"),
-            ("Kongu Foods Distributors", "Coimbatore", "Tamil Nadu", "33DEMOC0007A1Z7", "salesmanC"),
-            ("Sri Velan Traders", "Chennai", "Tamil Nadu", "33DEMOC0010A1Z1", "salesmanD"),
-            ("Cauvery Wholesale Agencies", "Tiruchirappalli", "Tamil Nadu", "33DEMOC0031A1Z2", "salesmanE"),
-            ("Nellai Delta Distributors", "Tirunelveli", "Tamil Nadu", "33DEMOC0032A1Z3", "salesmanF"),
+            (
+                "Southern Star Agencies", "Madurai", "Tamil Nadu", "33DEMOC0030A1Z1", "salesmanA",
+                "Madurai Wholesale Express & Traditional Assortment",
+                [
+                    "FG-MURUKKU-200", "FG-BUTTER-MURUKKU-200", "FG-KARA-SEV-200", "FG-RIBBON-PAKODA-200", "FG-THATTAI-200", "FG-MIXTURE-200",
+                    "FG-MYSORE-PAK-250", "FG-HALWA-250", "FG-PALKOVA-250", "FG-BESAN-LADDU-250", "FG-BADUSHA-250", "FG-BOONDI-LADDU-250",
+                ]
+            ),
+            (
+                "Namma Bazaar Distributors", "Bengaluru", "Karnataka", "29DEMOC0011B1Z2", "salesmanB",
+                "Bengaluru Metro Distribution",
+                [
+                    "FG-BENNE-MURUKKU-200", "FG-KODUBALE-200", "FG-NIPPATTU-200", "FG-CONGRESS-PEANUTS-200", "FG-KARA-BOONDI-200", "FG-ALOO-BHUJIA-200",
+                    "FG-DHARWAD-PEDA-250", "FG-MYSORE-PAK-250", "FG-HOLIGE-BOX-250", "FG-KAJU-KATLI-250", "FG-MILK-PEDA-250", "FG-DRY-FRUIT-BARFI-250",
+                ]
+            ),
+            (
+                "Backwater Foods Agency", "Kochi", "Kerala", "32DEMOC0013C1Z4", "salesmanB",
+                "Kerala Coast Wholesale Snacks",
+                [
+                    "FG-BANANA-CHIPS-200", "FG-PEPPER-BANANA-CHIPS-200", "FG-TAPIOCA-CHIPS-200", "FG-BITTERGOURD-CHIPS-200", "FG-ROASTED-PEANUTS-200", "FG-MIXTURE-200",
+                    "FG-BANANA-HALWA-250", "FG-HALWA-250", "FG-INJI-MARAPPA-200", "FG-KADALAI-MITTAI-250", "FG-ELLU-URUNDAI-200", "FG-NEI-URUNDAI-250",
+                ]
+            ),
+            (
+                "Sri Venkateswara Traders", "Vijayawada", "Andhra Pradesh", "37DEMOC0014D1Z5", "salesmanB",
+                "Andhra Hot & Traditional Sweets",
+                [
+                    "FG-CHEKKALU-200", "FG-JANTHIKALU-200", "FG-SPICY-ANDHRA-MIXTURE-200", "FG-PALLI-PAKODA-200", "FG-KARA-BOONDI-200", "FG-MURUKKU-200",
+                    "FG-BANDAR-LADDU-250", "FG-KAKINADA-KAJA-250", "FG-BOBBATTU-BOX-250", "FG-MYSORE-PAK-250", "FG-KAJU-KATLI-250", "FG-BESAN-LADDU-250",
+                ]
+            ),
+            (
+                "Kongu Foods Distributors", "Coimbatore", "Tamil Nadu", "33DEMOC0007A1Z7", "salesmanC",
+                "Kongu Region Wholesale Distribution",
+                [
+                    "FG-MURUKKU-200", "FG-THATTAI-200", "FG-KARA-SEV-200", "FG-RIBBON-PAKODA-200", "FG-SEEVAL-200", "FG-CURRY-LEAF-MIXTURE-200",
+                    "FG-MYSORE-PAK-250", "FG-KARUPATTI-HALWA-250", "FG-MAA-LADDU-250", "FG-PALKOVA-250", "FG-RAGI-LADDU-250", "FG-GROUNDNUT-CHIKKI-250",
+                ]
+            ),
+            (
+                "Sri Velan Traders", "Chennai", "Tamil Nadu", "33DEMOC0010A1Z1", "salesmanD",
+                "Chennai Wholesale Snacks & Mithai",
+                [
+                    "FG-KAI-MURUKKU-200", "FG-BUTTER-MURUKKU-200", "FG-PEPPER-THATTAI-200", "FG-CASHEW-PAKODA-200", "FG-MIXTURE-200", "FG-OMAPODI-200",
+                    "FG-KAJU-KATLI-250", "FG-GHEE-LADDU-250", "FG-ADHIRASAM-300", "FG-BADUSHA-250", "FG-MYSORE-PAK-250", "FG-MOTICHOOR-LADDU-250",
+                ]
+            ),
+            (
+                "Cauvery Wholesale Agencies", "Tiruchirappalli", "Tamil Nadu", "33DEMOC0031A1Z2", "salesmanE",
+                "Cauvery Delta Wholesale Hub",
+                [
+                    "FG-MURUKKU-200", "FG-ONION-MURUKKU-200", "FG-SALT-THATTAI-200", "FG-KARA-BOONDI-200", "FG-RIBBON-PAKODA-200", "FG-SAMOSA-CRISPS-200",
+                    "FG-KAJU-KATLI-250", "FG-SOAN-PAPDI-250", "FG-GULAB-JAMUN-500", "FG-RASGULLA-500", "FG-BOONDI-LADDU-250", "FG-MYSORE-PAK-250",
+                ]
+            ),
+            (
+                "Nellai Delta Distributors", "Tirunelveli", "Tamil Nadu", "33DEMOC0032A1Z3", "salesmanF",
+                "Southern Heritage Wholesale",
+                [
+                    "FG-SEEVAL-200", "FG-PEPPER-THATTAI-200", "FG-KARA-SEV-200", "FG-BANANA-CHIPS-200", "FG-CURRY-LEAF-MIXTURE-200", "FG-MURUKKU-200",
+                    "FG-HALWA-250", "FG-KARUPATTI-HALWA-250", "FG-KARUPATTI-MYSORE-PAK-250", "FG-THINAI-LADDU-250", "FG-INJI-MARAPPA-200", "FG-KADALAI-MITTAI-250",
+                ]
+            ),
         ]
 
         distributors = []
-        for d_name, d_city, d_state, d_gstin, sm_code in distributor_data:
+        for d_name, d_city, d_state, d_gstin, sm_code, d_theme, d_prods in distributor_data:
             phone_counter += 1
             cust, _ = Customer.objects.update_or_create(
                 name=d_name,
@@ -1409,14 +1465,29 @@ class Command(BaseCommand):
                     'city': d_city,
                     'state': d_state,
                     'type': "DISTRIBUTOR",
-                    'store_theme': "Full Enterprise Distribution",
+                    'store_theme': d_theme,
                     'gstin': d_gstin,
                     'phone': f"98765432{phone_counter:02d}",
                     'address': f"Wholesale Market, {d_city}, {d_state}",
                     'assigned_salesman': salesmen.get(sm_code),
                 }
             )
+            matched_items = [created_items[code][0] for code in d_prods if code in created_items]
+            cust.allowed_products.set(matched_items)
             distributors.append(cust)
+
+        # Set allowed_products for benchmark Distributor B if present (6 savouries + 6 sweets)
+        distributor_b = Customer.objects.filter(name="Distributor B").first()
+        if distributor_b:
+            dist_b_codes = [
+                "FG-MURUKKU-200", "FG-KODUBALE-200", "FG-NIPPATTU-200", "FG-BENNE-MURUKKU-200", "FG-CONGRESS-PEANUTS-200", "FG-MIXTURE-200",
+                "FG-MYSORE-PAK-250", "FG-DHARWAD-PEDA-250", "FG-KAJU-KATLI-250", "FG-HOLIGE-BOX-250", "FG-BESAN-LADDU-250", "FG-BOONDI-LADDU-250",
+            ]
+            distributor_b.allowed_products.set([created_items[code][0] for code in dist_b_codes if code in created_items])
+            if not distributor_b.store_theme:
+                distributor_b.store_theme = "Karnataka Wholesale Distribution"
+                distributor_b.save(update_fields=['store_theme'])
+            distributors.append(distributor_b)
 
         # 11. CustomerPrice discount matrix: 6% discount for all distributors on new finished items
         discount_factor = Decimal('0.94')

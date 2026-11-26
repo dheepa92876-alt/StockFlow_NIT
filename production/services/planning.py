@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP, ROUND_CEILING
 import math
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from django.db.models import Sum, Min, F
 from django.urls import reverse
@@ -10,33 +10,53 @@ from django.utils import timezone
 from core.services.money import quantize_money
 from core.services.units import convert
 from inventory.models import StockMovement
-from inventory.services import get_balance, get_batch_balances
 from masters.models import BOM, Item
-from production.models import ProductionRun
 from sales.models import Order, OrderLine, DispatchLine
+
+
+def get_all_stock_balances() -> Dict[int, Decimal]:
+    """
+    Returns current live stock balance in base units for all items in a single query.
+    Rule 3: Balance is always the SUM of the StockMovement ledger. Never stored or cached.
+    Rule 4: Real-time.
+    """
+    balances = StockMovement.objects.values('item_id').annotate(total=Sum('quantity')).values_list('item_id', 'total')
+    return {item_id: total or Decimal('0.0000') for item_id, total in balances}
 
 
 def get_production_plan() -> Dict[str, Any]:
     """
-    Production planning from pending orders (SUBMITTED, APPROVED, INVOICED not yet dispatched).
-    Rule 1: Use Decimal for ALL money and quantities.
-    Rule 4: Stock balance is strictly the SUM of StockMovement. Real-time.
+    High-performance MRP production planning view from unfulfilled sales orders.
+    Calculates finished goods shortage, batches required (rounded up),
+    and exploded BOM material requirements with shortage flags.
     
-    1. Demand: Computes total finished goods demand by product from pending orders.
-    2. Shortage: Subtracts available finished goods stock to find shortage.
-    3. Batches: Converts shortage into whole batches (rounding UP using BOM yield).
-    4. Explodes through BOM: Calculates raw and packaging materials needed vs available stock.
-    5. Flags material shortfalls with exact deficit and friendly summary.
+    Optimized: Executes 4-5 consolidated queries instead of 750+ queries (N+1 eliminated).
     """
-    # 1. Collect pending (unfulfilled / undispatched) orders
-    pending_orders = (
+    # 1. Single query for all live stock balances
+    balance_map = get_all_stock_balances()
+
+    # 2. Collect pending (unfulfilled / undispatched) orders and pre-aggregate dispatches
+    pending_orders = list(
         Order.objects.filter(status__in=['SUBMITTED', 'APPROVED', 'INVOICED'])
         .exclude(status='DISPATCHED')
         .select_related('customer')
         .prefetch_related('lines__item')
     )
 
-    product_demands: Dict[Item, Decimal] = {}
+    pending_order_ids = [o.id for o in pending_orders]
+
+    # Pre-aggregate all dispatched quantities for pending orders in 1 query
+    dispatches = (
+        DispatchLine.objects.filter(dispatch__invoice__order_id__in=pending_order_ids)
+        .values('dispatch__invoice__order_id', 'item_id')
+        .annotate(total=Sum('quantity'))
+    )
+    dispatch_map: Dict[Tuple[int, int], Decimal] = {
+        (d['dispatch__invoice__order_id'], d['item_id']): d['total'] or Decimal('0.00')
+        for d in dispatches
+    }
+
+    product_demands: Dict[int, Decimal] = {}
 
     for order in pending_orders:
         for line in order.lines.all():
@@ -44,38 +64,52 @@ def get_production_plan() -> Dict[str, Any]:
             if product.type != 'FINISHED':
                 continue
             demanded = line.approved_qty if (line.approved_qty and line.approved_qty > Decimal('0.00')) else line.ordered_qty
-            
-            # Subtract any quantity of this order line already dispatched
-            dispatched_agg = (
-                DispatchLine.objects.filter(dispatch__invoice__order=order, item=product)
-                .aggregate(total=Sum('quantity'))['total'] or Decimal('0.00')
-            )
-            net_demand = max(Decimal('0.00'), demanded - dispatched_agg)
-            product_demands[product] = product_demands.get(product, Decimal('0.00')) + net_demand
+            dispatched_qty = dispatch_map.get((order.id, product.id), Decimal('0.00'))
+            net_demand = max(Decimal('0.00'), demanded - dispatched_qty)
+            product_demands[product.id] = product_demands.get(product.id, Decimal('0.00')) + net_demand
 
-    # If no pending demand from orders, still inspect finished goods with shortage against zero or custom demand
-    all_finished_goods = Item.objects.filter(type='FINISHED').select_related('base_unit', 'display_unit').order_by('name')
+    # 3. Prefetch all active BOMs with their lines, products, and units in 1 query
+    active_boms = list(
+        BOM.objects.filter(is_active=True)
+        .select_related('finished_product')
+        .prefetch_related(
+            'product_links__product',
+            'lines__item__base_unit',
+            'lines__item__display_unit',
+            'lines__unit',
+        )
+    )
+
+    product_bom_map: Dict[int, BOM] = {}
+    for bom in active_boms:
+        if bom.finished_product_id:
+            product_bom_map[bom.finished_product_id] = bom
+        for link in bom.product_links.all():
+            if link.product_id not in product_bom_map:
+                product_bom_map[link.product_id] = bom
+
+    # 4. Finished goods query
+    all_finished_goods = list(
+        Item.objects.filter(type='FINISHED')
+        .select_related('base_unit', 'display_unit')
+        .order_by('name')
+    )
+
     plans = []
     total_shortage_items = 0
+    base_run_new_url = reverse('production_run_new')
 
     for product in all_finished_goods:
-        demand = product_demands.get(product, Decimal('0.00'))
-        available_stock = get_balance(product)  # in base units / packets
+        demand = product_demands.get(product.id, Decimal('0.00'))
+        available_stock = balance_map.get(product.id, Decimal('0.00'))
         shortage = max(Decimal('0.00'), demand - available_stock)
 
-        # Look up BOM
-        bom = product.boms.filter(is_active=True).first()
-        if not bom:
-            link = product.bom_links.select_related('bom').filter(bom__is_active=True).first()
-            if link:
-                bom = link.bom
-
+        bom = product_bom_map.get(product.id)
         if not bom:
             continue
 
         bom_yield = bom.expected_yield_packets or Decimal('200.00')
         if shortage > Decimal('0.00'):
-            # Rounding UP to whole batches using the BOM yield
             batches_needed = int((shortage / bom_yield).to_integral_value(rounding=ROUND_CEILING))
             total_shortage_items += 1
         else:
@@ -83,24 +117,22 @@ def get_production_plan() -> Dict[str, Any]:
 
         planned_output = Decimal(batches_needed) * bom_yield
 
-        # Explode through BOM lines
+        # Explode through pre-fetched BOM lines
         materials = []
         ingredient_phrases = []
         has_material_shortfall = False
 
-        for bom_line in bom.lines.select_related('item', 'unit', 'item__base_unit', 'item__display_unit').all():
+        for bom_line in bom.lines.all():
             mat = bom_line.item
-            # Convert bom_line.qty_per_batch from bom_line.unit to mat.base_unit
             qty_per_batch_base = convert(bom_line.qty_per_batch, bom_line.unit, mat.base_unit, item=mat)
             needed_base = qty_per_batch_base * Decimal(batches_needed)
-            available_base = get_balance(mat)
+            available_base = balance_map.get(mat.id, Decimal('0.00'))
             shortfall_base = max(Decimal('0.00'), needed_base - available_base)
             is_short = available_base < needed_base
 
             if is_short and batches_needed > 0:
                 has_material_shortfall = True
 
-            # Convert to display unit
             needed_disp = convert(needed_base, mat.base_unit, mat.display_unit, item=mat)
             avail_disp = convert(available_base, mat.base_unit, mat.display_unit, item=mat)
             deficit_disp = convert(shortfall_base, mat.base_unit, mat.display_unit, item=mat)
@@ -136,8 +168,6 @@ def get_production_plan() -> Dict[str, Any]:
                 f"{mat.name} needed: {_clean_num(needed_disp)} {disp_unit_code}, available: {_clean_num(avail_disp)} {disp_unit_code} ({status_phrase})"
             )
 
-        # Build summary sentence:
-        # "To fulfil pending orders, make 2 batches of Murukku 200 g. Flour needed: 80 kg, available: 120 kg (OK). Oil needed: 20 L, available: 19.5 L (SHORT by 0.5 L)."
         if batches_needed > 0:
             summary_message = (
                 f"To fulfil pending orders, make {batches_needed} batch{'es' if batches_needed != 1 else ''} of {product.name}. "
@@ -146,7 +176,7 @@ def get_production_plan() -> Dict[str, Any]:
         else:
             summary_message = f"Stock is sufficient for {product.name}. No production batches required."
 
-        create_run_url = reverse('production_run_new') + f"?product={product.id}&batches={max(1, batches_needed)}"
+        create_run_url = f"{base_run_new_url}?product={product.id}&batches={max(1, batches_needed)}"
 
         plans.append({
             'product': product,
@@ -167,20 +197,26 @@ def get_production_plan() -> Dict[str, Any]:
     return {
         'plans': plans,
         'total_shortage_items': total_shortage_items,
-        'pending_orders_count': pending_orders.count(),
+        'pending_orders_count': len(pending_orders),
     }
 
 
 def get_low_stock_report() -> Dict[str, Any]:
     """
     Returns every raw material and packaging material at or below reorder level.
-    Rule 4: Strictly based on live sum of StockMovement.
+    Optimized: Uses single query for stock balances.
     """
-    items = Item.objects.filter(type__in=['RAW', 'PACKAGING']).select_related('base_unit', 'display_unit').order_by('type', 'name')
+    balance_map = get_all_stock_balances()
+    items = list(
+        Item.objects.filter(type__in=['RAW', 'PACKAGING'])
+        .select_related('base_unit', 'display_unit')
+        .order_by('type', 'name')
+    )
     low_items = []
+    base_purchase_new_url = reverse('purchase_receipt_new')
 
     for item in items:
-        bal_base = get_balance(item)
+        bal_base = balance_map.get(item.id, Decimal('0.0000'))
         if bal_base <= item.reorder_level:
             target_stock = Decimal('2.0') * item.reorder_level
             suggested_purchase_base = max(Decimal('0.0000'), target_stock - bal_base)
@@ -201,7 +237,7 @@ def get_low_stock_report() -> Dict[str, Any]:
                 'suggested_purchase_base': suggested_purchase_base,
                 'suggested_purchase_display': quantize_money(suggested_disp),
                 'display_unit': item.display_unit.code,
-                'create_purchase_url': reverse('purchase_receipt_new') + f"?item={item.id}&qty={quantize_money(suggested_disp)}",
+                'create_purchase_url': f"{base_purchase_new_url}?item={item.id}&qty={quantize_money(suggested_disp)}",
             })
 
     return {
@@ -213,64 +249,78 @@ def get_low_stock_report() -> Dict[str, Any]:
 def get_batch_expiry_report(as_of: Optional[date] = None) -> Dict[str, Any]:
     """
     Batch tracking and expiry analysis.
-    - Expired batches: balance > 0 and expiry_date < today
-    - Expiring soon batches: balance > 0 and today <= expiry_date <= today + 30 days
-    - Active batches: all batches with balance > 0
+    Optimized: Batches aggregated across all items in 1 query.
     """
     today = as_of or timezone.now().date()
     window_30_days = today + timedelta(days=30)
 
-    # All items with tracked batches
-    items = Item.objects.filter(track_batches=True).select_related('base_unit', 'display_unit').order_by('name')
+    # 1. Fetch all items with tracked batches
+    items = {
+        item.id: item
+        for item in Item.objects.filter(track_batches=True).select_related('base_unit', 'display_unit').order_by('name')
+    }
+
+    # 2. Single query for all batch balances
+    batches = (
+        StockMovement.objects.filter(item__in=items.keys())
+        .exclude(batch_no__isnull=True)
+        .exclude(batch_no='')
+        .values('item_id', 'batch_no')
+        .annotate(
+            balance=Sum('quantity'),
+            expiry_date=Min('expiry_date'),
+        )
+        .order_by('expiry_date')
+    )
 
     expired_batches = []
     expiring_soon_batches = []
     active_batches = []
 
-    for item in items:
-        batches = get_batch_balances(item)
-        for b in batches:
-            bal_base = b['balance']
-            if bal_base <= Decimal('0.0000'):
-                continue
+    for b in batches:
+        bal_base = b['balance'] or Decimal('0.0000')
+        if bal_base <= Decimal('0.0000'):
+            continue
 
-            expiry = b['expiry_date']
-            bal_disp = convert(bal_base, item.base_unit, item.display_unit, item=item)
+        item = items.get(b['item_id'])
+        if not item:
+            continue
 
-            entry = {
-                'item': item,
-                'name': item.name,
-                'code': item.code,
-                'item_type': item.get_type_display(),
-                'batch_no': b['batch_no'],
-                'balance_base': bal_base,
-                'balance_display': quantize_money(bal_disp),
-                'display_unit': item.display_unit.code,
-                'expiry_date': expiry,
-            }
+        expiry = b['expiry_date']
+        bal_disp = convert(bal_base, item.base_unit, item.display_unit, item=item)
 
-            if expiry is not None:
-                days_diff = (expiry - today).days
-                entry['days_left'] = days_diff
+        entry = {
+            'item': item,
+            'name': item.name,
+            'code': item.code,
+            'item_type': item.get_type_display(),
+            'batch_no': b['batch_no'],
+            'balance_base': bal_base,
+            'balance_display': quantize_money(bal_disp),
+            'display_unit': item.display_unit.code,
+            'expiry_date': expiry,
+        }
 
-                if days_diff < 0:
-                    entry['status'] = 'EXPIRED'
-                    entry['days_ago'] = abs(days_diff)
-                    expired_batches.append(entry)
-                elif 0 <= days_diff <= 30:
-                    entry['status'] = 'EXPIRING_SOON'
-                    expiring_soon_batches.append(entry)
-                else:
-                    entry['status'] = 'HEALTHY'
-                    active_batches.append(entry)
+        if expiry is not None:
+            days_diff = (expiry - today).days
+            entry['days_left'] = days_diff
+
+            if days_diff < 0:
+                entry['status'] = 'EXPIRED'
+                entry['days_ago'] = abs(days_diff)
+                expired_batches.append(entry)
+            elif 0 <= days_diff <= 30:
+                entry['status'] = 'EXPIRING_SOON'
+                expiring_soon_batches.append(entry)
             else:
-                entry['status'] = 'NO_EXPIRY'
-                entry['days_left'] = 9999
+                entry['status'] = 'HEALTHY'
                 active_batches.append(entry)
+        else:
+            entry['status'] = 'NO_EXPIRY'
+            entry['days_left'] = 9999
+            active_batches.append(entry)
 
-    # Sort expired batches by most expired first
     expired_batches.sort(key=lambda x: x.get('expiry_date') or today)
-    # Sort expiring soon by closest expiry first
     expiring_soon_batches.sort(key=lambda x: x.get('expiry_date') or window_30_days)
 
     return {

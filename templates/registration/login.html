@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Sign In · StockFlow ERP{% endblock %}
+{% block title %}Sign In · StockFlow{% endblock %}
 
 {% block content %}
 <div class="relative w-full min-h-screen flex flex-col justify-center items-center lg:items-end bg-no-repeat bg-cover bg-center lg:bg-left-center px-4 sm:px-8 lg:pr-14 xl:pr-24 py-8 sm:py-12 select-none overflow-x-hidden"
@@ -33,7 +33,7 @@
         <div class="flex items-center justify-between">
           <div class="inline-flex items-center space-x-2">
             <span class="inline-block w-2.5 h-2.5 rounded-full bg-sylvan"></span>
-            <span class="text-xs font-semibold uppercase tracking-wider text-muted font-mono">StockFlow ERP</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-muted font-mono">StockFlow</span>
           </div>
           <span class="text-[11px] font-mono text-[#273958] font-bold bg-[#273958]/10 px-2 py-0.5 rounded">v2.0</span>
         </div>
@@ -67,6 +67,7 @@
             <input type="text" name="username" id="id_username" required autofocus
                    value="{{ form.username.value|default:'' }}"
                    class="w-full min-h-tap px-3.5 py-2.5 bg-white/95 border-[1px] border-[#273958]/25 rounded-xl text-ink focus:outline-none focus:ring-2 focus:ring-[#273958]/25 focus:border-[#273958] font-sans text-base transition-all placeholder:text-muted/50"
+                   style="padding-left: 1rem !important; padding-right: 1rem !important;"
                    placeholder="Enter factory username">
           </div>
         </div>
@@ -81,6 +82,7 @@
           <div class="relative">
             <input type="password" name="password" id="id_password" required
                    class="w-full min-h-tap px-3.5 py-2.5 bg-white/95 border-[1px] border-[#273958]/25 rounded-xl text-ink focus:outline-none focus:ring-2 focus:ring-[#273958]/25 focus:border-[#273958] font-sans text-base transition-all placeholder:text-muted/50"
+                   style="padding-left: 1rem !important; padding-right: 1rem !important;"
                    placeholder="Enter password">
           </div>
         </div>
